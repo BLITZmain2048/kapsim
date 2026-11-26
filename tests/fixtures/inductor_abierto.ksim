@@ -1,0 +1,5 @@
+ksim 1
+nodo g electrico referencia
+nodo a electrico
+L abierto a g valor=1H ic=1A
+solver final=1s

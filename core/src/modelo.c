@@ -95,7 +95,7 @@ int ks_agregar(ks_circuito *c,const char *s,const ks_config *p) {
     if(c->compilado)return ks_error(c,"El modelo ya está compilado");
     if(!s||!*s||strlen(s)>=KS_NOMBRE-16||c->nc>=KS_MAX||!p||p->tamano!=sizeof(*p))return ks_error(c,"Configuración/nombre inválido o límite de componentes excedido");
     if(ks_buscar_componente(c,s)>=0)return ks_error(c,"Componente duplicado: %s",s);
-    if(p->tipo<0||p->tipo>KS_EXTERNO)return ks_error(c,"Tipo desconocido: %s",s);
+    if(p->tipo<0||p->tipo>KS_MODULADOR_TRIFASICO)return ks_error(c,"Tipo desconocido: %s",s);
     for(i=0;i<16;i++)if(!isfinite(p->p[i])||!isfinite(p->a[i])||!isfinite(p->b[i]))return ks_error(c,"Parámetro no finito: %s",s);
     m=&c->comp[c->nc];
     strcpy(m->nombre,s);
@@ -238,6 +238,8 @@ int ks_compilar(ks_circuito *c) {
             if(p->na<1||p->na>9||p->nb<1||p->nb>p->na||p->a[0]==0)return ks_error(c,"Transferencia propia de orden <=8 requerida en %s",m->nombre);
             m->orden=p->na-1;
         }
+        if(t>=KS_CLARKE&&t<=KS_MODULADOR_TRIFASICO&&(p->p[0]<0||p->p[0]>2||p->p[0]!=floor(p->p[0])))return ks_error(c,"Índice de terna inválido en %s",m->nombre);
+        if(t==KS_MODULADOR_TRIFASICO&&p->p[1]<=0)return ks_error(c,"Vdc positivo requerido en %s",m->nombre);
         if(t==KS_L) {
             m->rama=nuevo(c,1,p->p[1]);
             li[nl++]=i;

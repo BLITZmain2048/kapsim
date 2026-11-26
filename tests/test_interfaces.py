@@ -4,6 +4,8 @@ import ctypes as ct
 import math
 import numpy as np
 import pytest
+import subprocess
+import os
 from kapsim import Circuito, _lib
 from test_nucleo import base, TEMP
 
@@ -220,3 +222,35 @@ def test_continuacion_exponencial_shockley(medir):
         error=abs(r['i:D'][-1]-esperada)/esperada
         medir('Shockley continuación C1','error relativo',error,'<1e-10')
         assert error<1e-10
+
+
+def test_bloques_clarke_park_y_modulador(medir):
+    with base(('a',)) as c:
+        c.agregar('R','R',('a','g'),[1])
+        abc=[c.agregar('constante',f'abc{j}',p=[v]) for j,v in enumerate([.7,-.3,.1])]
+        uno=c.agregar('constante','uno',p=[1])
+        theta=c.agregar('integrador','theta',p=[.3],entradas=[uno])
+        ab0=[c.agregar('clarke',f'cl{j}',p=[j],entradas=abc) for j in range(3)]
+        dq0=[c.agregar('park',f'dq{j}',p=[j],entradas=[*ab0,theta]) for j in range(3)]
+        for j in range(3):c.agregar('inversa_park',f'abc_reconstruido{j}',p=[j],entradas=[*dq0,theta])
+        refs=[c.agregar('constante',f'ref{j}',p=[v]) for j,v in enumerate([2,-1,-1])]
+        for j in range(3):c.agregar('modulador_trifasico',f'd{j}',p=[j,4],entradas=refs)
+        r=c.simular(tiempo_final=1,paso_max=.01,adaptativo=0)
+        error=max(np.max(abs(r[f'y:abc_reconstruido{j}']-v)) for j,v in enumerate([.7,-.3,.1]))
+        medir('Bloques Clarke/Park','error ida y vuelta',error,'<1e-10')
+        assert error<1e-10
+        for j,v in enumerate([.875,.125,.125]):assert np.max(abs(r[f'y:d{j}']-v))<1e-12
+
+def test_cli_sin_curva_para_circuitos_invalidos(tmp_path):
+    raiz=Path(__file__).resolve().parents[1]
+    exe=Path(os.environ.get('KAPSIM_CLI',raiz/'build'/('kapsim.exe' if os.name=='nt' else 'kapsim')))
+    for fixture in (raiz/'tests/fixtures').glob('*.ksim'):
+        salida=tmp_path/(fixture.stem+'.csv')
+        proceso=subprocess.run([str(exe),'run',str(fixture),'-o',str(salida)],capture_output=True,encoding='utf-8',errors='replace')
+        assert proceso.returncode==1
+        assert proceso.stderr
+        assert not salida.exists()
+    salida=tmp_path/'control.csv'
+    proceso=subprocess.run([str(exe),'run',str(raiz/'examples/control_trifasico.ksim'),'-o',str(salida)],capture_output=True)
+    assert proceso.returncode==0
+    assert salida.is_file() and Path(str(salida)+'.eventos.csv').is_file()

@@ -1,0 +1,6 @@
+ksim 1
+nodo g electrico referencia
+nodo a electrico
+nodo b electrico
+R flotante a b valor=1ohm
+solver final=1s

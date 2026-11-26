@@ -1,0 +1,199 @@
+# Arquitectura de KAPSIM, fase 1
+
+El núcleo es C99 y se distribuye como biblioteca compartida. La consola y Python
+usan la misma API; Python no resuelve el circuito ni compila extensiones.
+La especificación es [el informe guía](../../../01_fuentes/Investigacion_simulador_tipo_PLECS_Cpp.md),
+leído completo antes del diseño. Sus referencias se indican por sección en las
+estampas y en este documento. La elección C99 sustituye expresamente a C++.
+
+## Módulos
+
+| Archivo | Responsabilidad |
+|---|---|
+| `core/include/kapsim.h` | ABI 1, identificadores, estructuras con tamaño, objetos opacos |
+| `modelo.c` | Parámetros, dominios, topología, dependencias de señales, extensiones |
+| `estampas.c` | E, K, b, residuos no lineales y jacobianos analíticos |
+| `lineal.c` | Interfaz de solver, LU densa con pivoteo parcial escalado, análisis de rango |
+| `numerico.c` | Inicialización consistente, trapezoidal/Euler, Newton y caché LRU |
+| `eventos.c` | Cola de prioridad, superficies puras, propuestas y confirmaciones discretas |
+| `simulacion.c` | Aceptación/rechazo, localización de raíces, reinicio, save/restore |
+| `resultados.c` | Filas t−/t+, señales y exportación |
+| `netlist.c` | Parser C de `.ksim`, sin evaluador de código externo |
+| `python/kapsim` | ctypes, constructor, copias NumPy y Matplotlib |
+
+## Convenciones y ecuaciones
+
+Se emplean SI instantáneo, `v=vp-vn`, corriente de p a n y potencia absorbida
+`v*i` (§I.2, §II.1). Los senos distinguen pico y RMS. Los nodos tienen un dominio:
+eléctrico (V, A), rotacional (rad/s, N·m), o térmico reservado. Las referencias
+imponen potencial cero. Una rama eléctrica no puede terminar en un nodo mecánico.
+Un modelo de transducción puede declarar puertos de ambos dominios explícitamente.
+
+Las incógnitas contienen potenciales, corrientes de ramas y estados internos:
+
+```text
+E dz/dt + K(modos) z + N(t,z) = b(t)
+```
+
+E es singular y nunca se invierte (§I.4). Un capacitor tiene corriente algebraica
+`ic`, estado `x=vp-vn`, restricción `vp-vn-x=0` y fila `C*dx/dt-ic=0`.
+Un inductor conserva su corriente como estado y estampa `L*di/dt-vp+vn=0`.
+La matriz mutua se añade al bloque inductivo E. Se verifica simetría por
+construcción y positividad definida de la matriz completa, además de `|k|<1`.
+El transformador tiene dos corrientes: `v1=n*v2`, `n*i1+i2=0` (§II.3.1).
+
+La inercia usa la misma realización que el capacitor con potencial velocidad.
+La fricción aporta conductancia B; un eje almacena la deformación angular y
+aporta `par=k*x+c*(w1-w2)`, `dx/dt=w1-w2` (§III.4). El par aplicado positivo se
+inyecta orientando la fuente desde la referencia hacia el eje.
+
+Los estados de bloques continuos se integran en E global. La transferencia
+continua usa forma canónica controlable: estados sucesivos, última fila con los
+coeficientes del denominador normalizado y salida con término directo. Los
+coeficientes se ordenan por potencias descendentes de s (§IV.2).
+
+Clarke/Park son invariantes en amplitud, incluyen componente cero y conservan
+`Pabc=1.5*(vd*id+vq*iq)+3*v0*i0` (§III.2). Se ofrecen funciones C y bloques
+escalares que se conectan al grafo de señales. El modulador trifásico aplica
+`v0=-(max(vabc)+min(vabc))/2`; Vdc es parámetro constante positivo (§IV.9).
+
+## Integración y solución
+
+Para una fila diferencial, trapezoidal usa `2E/h+K`, con el residual no lineal
+anterior en el historial. Las filas algebraicas se resuelven directamente en
+el extremo nuevo; no se acumula una inconsistencia algebraica alternante
+(§I.7–I.8). Euler implícito usa `E/h+K`.
+
+Sin productos, Shockley, Park ni otros residuos no lineales se usa la ruta
+lineal. La LU está detrás de `SolverLineal`: factorizar, resolver y liberar.
+El adaptador KLU podrá reemplazarla conservando el ensamblado. La LRU guarda
+solamente configuraciones visitadas y compara vector completo de modos, h y
+método; el hash sólo acelera la búsqueda (§I.5, N02). Tiene 16 entradas por
+defecto y un máximo configurable de 64.
+
+Newton usa jacobiano analítico y búsqueda de paso amortiguado por reducción de
+residual (§I.9). Shockley incluye corriente de rama y tensión de unión: no se
+elimina incorrectamente Rs. La exponencial usa continuación C1 sobre `x=40`
+y una continuación racional por debajo de `x=-40`; residual y derivada siempre
+emplean la misma ley. Es una protección numérica explícita fuera del rango
+físico usual, no un modelo de avalancha ni recuperación.
+
+El paso adaptativo compara un paso completo con dos medios pasos. Usa norma
+RMS escalada de los estados diferenciales con tolerancia absoluta de potencial,
+flujo o estado y tolerancia relativa. No mezcla saltos algebraicos con error
+de integración. Se conserva el paso completo, de modo que la localización de
+raíces reintegra exactamente la misma aproximación aceptada. El estimador es
+local; una tolerancia local no garantiza el mismo límite de error global.
+Los rechazos se cuentan y se registran individualmente en la bitácora, tipo 4.
+
+## Inicialización y topologías
+
+En t0 y tras cada discontinuidad se resuelve un sistema aumentado:
+
+1. Ecuaciones del circuito y de control.
+2. Valores impuestos de los estados diferenciales.
+3. Derivadas de las restricciones algebraicas.
+
+La eliminación de rango permite derivadas algebraicas libres pero rechaza
+potenciales o corrientes físicas indeterminados (§I.6, §III.12). Esto permite
+el modo DCM de inductor con corriente cero: la KCL diferenciada determina
+`vL=0`. No se reemplaza una corriente inversa por `max(0,i)`.
+
+Antes de simular se detectan islas sin referencia, ciclos C/V, inductores sin
+camino y matrices de acoplamiento inválidas. La resolución aumentada detecta
+incompatibilidades adicionales de condiciones iniciales y modos. Los errores
+nombran nodos y componentes; no se insertan resistencias, fugas ni snubbers.
+El caso de fuente de tensión en paralelo con capacitor se rechaza aun con IC
+coincidente: es una restricción deliberada de la primera biblioteca.
+
+No se admite un cambio que requiera un impulso o que abra una corriente
+inductiva sin recorrido. El puente de diodos de ensayo contiene dos resistencias
+**explícitas** de 100 MΩ: fijan el modo común de su carga aislada cuando todos
+los diodos bloquean. Esos componentes están en la netlist y en sus resultados.
+
+## Semántica de eventos (§I.10)
+
+Cada circuito tiene un heap estable por `(tiempo, orden de inserción)`. Los
+relojes calculan `origen+k*T`, nunca una suma repetida. Los flancos PWM se
+calculan desde el origen de su ciclo, incluso si h no divide el período.
+
+En un instante compartido por un muestreo y una conmutación:
+
+1. Se integra hasta t− con el modo anterior y se conserva ese vector.
+2. Todos los controladores y PWM leen ese mismo vector t−.
+3. Se preparan y confirman una vez los cambios de sus memorias y salidas.
+4. Las fuentes programadas se evalúan por su límite derecho.
+5. Se resuelven restricciones y modos hasta estabilizar; se diagnostican ciclos.
+6. Se registran el modo confirmado y t+.
+7. El próximo avance usa dos medios pasos de Euler implícito; después vuelve
+   al método elegido. El historial posterior se obtiene del nuevo modo.
+
+Por tanto un PI que actualiza su salida junto con un PWM no modifica el duty
+del ciclo que comienza en ese mismo instante: el PWM leyó el PI anterior.
+También los bloques discretos en cascada leen los valores anteriores cuando
+coinciden sus relojes. Se pueden especificar offsets diferentes con `origen`;
+no depende del orden accidental de declaración. El PI emplea exactamente
+salida con I_k, saturación, y preparación de I_(k+1) de §IV.4.
+
+Los eventos de estado usan superficies de corriente, tensión, límites de
+saturación o comparación. Al detectar pérdida de validez se hace bisección con
+reintegración desde el estado confirmado, hasta `min(evento_tol,1e-13 s)`.
+Se selecciona la primera raíz y se repite la iteración de modos en ese tiempo.
+La selección en igualdad conserva el modo; la dirección del cruce permite
+salir de la ambigüedad a corriente cero. MOSFET e IGBT tienen canal y diodo
+separados; el canal MOSFET es bilateral, el IGBT es unilateral (§II.5.2).
+
+Una orden de apagado de tiempo muerto invalida cualquier encendido pendiente
+mediante una generación. Los eventos invalidados se descartan del heap antes
+de avanzar; no provocan un reinicio numérico innecesario (§IV.8).
+
+Las evaluaciones de estampas, residuos, jacobianos y superficies son puras.
+Sólo el avance aceptado modifica estados. La búsqueda de modos, cuando el
+candidato inicial es singular, está limitada a 12 dispositivos unilaterales;
+no se recorren configuraciones ilimitadas. La iteración admite 64 propuestas
+y detecta repeticiones del vector completo.
+
+## Resultados, reinicio y fase 2
+
+Se guardan todos los pasos aceptados y ambas caras de eventos, sin remuestreo.
+Las medias y energías de pruebas se integran ponderando por tiempo (§IV.13).
+`ks_salida` selecciona columnas CSV; la API conserva el vector completo.
+
+`ks_guardar/ks_restaurar` incluyen estados físicos, todas las memorias discretas,
+cola, generaciones, reloj, paso, reinicio, opciones, resultados y bitácora.
+Se puede restaurar después de otra inicialización del mismo circuito. La
+caché de factorizaciones se invalida: los contadores de rendimiento posteriores
+pueden diferir, pero la trayectoria reproducida se comprueba bit a bit.
+Los snapshots son objetos en memoria, no un formato persistente entre procesos.
+
+`ks_agregar_modelo` deja preparada una interfaz de descriptor suave: hasta ocho
+puertos con dominio y 32 incógnitas internas, E/K/b propias copiadas, estados
+con IC y callback de residual/jacobiano. Puede declarar abc, neutro y puerto
+rotacional en una sola instancia. Los callbacks deben ser puros y su contexto
+inmutable debe vivir tanto como el circuito. El uso previsto en esta fase es
+autónomo; excitaciones temporales se conectan mediante las fuentes nativas.
+E debe ser constante y los estados diferenciales explícitos. Se reservan para
+fase 2 los modelos de máquina y la validación de su balance electromecánico.
+
+## Límites comprobables
+
+- Solver denso: 192 nodos, 192 componentes y 768 incógnitas, no redes masivas.
+- No reducción general de índice alto, saltos impulsivos ni solución de todos
+  los lazos algebraicos; se rechazan los no admitidos.
+- Detector de cruces por signo: tangencias y varios cruces dentro de un paso
+  pueden requerir menor `paso_max`. No hay garantía universal para señales
+  oscilatorias arbitrarias. El refinamiento temporal sigue siendo obligatorio.
+- Las transiciones repetidas usan reinicios Euler y pueden reducir el orden
+  global del convertidor. El ensayo boost DCM incluye refinamiento explícito.
+- PWL de hasta 16 puntos, transferencias de orden hasta 8 y retardo hasta 16 muestras.
+- El modulador de bloque usa Vdc constante y rechaza referencias fuera de la
+  región lineal; no implementa sobremodulación. Las funciones C permiten calcular
+  una terna con otro Vdc en cada llamada externa.
+- Sin recuperación inversa, carga de compuerta, pérdidas tabuladas, térmica,
+  saturación magnética ni máquinas implementadas. No se anuncian esas funciones.
+- Ensayos analíticos y energéticos propios; no comparación ejecutada con PLECS.
+
+Los umbrales internos de modo son `1e-10` en la superficie; la eliminación de
+rango usa pivote escalado `1e-13` y consistencia de filas dependientes `1e-7`.
+No sustituyen las tolerancias de integración. Las pequeñas corrientes negativas
+al localizar un cero se cuantifican en el informe, no se ocultan en el registro.

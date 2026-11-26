@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import numpy as np
 
-TIPOS = 'R C L V I transformador interruptor diodo shockley scr inercia friccion par velocidad eje amperimetro voltimetro sensor_velocidad sensor_angulo constante ganancia suma producto integrador transferencia saturacion comparador pi integrador_discreto transferencia_discreta zoh retardo pwm tiempo_muerto igbt_canal'.split()
+TIPOS = 'R C L V I transformador interruptor diodo shockley scr inercia friccion par velocidad eje amperimetro voltimetro sensor_velocidad sensor_angulo constante ganancia suma producto integrador transferencia saturacion comparador pi integrador_discreto transferencia_discreta zoh retardo pwm tiempo_muerto igbt_canal externo clarke park inversa_park modulador_trifasico'.split()
 ONDAS = ['dc', 'seno_pico', 'seno_rms', 'escalon', 'pwl']
 DOMINIOS = {'electrico': 0, 'rotacional': 1, 'termico': 2}
 
@@ -20,7 +20,7 @@ class Estadisticas(ct.Structure):
 
 def _cargar():
     raiz = Path(__file__).resolve().parents[2]
-    rutas = [Path(os.environ['KAPSIM_LIB'])] if 'KAPSIM_LIB' in os.environ else [raiz / 'build' / s for s in ['kapsim_core.dll', 'libkapsim_core.dll', 'libkapsim_core.so', 'libkapsim_core.dylib']]
+    rutas = [Path(os.environ['KAPSIM_LIB'])] if 'KAPSIM_LIB' in os.environ else [raiz / carpeta / s for carpeta in ['build','bin'] for s in ['kapsim_core.dll', 'libkapsim_core.dll', 'libkapsim_core.so', 'libkapsim_core.dylib']]
     ruta = next((p for p in rutas if p.is_file()), None)
     if ruta is None:
         raise RuntimeError('No se encontró la biblioteca. Ejecute build.bat o defina KAPSIM_LIB.')

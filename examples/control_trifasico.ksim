@@ -1,0 +1,35 @@
+ksim 1
+# Ejemplo algebraico sin carga física: amplitudes de señal instantáneas.
+nodo g electrico referencia
+constante a valor=2V
+constante b valor=-1V
+constante c valor=-1V
+constante theta valor=0.3rad
+clarke alfa indice=0
+clarke beta indice=1
+clarke cero indice=2
+conectar a alfa 0
+conectar b alfa 1
+conectar c alfa 2
+conectar a beta 0
+conectar b beta 1
+conectar c beta 2
+conectar a cero 0
+conectar b cero 1
+conectar c cero 2
+park d indice=0
+park q indice=1
+conectar alfa d 0
+conectar beta d 1
+conectar cero d 2
+conectar theta d 3
+conectar alfa q 0
+conectar beta q 1
+conectar cero q 2
+conectar theta q 3
+modulador_trifasico da indice=0 vdc=4V
+conectar a da 0
+conectar b da 1
+conectar c da 2
+solver final=1ms paso_max=100us adaptativo=0
+salida y:d y:q y:da

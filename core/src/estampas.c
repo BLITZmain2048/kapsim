@@ -199,6 +199,19 @@ void ks_estampar(ks_circuito *c,double t,int lado,double *e,double *k,double *b)
                 }
                 break;
             }
+            case KS_CLARKE:
+            /* §III.2: salida escalar 0=alfa,1=beta,2=cero. */ poner(k,n,y,y,1);
+            for(j=0;j<3;j++) {
+                double peso=q->p[0]==0?(j==0?2.0/3:-1.0/3):q->p[0]==1?(j==0?0:j==1?1/sqrt(3.0):-1/sqrt(3.0)):1.0/3;
+                int entrada=q->entradas[j]<0?-1:c->comp[q->entradas[j]].salida;
+                poner(k,n,y,entrada,-peso);
+            }
+            break;
+            case KS_PARK:
+            case KS_INVERSA_PARK:
+            case KS_MODULADOR_TRIFASICO:
+            /* §III.2 / §IV.9: residual y jacobiano en ks_no_lineal. */ poner(k,n,y,y,1);
+            break;
             case KS_PI:
             case KS_INTEGRADOR_DISCRETO:
             case KS_TRANSFERENCIA_DISCRETA:
@@ -270,6 +283,60 @@ void ks_no_lineal(ks_circuito *c,double t,const double *z,double *r,double *j) {
                 if(ext->mapa[row]>=0)r[ext->mapa[row]]+=res[row];
                 if(j)for(col=0;col<local;col++)poner(j,n,ext->mapa[row],ext->mapa[col],jl[row*local+col]);
             }
+        }
+        if(q->tipo==KS_PARK||q->tipo==KS_INVERSA_PARK||q->tipo==KS_MODULADOR_TRIFASICO) {
+            int idx=(int)q->p[0],l,ind[4];
+            double v[4]= {
+                0
+            },salida=0,derivadas[4]= {
+                0
+            };
+            for(l=0;l<4;l++) {
+                ind[l]=q->entradas[l]<0?-1:c->comp[q->entradas[l]].salida;
+                v[l]=ind[l]<0?0:z[ind[l]];
+            }
+            if(q->tipo==KS_PARK) {
+                double ang=ind[3]<0?q->p[1]:v[3],co=cos(ang),si=sin(ang);
+                if(idx==0) {
+                    salida=co*v[0]+si*v[1];
+                    derivadas[0]=co;
+                    derivadas[1]=si;
+                    derivadas[3]=-si*v[0]+co*v[1];
+                }
+                else if(idx==1) {
+                    salida=-si*v[0]+co*v[1];
+                    derivadas[0]=-si;
+                    derivadas[1]=co;
+                    derivadas[3]=-co*v[0]-si*v[1];
+                }
+                else {
+                    salida=v[2];
+                    derivadas[2]=1;
+                }
+            }
+            else if(q->tipo==KS_INVERSA_PARK) {
+                double ang=(ind[3]<0?q->p[1]:v[3])+(idx==1?-2:idx==2?2:0)*KS_PI_NUM/3,co=cos(ang),si=sin(ang);
+                salida=co*v[0]-si*v[1]+v[2];
+                derivadas[0]=co;
+                derivadas[1]=-si;
+                derivadas[2]=1;
+                derivadas[3]=-si*v[0]-co*v[1];
+            }
+            else {
+                /* §IV.9: max-min y derivada de la rama activa; empate estable por índice. */ int hi=0,lo=0;
+                double bus=q->p[1];
+                for(l=1;l<3;l++) {
+                    if(v[l]>v[hi])hi=l;
+                    if(v[l]<v[lo])lo=l;
+                }
+                salida=.5+(v[idx]-.5*(v[hi]+v[lo]))/bus;
+                if(v[hi]-v[lo]>bus+1e-10)salida=NAN;
+                derivadas[idx]+=1/bus;
+                derivadas[hi]-=.5/bus;
+                derivadas[lo]-=.5/bus;
+            }
+            r[m->salida]-=salida;
+            if(j)for(l=0;l<4;l++)poner(j,n,m->salida,ind[l],-derivadas[l]);
         }
         if(q->tipo==KS_SHOCKLEY) {
             double d,vt=q->p[1]*q->p[2],ex=exponencial(z[m->estado]/vt,&d);

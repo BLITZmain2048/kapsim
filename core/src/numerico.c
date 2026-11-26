@@ -1,7 +1,7 @@
 #include "interno.h"
 static int no_lineal(const ks_circuito *c) {
     int i;
-    for(i=0;i<c->nc;i++)if(c->comp[i].cfg.tipo==KS_SHOCKLEY||c->comp[i].cfg.tipo==KS_PRODUCTO||(c->comp[i].externo&&c->comp[i].externo->contrato.no_lineal))return 1;
+    for(i=0;i<c->nc;i++)if(c->comp[i].cfg.tipo==KS_SHOCKLEY||c->comp[i].cfg.tipo==KS_PRODUCTO||c->comp[i].cfg.tipo>=KS_PARK||(c->comp[i].externo&&c->comp[i].externo->contrato.no_lineal))return 1;
     return 0;
 }
 static uint64_t firma(const ks_circuito *c) {
@@ -55,6 +55,15 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
         memset(nr,0,(size_t)n*sizeof(double));
         memset(jac,0,n2*sizeof(double));
         ks_no_lineal(c,t,z,nr,jac);
+        {
+            int invalido=0;
+            for(i=0;i<n;i++)if(!isfinite(nr[i]))invalido=1;
+            for(i=0;i<n*n;i++)if(!isfinite(jac[i]))invalido=1;
+            if(invalido) {
+                rc=-4;
+                break;
+            }
+        }
         for(i=0;i<n;i++) {
             rhs[i]=b[i]-nr[i];
             for(j=0;j<n;j++) {
@@ -73,6 +82,8 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
             rhs[row++]=der[i];
         }
         rc=ks_resolver_rango(a,rhs,nn,n,1e-13);
+        if(rc)break;
+        for(i=0;i<n;i++)if(!isfinite(rhs[i]))rc=-4;
         if(rc)break;
         memcpy(zn,rhs,(size_t)n*sizeof(double));
         if(!nl) {

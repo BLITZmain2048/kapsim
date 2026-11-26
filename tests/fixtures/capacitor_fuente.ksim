@@ -1,0 +1,6 @@
+ksim 1
+nodo g electrico referencia
+nodo a electrico
+V fuente a g valor=1V
+C capacitor a g valor=1F ic=0V
+solver final=1s

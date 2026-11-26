@@ -79,6 +79,14 @@ static const Tipo tipos[]= {
     }, {
         "igbt",KS_CANAL_IGBT,2
     }, {
+        "clarke",KS_CLARKE,0
+    }, {
+        "park",KS_PARK,0
+    }, {
+        "inversa_park",KS_INVERSA_PARK,0
+    }, {
+        "modulador_trifasico",KS_MODULADOR_TRIFASICO,0
+    }, {
         "igbt_canal",KS_CANAL_IGBT,2
     }
 };
@@ -157,6 +165,8 @@ static const char *unidad_parametro(const ks_config *c,const char *key) {
     if(!strcmp(key,"goff"))return "S";
     if(!strcmp(key,"vf")||!strcmp(key,"vt"))return "V";
     if(!strcmp(key,"is"))return "A";
+    if(!strcmp(key,"vdc"))return "V";
+    if(!strcmp(key,"angulo"))return "rad";
     if(!strcmp(key,"frecuencia"))return "Hz";
     if(!strcmp(key,"fase")||!strcmp(key,"theta0"))return "rad";
     if(t==KS_EJE&&!strcmp(key,"k"))return "Nm/rad";
@@ -230,6 +240,8 @@ static int parametro(ks_config *c,char *key,char *val) {
         long k=strtol(key+1,&end,10);
         if(!*end&&k<16)p=(int)k;
     }
+    if(!strcmp(key,"indice"))p=0;
+    if(!strcmp(key,"vdc")||!strcmp(key,"angulo"))p=1;
     if(p<0)return -1;
     c->p[p]=v;
     return 0;

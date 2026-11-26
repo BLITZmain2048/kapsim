@@ -1,6 +1,7 @@
 #include "kapsim.h"
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 #define COMPROBAR(x) do{if(!(x)){fprintf(stderr,"Fallo C, línea %d: %s\n",__LINE__,#x);return 1;}}while(0)
 int main(void) {
     ks_circuito *c=ks_crear();
@@ -39,6 +40,12 @@ int main(void) {
     COMPROBAR(r);
     COMPROBAR(ks_filas(r)>100);
     COMPROBAR(ks_datos(r));
+    {
+        int j,columna=-1;
+        for(j=0;j<ks_columnas(r);j++)if(!strcmp(ks_nombre_columna(r,j),"v:b"))columna=j;
+        COMPROBAR(columna>=0);
+        COMPROBAR(fabs(ks_datos(r)[(ks_filas(r)-1)*(size_t)ks_columnas(r)+columna]-(1-exp(-1)))<4e-6);
+    }
     ks_clarke(abc,ab);
     ks_park(ab,.73,dq);
     ks_inversa_park(dq,.73,vuelta);

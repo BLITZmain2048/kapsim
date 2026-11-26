@@ -4,6 +4,9 @@ import os
 import shutil
 import subprocess
 import sys
+import hashlib
+import json
+from datetime import datetime, timezone
 
 raiz = Path(__file__).resolve().parents[1]
 os.chdir(raiz)
@@ -32,5 +35,18 @@ for nombre, fuente in [('kapsim', 'cli/principal.c'), ('pruebas_c', 'tests/prueb
 if '--probar' in sys.argv:
     os.environ['PYTHONPATH'] = str(raiz / 'python')
     os.environ['KAPSIM_LIB'] = str(dll)
+    os.environ['KAPSIM_CLI'] = str(salida / ('kapsim.exe' if os.name == 'nt' else 'kapsim'))
     ejecutar([salida / ('pruebas_c.exe' if os.name == 'nt' else 'pruebas_c')])
     ejecutar([sys.executable, '-m', 'pytest', 'tests', '-q'])
+    fuentes_verificadas={}
+    for carpeta in ['core','cli','python','tests']:
+        for archivo in sorted((raiz/carpeta).rglob('*')):
+            if archivo.is_file() and archivo.suffix in ('.c','.h','.py'):
+                fuentes_verificadas[archivo.relative_to(raiz).as_posix()]=hashlib.sha256(archivo.read_bytes()).hexdigest()
+    evidencia={
+        'fecha_utc':datetime.now(timezone.utc).isoformat(),
+        'compilacion':'correcta', 'prueba_c':0, 'pytest':0,
+        'compilador':subprocess.check_output([gcc,'--version'],text=True).splitlines()[0],
+        'python':sys.version.split()[0], 'fuentes_sha256':fuentes_verificadas,
+    }
+    (salida/'verificacion.json').write_text(json.dumps(evidencia,ensure_ascii=False,indent=2),encoding='utf-8')
