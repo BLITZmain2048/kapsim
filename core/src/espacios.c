@@ -103,12 +103,12 @@ static int espacio(Espacio *w,size_t dobles,size_t enteros,int nlu) {
 }
 int ks_preparar_espacios(ks_circuito *c) {
     int i,n=c->n;size_t n2=(size_t)n*n;
-    if(espacio(&c->w_paso,3*n2+10*(size_t)n,0,n)||
+    if(espacio(&c->w_paso,3*n2+10*(size_t)n,c->nc,n)||
        espacio(&c->w_alg,4*n2+7*(size_t)n,n,n)||
        espacio(&c->w_inicio,10*n2+14*(size_t)n,0,0)||
        espacio(&c->w_denso,3*n2+8*(size_t)n+3*(size_t)c->nc,c->nc,n))return ks_error(c,"Sin memoria de trabajo numérico");
     memset(c->w_paso.datos,0,(3*n2+10*(size_t)n)*sizeof(double));
-    c->mat_n=0;
+    c->mat_n=0;c->nr_valido=0;
     if(ks_reservar((void**)&c->modos_work,&c->cap_modos_work,((size_t)c->max_iter_modos+1)*c->nc,sizeof(int)))return ks_error(c,"Sin memoria de historial de modos");
     for(i=0;i<c->nc;i++)if(c->comp[i].externo&&c->comp[i].externo->contrato.no_lineal) {
         ModeloExterno *m=c->comp[i].externo;size_t local=(size_t)m->contrato.puertos+m->contrato.internas;

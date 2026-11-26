@@ -267,38 +267,44 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
         }
     }
     else {
+        uint64_t clave=firma(c);double norma_anterior=INFINITY;
+        int igual=c->nr_valido&&c->nr_firma==clave&&c->nr_h==h&&c->nr_metodo==metodo;
+        if(igual)for(i=0;i<c->nc;i++)if(c->w_paso.indices[i]!=c->comp[i].modo)igual=0;
+        if(!igual)c->nr_valido=0;
         memcpy(out,z,(size_t)n*sizeof(double));
         for(it=0;it<100;it++) {
-            double norm=residual(c,fin,a,rhs,out,r,jac),lambda=1;
+            double norm=residual(c,fin,a,rhs,out,r,NULL),lambda=1;
+            int refrescar=!c->nr_valido||(isfinite(norma_anterior)&&norm>.3*norma_anterior);
             c->estad.iteraciones_newton++;
             if(norm<1e-11)break;
+            if(refrescar) {
+                (void)residual(c,fin,a,rhs,out,r,jac);
+                for(size_t p=0;p<c->n_pos_lineales;p++){size_t q=c->pos_lineales[p];jac[q]+=a[q];}
+                c->nr_valido=0;c->rendimiento[5]++;
+                if(ks_factorizar(c,local,jac,n)){rc=-1;break;}
+                c->nr_valido=1;c->nr_h=h;c->nr_metodo=metodo;c->nr_firma=clave;
+                for(i=0;i<c->nc;i++)c->w_paso.indices[i]=c->comp[i].modo;
+            }else c->estad.aciertos_cache++;
             for(i=0;i<n;i++)delta[i]=-r[i];
-            for(size_t p=0;p<c->n_pos_lineales;p++){size_t q=c->pos_lineales[p];jac[q]+=a[q];}
-            if(ks_factorizar(c,local,jac,n)) {
-                rc=-1;
-                break;
-            }
             ks_lu_densa.resolver(local,delta,n);
             do {
                 for(i=0;i<n;i++)trial[i]=out[i]+lambda*delta[i];
-                if(ks_proyectar_medidas(c,trial)) {
-                    rc=-1;
-                    break;
-                }
+                if(ks_proyectar_medidas(c,trial)){rc=-1;break;}
                 if(residual(c,fin,a,rhs,trial,rt,NULL)<norm*(1-1e-4*lambda))break;
                 lambda*=.5;
-            }
-            while(lambda>1e-8);
+            }while(lambda>1e-8);
+            if(rc)break;
             if(lambda<=1e-8) {
-                rc=-1;
-                break;
+                if(!refrescar){c->nr_valido=0;norma_anterior=INFINITY;continue;}
+                rc=-1;break;
             }
-            memcpy(out,trial,(size_t)n*sizeof(double));
+            memcpy(out,trial,(size_t)n*sizeof(double));norma_anterior=norm;
         }
         if(it==100)rc=-1;
     }
     for(i=0;i<n;i++)if(!isfinite(out[i]))rc=-1;
 
+    if(rc)c->nr_valido=0;
     return rc;
 }
 

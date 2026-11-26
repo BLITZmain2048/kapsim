@@ -411,6 +411,7 @@ int ks_restaurar(ks_circuito *c,const ks_estado *s) {
     c->h=s->h;
     c->reinicio=s->reinicio;
     c->serie=s->serie;
+    c->nr_valido=0;
     c->estad=s->estad;
     memcpy(c->rendimiento,s->rendimiento,sizeof(c->rendimiento));
     c->ncola=s->ncola;

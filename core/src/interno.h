@@ -89,6 +89,7 @@ struct ks_circuito {
     int fallo_memoria,max_iter_modos,max_busqueda_modos;
     int reinicio,cambio_evento;
     int masa_comprobada,masa_regular;
+    int nr_valido,nr_metodo;double nr_h;uint64_t nr_firma;
     Espacio w_paso,w_alg,w_denso,w_inicio;
     int *modos_work;size_t cap_modos_work;
     double *mat_mem;
