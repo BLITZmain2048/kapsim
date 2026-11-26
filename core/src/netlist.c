@@ -136,16 +136,27 @@ static int numero(const char *s,double *v) {
     *v*=factor;
     return isfinite(*v)?0:-1;
 }
-static int lista(char *s,double *v,int *n) {
+static int lista(char *s,double **valores,int *n) {
     char *p=s,*q;
-    *n=0;
+    size_t cantidad=1,k=0;
+    double *v;
+    for(q=s;*q;q++)if(*q==',')cantidad++;
+    if(cantidad>INT_MAX||cantidad>SIZE_MAX/sizeof(double))return -1;
+    v=malloc(cantidad*sizeof(double));
+    if(!v)return -1;
     do {
         q=strchr(p,',');
         if(q)*q=0;
-        if(*n>=16||numero(p,&v[(*n)++]))return -1;
+        if(numero(p,&v[k++])) {
+            free(v);
+            return -1;
+        }
         p=q?q+1:NULL;
     }
     while(p);
+    free(*valores);
+    *valores=v;
+    *n=(int)cantidad;
     return 0;
 }
 /* §I.2 / §II.1: valida la dimensión cuando el parámetro tiene una unidad
@@ -203,7 +214,7 @@ static const char *unidad_parametro(const ks_config *c,const char *key) {
     }
     return NULL;
 }
-static int parametro(ks_config *c,char *key,char *val) {
+static int parametro(ks_config *c,char *key,char *val,double **a,double **b) {
     double v;
     int p=-1;
     if(!strcmp(key,"onda")) {
@@ -215,8 +226,8 @@ static int parametro(ks_config *c,char *key,char *val) {
         else return -1;
         return 0;
     }
-    if(!strcmp(key,"a"))return lista(val,c->a,&c->na);
-    if(!strcmp(key,"b"))return lista(val,c->b,&c->nb);
+    if(!strcmp(key,"a"))return lista(val,a,&c->na);
+    if(!strcmp(key,"b"))return lista(val,b,&c->nb);
     if(numero(val,&v)||dimension(val,unidad_parametro(c,key)))return -1;
     if(!strcmp(key,"ts")) {
         c->periodo=v;
@@ -278,31 +289,46 @@ static int buscar_destino(ks_circuito *c,const char *s) {
     snprintf(nombre,sizeof(nombre),"%s.canal",s);
     return ks_buscar_componente(c,nombre);
 }
+/* C99 no proporciona getline: lectura dinámica propia, sin cota de línea. */ static int leer_linea(FILE *f,char **linea,size_t *cap) {
+    size_t n=0;
+    int ch;
+    while((ch=fgetc(f))!=EOF) {
+        if(ch==0)return -1;
+        if(ks_reservar((void**)linea,cap,n+2,sizeof(char)))return -1;
+        (*linea)[n++]=(char)ch;
+        if(ch=='\n')break;
+    }
+    if(!n)return 0;
+    (*linea)[n]=0;
+    return 1;
+}
 int ks_leer(ks_circuito *c,const char *ruta,ks_opciones *op) {
-    if(!c||!ruta||!op)return ks_error(c,"Puntero nulo al leer netlist");
-    FILE *f=fopen(ruta,"r");
-    char linea[4096],*tok[128];
-    int ln=0,nt,i,j,version=0,rc=0;
-    struct {
+    typedef struct {
         char src[KS_NOMBRE],dst[KS_NOMBRE];
         int puerto;
     }
-    enlaces[KS_MAX];
-    int ne=0;
+    Enlace;
+    FILE *f;
+    char *linea=NULL,**tok=NULL,*p,*coment;
+    double *aa=NULL,*bb=NULL;
+    Enlace *enlaces=NULL;
+    size_t cap_linea=0,cap_tok=0,cap_enlaces=0;
+    int ln=0,nt,i,j,version=0,rc=0,leida,ne=0;
+    if(!c||!ruta||!op)return ks_error(c,"Puntero nulo al leer netlist");
+    f=fopen(ruta,"r");
     if(!f)return ks_error(c,"No se puede abrir %s",ruta);
     ks_opciones_defecto(op);
-    while(fgets(linea,sizeof(linea),f)) {
-        char *p,*coment;
+    while((leida=leer_linea(f,&linea,&cap_linea))>0) {
         ln++;
-        if(!strchr(linea,'\n')&&!feof(f)) {
-            rc=-1;
-            break;
-        }
         coment=strchr(linea,'#');
         if(coment)*coment=0;
         nt=0;
         p=strtok(linea," \t\r\n");
-        while(p&&nt<128) {
+        while(p) {
+            if(nt==INT_MAX||ks_reservar((void**)&tok,&cap_tok,(size_t)nt+1,sizeof(char*))) {
+                rc=-1;
+                goto fin;
+            }
             tok[nt++]=p;
             p=strtok(NULL," \t\r\n");
         }
@@ -355,7 +381,11 @@ int ks_leer(ks_circuito *c,const char *ruta,ks_opciones *op) {
         }
         if(!strcmp(tok[0],"conectar")) {
             double v;
-            if(nt!=4||ne>=KS_MAX||strlen(tok[1])>=KS_NOMBRE||strlen(tok[2])>=KS_NOMBRE||numero(tok[3],&v)||v<0||v>7||floor(v)!=v) {
+            if(nt!=4||strlen(tok[1])>=KS_NOMBRE||strlen(tok[2])>=KS_NOMBRE||numero(tok[3],&v)||v<0||v>7||floor(v)!=v) {
+                rc=-1;
+                break;
+            }
+            if(ne==INT_MAX||ks_reservar((void**)&enlaces,&cap_enlaces,(size_t)ne+1,sizeof(Enlace))) {
                 rc=-1;
                 break;
             }
@@ -388,7 +418,7 @@ int ks_leer(ks_circuito *c,const char *ruta,ks_opciones *op) {
                     break;
                 }
                 *p++=0;
-                if(parametro(&q,tok[i],p)) {
+                if(parametro(&q,tok[i],p,&aa,&bb)) {
                     rc=-1;
                     break;
                 }
@@ -402,7 +432,7 @@ int ks_leer(ks_circuito *c,const char *ruta,ks_opciones *op) {
                     break;
                 }
                 snprintf(nombre,sizeof(nombre),"%s.canal",tok[1]);
-                if(ks_agregar(c,nombre,&q)<0) {
+                if(ks_agregar_dinamico(c,nombre,&q,aa,q.na,bb,q.nb)<0) {
                     rc=-2;
                     break;
                 }
@@ -411,25 +441,36 @@ int ks_leer(ks_circuito *c,const char *ruta,ks_opciones *op) {
                 q.nodos[1]=aux;
                 for(i=0;i<8;i++)q.entradas[i]=-1;
                 snprintf(nombre,sizeof(nombre),"%s.diodo",tok[1]);
-                if(ks_agregar(c,nombre,&q)<0) {
+                if(ks_agregar_dinamico(c,nombre,&q,aa,q.na,bb,q.nb)<0) {
                     rc=-2;
                     break;
                 }
-                continue;
             }
-            if(ks_agregar(c,tok[1],&q)<0) {
+            else if(ks_agregar_dinamico(c,tok[1],&q,aa,q.na,bb,q.nb)<0) {
                 rc=-2;
                 break;
             }
         }
+        free(aa);
+        free(bb);
+        aa=bb=NULL;
     }
-    if(ferror(f)||!version)rc=-1;
+    if(leida<0||ferror(f)||!version)rc=-1;
+    fin:free(linea);
+    free(tok);
+    free(aa);
+    free(bb);
     fclose(f);
     if(rc) {
         char detalle[2048];
         strcpy(detalle,c->error);
-        return ks_error(c,"%s:%d: %s",ruta,ln,rc==-2?detalle:"Sintaxis, parámetro o unidad desconocidos");
+        free(enlaces);
+        return ks_error(c,"%s:%d: %s",ruta,ln,rc==-2?detalle:"Sintaxis, parámetro, unidad o memoria inválidos");
     }
-    for(i=0;i<ne;i++)if(ks_conectar(c,buscar_destino(c,enlaces[i].dst),enlaces[i].puerto,ks_buscar_componente(c,enlaces[i].src)))return -1;
+    for(i=0;i<ne;i++)if(ks_conectar(c,buscar_destino(c,enlaces[i].dst),enlaces[i].puerto,ks_buscar_componente(c,enlaces[i].src))) {
+        free(enlaces);
+        return -1;
+    }
+    free(enlaces);
     return 0;
 }

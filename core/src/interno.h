@@ -7,7 +7,7 @@
 #include <math.h>
 #include <float.h>
 #include <stdarg.h>
-#define KS_MAX 192
+#include <limits.h>
 #define KS_NOMBRE 80
 #define KS_PI_NUM 3.14159265358979323846264338327950288
 #define MAXIMO(a,b) ((a)>(b)?(a):(b))
@@ -18,8 +18,8 @@ typedef struct {
 }
 Nodo;
 typedef struct {
-    ks_modelo contrato;
-    int nodos[8],mapa[40];
+    ks_modelo_dinamico contrato;
+    int *nodos,*mapa;
     double *E,*K,*b;
 }
 ModeloExterno;
@@ -27,7 +27,8 @@ typedef struct {
     char nombre[KS_NOMBRE];
     ks_config cfg;
     int rama, rama2, estado, salida, orden, modo, muestras, generacion;
-    double memoria[40], retenido, entrada_previa;
+    double *memoria,*a,*b, retenido, entrada_previa;
+    size_t nmem;
     ModeloExterno *externo;
 }
 Componente;
@@ -57,7 +58,7 @@ typedef struct {
     uint64_t clave,uso;
     double h;
     int metodo,valido;
-    int modos[KS_MAX];
+    int *modos;
     Lineal sistema;
 }
 Cache;
@@ -67,15 +68,17 @@ struct ks_resultado {
     int columnas;
     char (*nombres)[KS_NOMBRE];
     double *datos;
-    int seleccion[KS_MAX],ns;
+    int *seleccion,ns;
 };
 struct ks_circuito {
-    Nodo nodos[KS_MAX];
-    Componente comp[KS_MAX];
-    Acoplamiento acop[KS_MAX];
+    Nodo *nodos;
+    Componente *comp;
+    Acoplamiento *acop;
     int nn,nc,nac,n,compilado,iniciado,nd;
-    int dinamica[KS_MAX*4],orden_senales[KS_MAX],norden;
-    double ic[KS_MAX*4],*z,t,h;
+    int *dinamica,*orden_senales,norden;
+    double *ic,*z,t,h;
+    size_t cap_nodos,cap_comp,cap_acop,cap_variables,cap_seleccion;
+    int fallo_memoria,max_iter_modos,max_busqueda_modos;
     int reinicio,cambio_evento;
     ks_opciones op;
     ks_estadisticas estad;
@@ -88,7 +91,8 @@ struct ks_circuito {
     int ncache;
     uint64_t uso;
     ks_resultado resultado;
-    char error[2048],seleccion[KS_MAX][KS_NOMBRE];
+    char error[2048];
+    char (*seleccion)[KS_NOMBRE];
     int nseleccion;
 };
 struct ks_estado {
@@ -97,17 +101,20 @@ struct ks_estado {
     double t,h;
     int reinicio;
     uint64_t serie;
-    Componente comp[KS_MAX];
+    Componente *comp;
     double *z;
     Evento *cola;
     size_t ncola;
     ks_estadisticas estad;
     size_t filas,nreg;
+    int nc;
     ks_opciones op;
     double *historial;
     Registro *registro;
 };
 int ks_error(ks_circuito *c,const char *fmt,...);
+int ks_reservar(void **p,size_t *cap,size_t necesidad,size_t ancho);
+void ks_liberar_modelo(ModeloExterno *m);
 /* Interfaz reemplazable: KLU puede aportar las mismas operaciones (§I.9). */ typedef struct {
     int (*factorizar)(Lineal*,const double*,int);
     void (*resolver)(const Lineal*,double*,int);

@@ -45,7 +45,7 @@ extern "C" {
  * PWM: centrado 0/1; retardo: muestras,IC; tiempo muerto: segundos;
  * saturación: min,max; suma: pesos p[0..7]. Ts y origen son independientes de h.
  * Transferencias: a,b en s descendente (continua) o z^-1 ascendente (discreta).
- * PWL: a contiene tiempos [s], b valores [V/A], longitudes iguales, hasta 16. */
+ * PWL: a contiene tiempos [s], b valores [V/A], longitudes iguales; use ks_agregar_dinamico para tamaño arbitrario. */
     typedef struct {
         uint32_t tamano;
         int tipo;
@@ -119,6 +119,23 @@ extern "C" {
     }
     ks_modelo;
     KS_API int ks_agregar_modelo(ks_circuito *c,const char *nombre,const int *nodos,const ks_modelo *modelo);
+    /* ABI ampliada sin romper las estructuras de compatibilidad de fase 1.
+     * No hay cotas fijas de coeficientes, puertos ni estados internos. Se copian
+     * los vectores; sus tamaños están limitados por memoria y el índice int. */
+    typedef struct {
+        uint32_t tamano;
+        int puertos,internas;
+        const int *dominios,*diferenciales;
+        const double *iniciales,*E,*K,*b;
+        ks_no_lineal_modelo no_lineal;
+        const void *contexto;
+    }
+    ks_modelo_dinamico;
+    KS_API int ks_agregar_dinamico(ks_circuito *c,const char *nombre,const ks_config *config,const double *a,int na,const double *b,int nb);
+    KS_API int ks_agregar_modelo_dinamico(ks_circuito *c,const char *nombre,const int *nodos,const ks_modelo_dinamico *modelo);
+    KS_API int ks_modular_trifasico_saturado(const double v[3],double vdc,double d[3],int *limitado);
+    /* §II.4.3: continuación C1 de exp(x), compartida por residuo y jacobiano. */ KS_API int ks_exponencial_limitada(double x,double *valor,double *derivada);
+    KS_API int ks_limites_modos(ks_circuito *c,int iteraciones,int busqueda);
 #ifdef __cplusplus
 }
 #endif

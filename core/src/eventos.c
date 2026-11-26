@@ -79,6 +79,13 @@ double ks_superficie(ks_circuito *c,int id,const double *z) {
         return q->p[2]-v;
         case KS_SATURACION:
         return m->modo<0?q->p[0]-u:m->modo>0?u-q->p[1]:MINIMO(u-q->p[0],q->p[1]-u);
+        case KS_MODULADOR_TRIFASICO:
+        {
+            double a=ks_senal(c,q->entradas[0],z),b=ks_senal(c,q->entradas[1],z),d=ks_senal(c,q->entradas[2],z);
+            double bus=q->entradas[3]<0?q->p[1]:ks_senal(c,q->entradas[3],z);
+            double margen=bus-(MAXIMO(a,MAXIMO(b,d))-MINIMO(a,MINIMO(b,d)));
+            return m->modo?-margen:margen;
+        }
         case KS_COMPARADOR:
         v=u-ks_senal(c,q->entradas[1],z);
         return m->modo?v:-v;
@@ -102,6 +109,9 @@ static int proponer(ks_circuito *c,int id,const double *z) {
         if(u>q->p[1]+1e-10)return 1;
         if(u>q->p[0]+1e-10&&u<q->p[1]-1e-10)return 0;
         return m->modo;
+        case KS_MODULADOR_TRIFASICO:
+        if(ks_superficie(c,id,z)<-1e-10)return !m->modo;
+        return m->modo;
         case KS_COMPARADOR:
         u-=ks_senal(c,q->entradas[1],z);
         return u>1e-10?1:u< -1e-10?0:m->modo;
@@ -116,72 +126,138 @@ static int valido(ks_circuito *c,const double *z) {
 }
 /* Respaldo acotado para modos cuyo candidato inicial resulta singular. No
  * regulariza matrices. Se busca una configuración físicamente consistente. */
+static uint64_t hash_modos(const int *v,int n) {
+    uint64_t h=1469598103934665603ULL;
+    int i;
+    for(i=0;i<n;i++) {
+        h^=(uint64_t)(v[i]+2);
+        h*=1099511628211ULL;
+    }
+    return h;
+}
+/* A5: actualización por superficies en la ruta principal; búsqueda BFS sólo
+ * si una propuesta es singular. Presupuesto configurable, sin cota de diodos. */
 static int buscar_modos(ks_circuito *c,double t,int lado,double *z) {
-    int ids[12],n=0,i,mask,old[KS_MAX];
-    double *copia=(double*)malloc((size_t)c->n*sizeof(double));
-    if(!copia)return -1;
+    size_t limite=(size_t)c->max_busqueda_modos,cabeza=0,cola=1,ntabla,slot;
+    int n=0,i,j,rc=-1,*ids=NULL,*old=NULL,*vectores=NULL;
+    size_t *tabla=NULL;
+    double *copia=NULL;
+    if(!limite)return -1;
+    if(limite>SIZE_MAX/MAXIMO((size_t)c->nc,1)/sizeof(int)||limite>(SIZE_MAX-1)/2)return ks_error(c,"Búsqueda de modos no representable");
+    ntabla=2*limite+1;
+    ids=malloc((size_t)c->nc*sizeof(int));
+    old=malloc((size_t)c->nc*sizeof(int));
+    vectores=malloc(limite*(size_t)c->nc*sizeof(int));
+    tabla=calloc(ntabla,sizeof(size_t));
+    copia=malloc((size_t)c->n*sizeof(double));
+    if(!ids||!old||!vectores||!tabla||!copia) {
+        ks_error(c,"Sin memoria de búsqueda de modos");
+        goto fin;
+    }
     memcpy(copia,z,(size_t)c->n*sizeof(double));
     for(i=0;i<c->nc;i++) {
         old[i]=c->comp[i].modo;
-        if(c->comp[i].cfg.tipo==KS_DIODO||c->comp[i].cfg.tipo==KS_CANAL_IGBT||c->comp[i].cfg.tipo==KS_SCR) {
-            if(n==12) {
-                free(copia);
-                return -1;
-            }
-            ids[n++]=i;
-        }
+        if(c->comp[i].cfg.tipo==KS_DIODO||c->comp[i].cfg.tipo==KS_CANAL_IGBT||c->comp[i].cfg.tipo==KS_SCR)ids[n++]=i;
     }
-    for(mask=0;mask<(1<<n);mask++) {
+    memcpy(vectores,old,(size_t)c->nc*sizeof(int));
+    tabla[hash_modos(old,c->nc)%ntabla]=1;
+    while(cabeza<cola) {
+        int *v=vectores+cabeza*(size_t)c->nc;
         int permitido=1;
+        for(i=0;i<c->nc;i++)c->comp[i].modo=v[i];
         for(i=0;i<n;i++) {
             Componente *m=&c->comp[ids[i]];
-            int candidato=(mask>>i)&1;
-            if(m->cfg.tipo==KS_SCR) {
-                if(!old[ids[i]]&&candidato&&!habilitado(c,m,copia))permitido=0;
-                if(old[ids[i]]&&!candidato&&copia[m->rama]>1e-10)permitido=0;
+            int candidato=v[ids[i]];
+            if(m->cfg.tipo==KS_CANAL_IGBT&&candidato&&!habilitado(c,m,copia))permitido=0;
+            if(m->cfg.tipo==KS_SCR&&((!old[ids[i]]&&candidato&&!habilitado(c,m,copia))||(old[ids[i]]&&!candidato&&copia[m->rama]>1e-10)))permitido=0;
+        }
+        if(permitido) {
+            memcpy(z,copia,(size_t)c->n*sizeof(double));
+            if(!ks_consistente(c,t,lado,z)&&valido(c,z)) {
+                c->error[0]=0;
+                rc=0;
+                goto fin;
             }
         }
-        if(!permitido)continue;
-        for(i=0;i<n;i++)c->comp[ids[i]].modo=(mask>>i)&1;
-        memcpy(z,copia,(size_t)c->n*sizeof(double));
-        if(!ks_consistente(c,t,lado,z)&&valido(c,z)) {
-            free(copia);
-            c->error[0]=0;
-            return 0;
+        for(i=0;i<n&&cola<limite;i++) {
+            int *nuevo=vectores+cola*(size_t)c->nc,duplicado=0;
+            memcpy(nuevo,v,(size_t)c->nc*sizeof(int));
+            j=ids[i];
+            nuevo[j]=!nuevo[j];
+            slot=(size_t)(hash_modos(nuevo,c->nc)%ntabla);
+            while(tabla[slot]) {
+                if(!memcmp(vectores+(tabla[slot]-1)*(size_t)c->nc,nuevo,(size_t)c->nc*sizeof(int))) {
+                    duplicado=1;
+                    break;
+                }
+                slot=(slot+1)%ntabla;
+            }
+            if(!duplicado) {
+                tabla[slot]=cola+1;
+                cola++;
+            }
         }
+        cabeza++;
     }
     for(i=0;i<c->nc;i++)c->comp[i].modo=old[i];
     memcpy(z,copia,(size_t)c->n*sizeof(double));
+    fin:free(ids);
+    free(old);
+    free(vectores);
+    free(tabla);
     free(copia);
-    return -1;
+    return rc;
 }
 int ks_estabilizar(ks_circuito *c,double t,int lado,double *z,int registrar) {
-    int it,i,old[KS_MAX],cambio,modos[64][KS_MAX];
+    int it,i,j,rc=-1,cambio,*old,*hist;
+    size_t n=(size_t)c->nc;
+    if((size_t)c->max_iter_modos>SIZE_MAX/MAXIMO(n,1)/sizeof(int))return ks_error(c,"Historial de modos no representable");
+    old=malloc(n*sizeof(int));
+    hist=malloc((size_t)c->max_iter_modos*n*sizeof(int));
+    if(!old||!hist) {
+        free(old);
+        free(hist);
+        return ks_error(c,"Sin memoria de modos");
+    }
     for(i=0;i<c->nc;i++)old[i]=c->comp[i].modo;
-    for(it=0;it<64;it++) {
-        if(ks_consistente(c,t,lado,z)&&buscar_modos(c,t,lado,z))return -1;
+    for(it=0;it<c->max_iter_modos;it++) {
+        if(ks_consistente(c,t,lado,z)&&buscar_modos(c,t,lado,z))goto fin;
         cambio=0;
         for(i=0;i<c->nc;i++) {
             int v=proponer(c,i,z);
-            modos[it][i]=c->comp[i].modo;
+            hist[(size_t)it*n+i]=c->comp[i].modo;
             if(v!=c->comp[i].modo) {
                 c->comp[i].modo=v;
                 cambio=1;
             }
         }
-        if(!cambio)break;
+        if(!cambio) {
+            rc=0;
+            break;
+        }
         for(i=0;i<it;i++) {
-            int j,igual=1;
-            for(j=0;j<c->nc;j++)if(modos[i][j]!=c->comp[j].modo) {
+            int igual=1;
+            for(j=0;j<c->nc;j++)if(hist[(size_t)i*n+j]!=c->comp[j].modo) {
                 igual=0;
                 break;
             }
-            if(igual)return ks_error(c,"Ciclo de modos en t=%.17g; componente %s (§I.10)",t,c->comp[j?j-1:0].nombre);
+            if(igual) {
+                ks_error(c,"Ciclo de modos en t=%.17g; revisar %s",t,c->comp[0].nombre);
+                goto fin;
+            }
         }
     }
-    if(it==64)return ks_error(c,"Iteración de modos no converge en t=%.17g",t);
-    if(registrar)for(i=0;i<c->nc;i++)if(old[i]!=c->comp[i].modo&&ks_anotar(c,i,old[i],c->comp[i].modo,1))return -1;
-    return 0;
+    if(rc) {
+        ks_error(c,"Iteración de modos no converge en t=%.17g",t);
+        goto fin;
+    }
+    if(registrar)for(i=0;i<c->nc;i++)if(old[i]!=c->comp[i].modo&&ks_anotar(c,i,old[i],c->comp[i].modo,1)) {
+        rc=-1;
+        break;
+    }
+    fin:free(old);
+    free(hist);
+    return rc;
 }
 int ks_programar(ks_circuito *c) {
     int i,j;
@@ -204,7 +280,7 @@ int ks_programar(ks_circuito *c) {
                 if(ks_encolar(c,e))return -1;
             }
             if(q->onda==KS_PWL)for(j=0;j<q->na;j++) {
-                e.t=q->a[j];
+                e.t=m->a[j];
                 if(ks_encolar(c,e))return -1;
             }
         }
@@ -249,16 +325,14 @@ int ks_eventos_tiempo(ks_circuito *c,double *previo) {
                 m->entrada_previa=u;
                 break;
                 case KS_TRANSFERENCIA_DISCRETA:
-                /* §IV.5: memorias de entradas y salidas separadas. */ raw=q->b[0]*u;
-                for(j=1;j<q->nb;j++)raw+=q->b[j]*m->memoria[j-1];
-                for(j=1;j<q->na;j++)raw-=q->a[j]*m->memoria[16+j-1];
-                m->retenido=raw/q->a[0];
-                for(j=14;j>0;j--) {
-                    m->memoria[j]=m->memoria[j-1];
-                    m->memoria[16+j]=m->memoria[16+j-1];
-                }
+                /* §IV.5: memorias de entradas y salidas separadas. */ raw=m->b[0]*u;
+                for(j=1;j<q->nb;j++)raw+=m->b[j]*m->memoria[j-1];
+                for(j=1;j<q->na;j++)raw-=m->a[j]*m->memoria[q->nb+j-1];
+                m->retenido=raw/m->a[0];
+                for(j=q->nb-1;j>0;j--)m->memoria[j]=m->memoria[j-1];
+                for(j=q->na-1;j>0;j--)m->memoria[q->nb+j]=m->memoria[q->nb+j-1];
                 m->memoria[0]=u;
-                m->memoria[16]=m->retenido;
+                m->memoria[q->nb]=m->retenido;
                 break;
                 case KS_ZOH:
                 /* §IV.6: retención entre muestras. */ m->retenido=u;

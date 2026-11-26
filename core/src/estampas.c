@@ -33,9 +33,9 @@ double ks_onda_valor(const Componente *m,double t,int lado) {
         /* Coincidencia a precisión de máquina, coherente con el calendario. */ if(fabs(t-q->p[2])<=8*DBL_EPSILON*MAXIMO(1,MAXIMO(fabs(t),fabs(q->p[2]))))return lado<0?a:q->p[1];
         return t<q->p[2]?a:q->p[1];
         case KS_PWL:
-        if(t<=q->a[0])return q->b[0];
-        for(j=1;j<q->na;j++)if(t<=q->a[j])return q->b[j-1]+(q->b[j]-q->b[j-1])*(t-q->a[j-1])/(q->a[j]-q->a[j-1]);
-        return q->b[q->na-1];
+        if(t<=m->a[0])return m->b[0];
+        for(j=1;j<q->na;j++)if(t<=m->a[j])return m->b[j-1]+(m->b[j]-m->b[j-1])*(t-m->a[j-1])/(m->a[j]-m->a[j-1]);
+        return m->b[q->na-1];
         default:
         return 0;
     }
@@ -44,7 +44,7 @@ double ks_onda_derivada(const Componente *m,double t,int lado) {
     const ks_config *q=&m->cfg;
     int j;
     if(q->onda==KS_SENO_PICO||q->onda==KS_SENO_RMS)return q->p[0]*(q->onda==KS_SENO_RMS?sqrt(2.0):1)*2*KS_PI_NUM*q->p[1]*cos(2*KS_PI_NUM*q->p[1]*t+q->p[2]);
-    if(q->onda==KS_PWL)for(j=1;j<q->na;j++)if((t<q->a[j]||(t==q->a[j]&&lado<0))&&t>=q->a[j-1])return(q->b[j]-q->b[j-1])/(q->a[j]-q->a[j-1]);
+    if(q->onda==KS_PWL)for(j=1;j<q->na;j++)if((t<m->a[j]||(t==m->a[j]&&lado<0))&&t>=m->a[j-1])return(m->b[j]-m->b[j-1])/(m->a[j]-m->a[j-1]);
     return 0;
 }
 void ks_estampar(ks_circuito *c,double t,int lado,double *e,double *k,double *b) {
@@ -183,18 +183,18 @@ void ks_estampar(ks_circuito *c,double t,int lado,double *e,double *k,double *b)
             case KS_TRANSFERENCIA:
             {
                 /* §IV.2: canónica controlable, coeficientes descendentes. */ int o=m->orden;
-                double den=q->a[0],directo=q->nb==q->na?q->b[0]/den:0;
+                double den=m->a[0],directo=q->nb==q->na?m->b[0]/den:0;
                 poner(k,n,y,y,1);
                 poner(k,n,y,u,-directo);
                 for(j=0;j<o;j++) {
                     int bi=q->nb-1-j;
-                    double bj=bi>=0?q->b[bi]/den:0;
-                    poner(k,n,y,x+j,-(bj-directo*q->a[o-j]/den));
+                    double bj=bi>=0?m->b[bi]/den:0;
+                    poner(k,n,y,x+j,-(bj-directo*m->a[o-j]/den));
                     poner(e,n,x+j,x+j,1);
                     if(j<o-1)poner(k,n,x+j,x+j+1,-1);
                     else {
                         int l;
-                        for(l=0;l<o;l++)poner(k,n,x+j,x+l,q->a[o-l]/den);
+                        for(l=0;l<o;l++)poner(k,n,x+j,x+l,m->a[o-l]/den);
                         poner(k,n,x+j,u,-1);
                     }
                 }
@@ -261,6 +261,11 @@ static double exponencial(double x,double *d) {
     *d=exp(x);
     return *d;
 }
+int ks_exponencial_limitada(double x,double *valor,double *derivada) {
+    if(!isfinite(x)||!valor||!derivada)return -1;
+    *valor=exponencial(x,derivada);
+    return isfinite(*valor)&&isfinite(*derivada)?0:-1;
+}
 void ks_no_lineal(ks_circuito *c,double t,const double *z,double *r,double *j) {
     int id,n=c->n;
     memset(r,0,(size_t)n*sizeof(double));
@@ -270,20 +275,23 @@ void ks_no_lineal(ks_circuito *c,double t,const double *z,double *r,double *j) {
         ks_config *q=&m->cfg;
         if(q->tipo==KS_EXTERNO&&m->externo->contrato.no_lineal) {
             ModeloExterno *ext=m->externo;
-            double valores[40]= {
-                0
-            },res[40]= {
-                0
-            },jl[1600]= {
-                0
-            };
             int row,col,local=ext->contrato.puertos+ext->contrato.internas;
+            double *mem=calloc((size_t)local*local+2*(size_t)local,sizeof(double)),*valores,*res,*jl;
+            if(!mem) {
+                if(n)r[0]=NAN;
+                ks_error(c,"Sin memoria en callback externo");
+                return;
+            }
+            valores=mem;
+            res=valores+local;
+            jl=res+local;
             for(row=0;row<local;row++)if(ext->mapa[row]>=0)valores[row]=z[ext->mapa[row]];
             ext->contrato.no_lineal(t,valores,res,jl,ext->contrato.contexto);
             for(row=0;row<local;row++) {
                 if(ext->mapa[row]>=0)r[ext->mapa[row]]+=res[row];
                 if(j)for(col=0;col<local;col++)poner(j,n,ext->mapa[row],ext->mapa[col],jl[row*local+col]);
             }
+            free(mem);
         }
         if(q->tipo==KS_PARK||q->tipo==KS_INVERSA_PARK||q->tipo==KS_MODULADOR_TRIFASICO) {
             int idx=(int)q->p[0],l,ind[4];
@@ -325,16 +333,30 @@ void ks_no_lineal(ks_circuito *c,double t,const double *z,double *r,double *j) {
             }
             else {
                 /* §IV.9: max-min y derivada de la rama activa; empate estable por índice. */ int hi=0,lo=0;
-                double bus=q->p[1];
+                double bus=ind[3]<0?q->p[1]:v[3],span,den,centrado;
                 for(l=1;l<3;l++) {
                     if(v[l]>v[hi])hi=l;
                     if(v[l]<v[lo])lo=l;
                 }
-                salida=.5+(v[idx]-.5*(v[hi]+v[lo]))/bus;
-                if(v[hi]-v[lo]>bus+1e-10)salida=NAN;
-                derivadas[idx]+=1/bus;
-                derivadas[hi]-=.5/bus;
-                derivadas[lo]-=.5/bus;
+                span=v[hi]-v[lo];
+                /* A6 / §IV.9: saturación radial declarada; Vdc señal en entrada 3.
+                 * Vdc=0: órdenes neutras; permite iniciar un bus descargado.
+                 * Una señal Vdc negativa es inválida y se rechaza por Newton. */
+                if(bus<0)salida=NAN;
+                else if(bus==0)salida=.5;
+                else {
+                    den=MAXIMO(bus,span);
+                    centrado=v[idx]-.5*(v[hi]+v[lo]);
+                    salida=.5+centrado/den;
+                    derivadas[idx]+=1/den;
+                    derivadas[hi]-=.5/den;
+                    derivadas[lo]-=.5/den;
+                    if(span>bus) {
+                        derivadas[hi]-=centrado/(den*den);
+                        derivadas[lo]+=centrado/(den*den);
+                    }
+                    else derivadas[3]=-centrado/(den*den);
+                }
             }
             r[m->salida]-=salida;
             if(j)for(l=0;l<4;l++)poner(j,n,m->salida,ind[l],-derivadas[l]);

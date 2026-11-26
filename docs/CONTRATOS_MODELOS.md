@@ -32,7 +32,7 @@ impuestos en IC, sin resistencias ni disipaciones añadidas por el solver.
 | IGBT, §II.5.2 | Vf/Ron/Goff; diodo explícito | Dos corrientes y modos | Canal unilateral habilitado y diodo n→p | Apagado por compuerta o extinción; diodo independiente |
 
 Las fuentes senoidales distinguen expresamente pico/RMS. PWL tiene tiempos
-estrictamente crecientes y hasta 16 puntos. Un estado inicial incompatible,
+estrictamente crecientes y tamaño dinámico. Un estado inicial incompatible,
 una fuente ideal contradictoria o una apertura inductiva no se regularizan.
 La fuga Goff es siempre visible; con Goff=0 no hay corriente inversa física.
 En el cero exacto de un MOSFET se prefiere el modo previo; no se inventa reparto

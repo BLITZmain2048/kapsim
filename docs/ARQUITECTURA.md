@@ -1,4 +1,4 @@
-# Arquitectura de KAPSIM, fase 1
+# Arquitectura de KAPSIM, fase 1.1
 
 El núcleo es C99 y se distribuye como biblioteca compartida. La consola y Python
 usan la misma API; Python no resuelve el circuito ni compila extensiones.
@@ -55,7 +55,13 @@ coeficientes se ordenan por potencias descendentes de s (§IV.2).
 Clarke/Park son invariantes en amplitud, incluyen componente cero y conservan
 `Pabc=1.5*(vd*id+vq*iq)+3*v0*i0` (§III.2). Se ofrecen funciones C y bloques
 escalares que se conectan al grafo de señales. El modulador trifásico aplica
-`v0=-(max(vabc)+min(vabc))/2`; Vdc es parámetro constante positivo (§IV.9).
+`v0=-(max(vabc)+min(vabc))/2`; Vdc puede proceder de la entrada 3 o de un
+parámetro (§IV.9). Al superar la región lineal se escala radialmente la terna
+por `max(Vdc,max(vabc)-min(vabc))`: se conservan proporciones y los duty quedan
+en [0,1]. Se registra el cambio de modo de saturación. Con Vdc=0 el bloque
+ordena 0.5 en las tres fases; Vdc negativo se rechaza. La función estricta de
+compatibilidad mantiene el rechazo fuera de región; la nueva función saturada
+informa la limitación mediante un indicador.
 
 ## Integración y solución
 
@@ -124,7 +130,9 @@ En un instante compartido por un muestreo y una conmutación:
 3. Se preparan y confirman una vez los cambios de sus memorias y salidas.
 4. Las fuentes programadas se evalúan por su límite derecho.
 5. Se resuelven restricciones y modos hasta estabilizar; se diagnostican ciclos.
-6. Se registran el modo confirmado y t+.
+6. Sólo si cambia una salida, un modo o una fuente se registran t−/t+.
+   Un reloj inerte confirma sus memorias y agenda la siguiente muestra, pero
+   conserva una sola fila suave y no provoca proyección ni reinicio.
 7. El próximo avance usa dos medios pasos de Euler implícito; después vuelve
    al método elegido. El historial posterior se obtiene del nuevo modo.
 
@@ -138,7 +146,9 @@ salida con I_k, saturación, y preparación de I_(k+1) de §IV.4.
 Los eventos de estado usan superficies de corriente, tensión, límites de
 saturación o comparación. Al detectar pérdida de validez se hace bisección con
 reintegración desde el estado confirmado, hasta `min(evento_tol,1e-13 s)`.
-Se selecciona la primera raíz y se repite la iteración de modos en ese tiempo.
+Las raíces dentro de `evento_tol` de la primera se agrupan y confirman en un
+solo instante antes de iterar modos. El extremo canónico y su lado se pasan
+explícitamente a todos los subpasos: no se reconstruye t como dos sumas de h/2.
 La selección en igualdad conserva el modo; la dirección del cruce permite
 salir de la ambigüedad a corriente cero. MOSFET e IGBT tienen canal y diodo
 separados; el canal MOSFET es bilateral, el IGBT es unilateral (§II.5.2).
@@ -149,9 +159,11 @@ de avanzar; no provocan un reinicio numérico innecesario (§IV.8).
 
 Las evaluaciones de estampas, residuos, jacobianos y superficies son puras.
 Sólo el avance aceptado modifica estados. La búsqueda de modos, cuando el
-candidato inicial es singular, está limitada a 12 dispositivos unilaterales;
-no se recorren configuraciones ilimitadas. La iteración admite 64 propuestas
-y detecta repeticiones del vector completo.
+candidato inicial es singular, usa un respaldo BFS con presupuesto configurable.
+La ruta principal actualiza las superficies violadas, sin enumerar combinaciones.
+`ks_limites_modos` fija iteraciones y candidatos de respaldo (256 y 4096 por
+defecto); se detectan ciclos comparando el vector completo. El presupuesto
+puede agotarse: se devuelve un diagnóstico y no se regulariza la topología.
 
 ## Resultados, reinicio y fase 2
 
@@ -166,8 +178,8 @@ caché de factorizaciones se invalida: los contadores de rendimiento posteriores
 pueden diferir, pero la trayectoria reproducida se comprueba bit a bit.
 Los snapshots son objetos en memoria, no un formato persistente entre procesos.
 
-`ks_agregar_modelo` deja preparada una interfaz de descriptor suave: hasta ocho
-puertos con dominio y 32 incógnitas internas, E/K/b propias copiadas, estados
+`ks_agregar_modelo_dinamico` ofrece un descriptor suave con vectores de tamaño
+dinámico: puertos con dominio, incógnitas internas, E/K/b copiadas y estados
 con IC y callback de residual/jacobiano. Puede declarar abc, neutro y puerto
 rotacional en una sola instancia. Los callbacks deben ser puros y su contexto
 inmutable debe vivir tanto como el circuito. El uso previsto en esta fase es
@@ -177,18 +189,18 @@ fase 2 los modelos de máquina y la validación de su balance electromecánico.
 
 ## Límites comprobables
 
-- Solver denso: 192 nodos, 192 componentes y 768 incógnitas, no redes masivas.
+- Solver denso con memoria dinámica: coste O(n²) de almacenamiento y O(n³)
+  de factorización. No es adecuado para redes masivas. No tiene cotas fijas
+  de nodos, componentes, PWL, transferencias, retardos o puertos externos;
+  los índices int y la memoria disponible siguen siendo límites reales.
 - No reducción general de índice alto, saltos impulsivos ni solución de todos
   los lazos algebraicos; se rechazan los no admitidos.
 - Detector de cruces por signo: tangencias y varios cruces dentro de un paso
   pueden requerir menor `paso_max`. No hay garantía universal para señales
   oscilatorias arbitrarias. El refinamiento temporal sigue siendo obligatorio.
-- Las transiciones repetidas usan reinicios Euler y pueden reducir el orden
-  global del convertidor. El ensayo boost DCM incluye refinamiento explícito.
-- PWL de hasta 16 puntos, transferencias de orden hasta 8 y retardo hasta 16 muestras.
-- El modulador de bloque usa Vdc constante y rechaza referencias fuera de la
-  región lineal; no implementa sobremodulación. Las funciones C permiten calcular
-  una terna con otro Vdc en cada llamada externa.
+- Las discontinuidades reales usan reinicios Euler. Los relojes inertes no
+  disipan energía. Los ensayos RC/RL con tres pasos verifican orden 2; los
+  convertidores conmutados requieren además refinamiento temporal.
 - Sin recuperación inversa, carga de compuerta, pérdidas tabuladas, térmica,
   saturación magnética ni máquinas implementadas. No se anuncian esas funciones.
 - Ensayos analíticos y energéticos propios; no comparación ejecutada con PLECS.
@@ -197,3 +209,19 @@ Los umbrales internos de modo son `1e-10` en la superficie; la eliminación de
 rango usa pivote escalado `1e-13` y consistencia de filas dependientes `1e-7`.
 No sustituyen las tolerancias de integración. Las pequeñas corrientes negativas
 al localizar un cero se cuantifican en el informe, no se ocultan en el registro.
+
+## API y memoria, fase 1.1
+
+Las estructuras ABI 1 se conservan para los clientes existentes. Sus campos
+inline a[16]/b[16] y los puertos/estados del descriptor antiguo son únicamente
+contenedores de compatibilidad. `ks_agregar_dinamico` y
+`ks_agregar_modelo_dinamico` copian vectores externos sin esas cotas; Python y
+el parser C usan la ruta dinámica. Las memorias discretas, snapshots, mapas,
+cola, grafo y selecciones de salida crecen mediante asignaciones comprobadas.
+La caché LRU sigue siendo acotada deliberadamente.
+
+Las funciones C validan NULL y los valores no finitos. Un fallo de búsqueda
+o CSV fija el error del circuito cuando existe un propietario. Sin circuito
+no hay un objeto donde almacenar error: se devuelve NULL, -1 o cero según
+el contrato del accesor. El wrapper Python lanza RuntimeError al usar un
+circuito cerrado; sus resultados son copias NumPy y sobreviven al cierre.

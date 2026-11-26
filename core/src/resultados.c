@@ -1,6 +1,7 @@
 #include "interno.h"
 void ks_limpiar_resultado(ks_resultado *r) {
     if(!r)return;
+    free(r->seleccion);
     free(r->nombres);
     free(r->datos);
     memset(r,0,sizeof(*r));
@@ -10,22 +11,24 @@ int ks_preparar_resultado(ks_circuito *c) {
     ks_resultado *r=&c->resultado;
     ks_limpiar_resultado(r);
     r->dueno=c;
+    r->seleccion=malloc(MAXIMO((size_t)c->nseleccion,1)*sizeof(int));
+    if(!r->seleccion)return ks_error(c,"Sin memoria de selección");
     r->columnas=c->n+2;
     r->nombres=calloc((size_t)r->columnas,sizeof(*r->nombres));
     if(!r->nombres)return ks_error(c,"Sin memoria de nombres");
     strcpy(r->nombres[0],"t");
     strcpy(r->nombres[1],"lado");
     for(i=0;i<c->n;i++)snprintf(r->nombres[i+2],KS_NOMBRE,"z:%d",i);
-    for(i=0;i<c->nn;i++)if(c->nodos[i].z>=0)snprintf(r->nombres[c->nodos[i].z+2],KS_NOMBRE,"%s:%s",c->nodos[i].dominio?"w":"v",c->nodos[i].nombre);
+    for(i=0;i<c->nn;i++)if(c->nodos[i].z>=0)snprintf(r->nombres[c->nodos[i].z+2],KS_NOMBRE,"%s:%.67s",c->nodos[i].dominio?"w":"v",c->nodos[i].nombre);
     for(i=0;i<c->nc;i++) {
         Componente *m=&c->comp[i];
-        if(m->rama>=0)snprintf(r->nombres[m->rama+2],KS_NOMBRE,"i:%s",m->nombre);
-        if(m->rama2>=0)snprintf(r->nombres[m->rama2+2],KS_NOMBRE,"i2:%s",m->nombre);
+        if(m->rama>=0)snprintf(r->nombres[m->rama+2],KS_NOMBRE,"i:%.63s",m->nombre);
+        if(m->rama2>=0)snprintf(r->nombres[m->rama2+2],KS_NOMBRE,"i2:%.63s",m->nombre);
         if(m->estado>=0) {
             int n=(m->cfg.tipo==KS_TRANSFERENCIA||m->cfg.tipo==KS_EXTERNO)?m->orden:1;
-            for(j=0;j<n;j++)snprintf(r->nombres[m->estado+j+2],KS_NOMBRE,"x:%s:%d",m->nombre,j);
+            for(j=0;j<n;j++)snprintf(r->nombres[m->estado+j+2],KS_NOMBRE,"x:%.63s:%d",m->nombre,j);
         }
-        if(m->salida>=0)snprintf(r->nombres[m->salida+2],KS_NOMBRE,"y:%s",m->nombre);
+        if(m->salida>=0)snprintf(r->nombres[m->salida+2],KS_NOMBRE,"y:%.63s",m->nombre);
     }
     for(i=0;i<c->nseleccion;i++) {
         int found=-1;
@@ -59,7 +62,12 @@ int ks_columnas(const ks_resultado *r) {
     return r?r->columnas:0;
 }
 const char *ks_nombre_columna(const ks_resultado *r,int j) {
-    return r&&j>=0&&j<r->columnas?r->nombres[j]:NULL;
+    if(!r)return NULL;
+    if(j<0||j>=r->columnas) {
+        ks_error(r->dueno,"Columna inexistente: %d",j);
+        return NULL;
+    }
+    return r->nombres[j];
 }
 const double *ks_datos(const ks_resultado *r) {
     return r?r->datos:NULL;

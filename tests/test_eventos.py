@@ -12,6 +12,15 @@ def media(r,nombre,inicio,fin):
     sel=(t>inicio)&(t<fin)
     return np.trapezoid(np.r_[np.interp(inicio,t,y),y[sel],np.interp(fin,t,y)],np.r_[inicio,t[sel],fin])/(fin-inicio)
 
+def duracion(r, mascara, inicio=0., fin=None):
+    """Tiempo de intervalos cuyo valor confirmado inicial satisface máscara.
+
+    t-/t+ duplicados tienen Δt=0 y no sesgan el porcentaje.
+    """
+    t=r['t'];fin=t[-1] if fin is None else fin
+    dt=np.maximum(0,np.minimum(t[1:],fin)-np.maximum(t[:-1],inicio))
+    return float(np.sum(dt*(np.asarray(mascara[:-1])&np.asarray(mascara[1:]))))
+
 def bitacora(c,nombre):
     ruta=TEMP/(nombre+'.eventos.csv')
     c.eventos(ruta)
@@ -92,7 +101,9 @@ def test_buck_ccm_dcm(resistencia,medir):
         assert error<.01
         sel=r['t']>.11
         if resistencia==100:
-            assert np.mean(abs(r['i:L'][sel])<1e-7)>.1
+            fraccion=duracion(r,abs(r['i:L'])<1e-7,.11,.12)/.01
+            medir('Buck DCM','fracción temporal a corriente cero',fraccion,'>0.1')
+            assert fraccion>.1
         else:
             assert np.min(r['i:L'][sel])>.1
 
@@ -125,7 +136,10 @@ def test_boost_ccm_dcm(resistencia,medir):
         assert error<.01
         assert np.min(r['i:L'])> -1e-7
         sel=r['t']>.39
-        if resistencia==200:assert np.mean(abs(r['i:L'][sel])<1e-7)>.05
+        if resistencia==200:
+            fraccion=duracion(r,abs(r['i:L'])<1e-7,.39,.4)/.01
+            medir('Boost DCM','fracción temporal a corriente cero',fraccion,'>0.05')
+            assert fraccion>.05
         else:assert np.min(r['i:L'][sel])>1
 
 def test_scr_enclavamiento(medir):
@@ -144,9 +158,13 @@ def test_scr_enclavamiento(medir):
 def test_puente_h_tiempo_muerto(medir):
     with puente_h() as c:
         r=c.simular(tiempo_final=.009,paso_max=2e-6,adaptativo=0)
-        i=r['i:L'];ambos=(r['y:G1']==0)&(r['y:G2']==0)&(r['lado']!=-1)
+        i=r['i:L'];ambos=(r['y:G1']==0)&(r['y:G2']==0)
         pos=ambos&(i>1e-3);neg=ambos&(i< -1e-3)
-        assert np.any(pos) and np.any(neg)
+        tp,tn=duracion(r,pos),duracion(r,neg)
+        medir('Puente H','tiempo muerto con corriente positiva',tp,'30 µs ± 2 µs')
+        medir('Puente H','tiempo muerto con corriente negativa',tn,'20 µs ± 2 µs')
+        assert abs(tp-30e-6)<2e-6
+        assert abs(tn-20e-6)<2e-6
         error=max(np.max(abs(r['i:Q2.diodo'][pos]-i[pos])),np.max(abs(r['i:Q3.diodo'][pos]-i[pos])),np.max(abs(r['i:Q1.diodo'][neg]+i[neg])),np.max(abs(r['i:Q4.diodo'][neg]+i[neg])))
         minima=min(np.min(r['i:Q'+str(j)+'.diodo']) for j in range(1,5))
         medir('Puente H','error asignación diodos',error,'<1e-6 A; ambos sentidos')
@@ -169,10 +187,13 @@ def test_refinamiento_boost_dcm(medir):
     K=2*.001/(200*1e-4)
     referencia=12*(1+math.sqrt(1+4*.4**2/K))/2
     errores=[]
-    for h in [2.5e-6,1.25e-6]:
+    for h in [2.5e-6,1.25e-6,6.25e-7]:
         with boost(200) as c:
             r=c.simular(tiempo_final=.4,paso_max=h,adaptativo=0)
             errores.append(abs(media(r,'v:out',.39,.4)-referencia)/referencia)
     medir('Boost DCM refinado','error relativo h/2',errores[1],'<0.75*error_h; umbral original 1%')
+    for k,error in enumerate(errores):
+        medir('Boost DCM refinado',f'error relativo nivel {k}',error,'<1%; referencia promediada A.1')
     assert errores[1]<.75*errores[0]
-    assert errores[1]<.01
+    assert errores[2]<.75*errores[1]
+    assert max(errores)<.01

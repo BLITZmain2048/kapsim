@@ -18,7 +18,7 @@ def base(nombres=('a', 'b'), dominio='electrico'):
 @pytest.mark.parametrize('tipo', ['C', 'L'])
 def test_escalon_y_orden(tipo, medir):
     errores = []
-    for h in [.02, .01]:
+    for h in [.02, .01, .005]:
         with base() as c:
             c.agregar('V', 'Vs', ('a', 'g'), [0, 3, 0], onda='escalon')
             c.agregar('R', 'R', ('a', 'b'), [2])
@@ -30,7 +30,10 @@ def test_escalon_y_orden(tipo, medir):
     medir(tipo+' escalón', 'error h=.01', errores[1], '<5e-4 SI')
     medir(tipo+' escalón', 'orden observado', orden, '1.9 < p < 2.1')
     assert errores[1] < 5e-4
-    assert 1.9 < orden < 2.1
+    orden2=math.log2(errores[1]/errores[2])
+    medir(tipo+' escalón','orden h/2→h/4',orden2,'1.95 < p < 2.05')
+    assert 1.95 < orden < 2.05
+    assert 1.95 < orden2 < 2.05
 
 def test_lc_energia_frecuencia(medir):
     with base(('a',)) as c:

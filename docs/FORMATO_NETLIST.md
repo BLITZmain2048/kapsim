@@ -111,7 +111,7 @@ V perfil a g onda=pwl a=0s,1ms,2ms b=0V,1V,0V
 
 `seno_pico`: `A*sin(2*pi*f*t+fase)+offset`. `seno_rms` multiplica A por sqrt(2).
 PWL interpola linealmente, conserva los extremos fuera de su rango y admite
-2…16 pares con tiempos estrictamente crecientes. Cada quiebre es evento.
+dos o más pares con tiempos estrictamente crecientes. Cada cambio real de pendiente es discontinuidad; los puntos colineales no reinician la integración.
 `constante` admite estas ondas para generar señales; su nombre conserva la
 forma simple por defecto. Una entrada de control conectada a V/I/par/velocidad
 sustituye su valor por la señal, en SI.
@@ -132,7 +132,7 @@ sustituye su valor por la señal, en SI.
 | `integrador_discreto` | `ic metodo_discreto=0/1/2 ts origen`, FE/BE/Tustin |
 | `transferencia_discreta` | `a=... b=... ts origen`; entrada 0; memorias iniciales nulas |
 | `zoh` | `ts origen`; entrada 0, valor inicial cero antes de la primera muestra |
-| `retardo` | `muestras=1...16 ic ts origen`; entrada 0 |
+| `retardo` | `muestras>=1 ic ts origen`; entrada 0 |
 | `pwm` | `ts=Tsw origen centrado=0/1`; entrada 0 duty, retenido por período |
 | `tiempo_muerto` | `tiempo=td`; entrada lógica 0; apagado inmediato, encendido retrasado |
 | `clarke` | `indice=0/1/2` → alfa/beta/cero; entradas a,b,c |
@@ -142,8 +142,10 @@ sustituye su valor por la señal, en SI.
 
 Park admite `angulo` constante [rad] cuando la entrada 3 está omitida. Se crean
 tres instancias con distinto `indice` para representar las tres salidas de una
-transformación. El modulador aplica inyección de modo común y rechaza una terna
-con `max(v*)-min(v*)>Vdc`.
+transformación. El modulador recibe referencias abc en 0,1,2 y Vdc opcional
+en la entrada 3 (`conectar medida_bus modulador 3`). Sin conexión usa `vdc`.
+Si `max(v*)-min(v*)>Vdc`, satura radialmente la terna y registra ese modo.
+Con Vdc=0 produce duty 0.5; Vdc negativo es error.
 
 Ejemplo de PWM y PI:
 
@@ -165,7 +167,7 @@ El duty se limita a [0,1] y se actualiza al inicio del período. Los extremos
 0 y 1 no producen flancos redundantes. El bloque de tiempo muerto es por
 compuerta; dos instancias sobre órdenes complementarias forman una rama.
 
-Transferencia continua: a y b en potencias descendentes de s, propia, orden ≤8,
+Transferencia continua: a y b en potencias descendentes de s, propia, orden dinámico,
 `a0!=0`, realización canónica controlable. Transferencia discreta: coeficientes
 en potencias ascendentes de z⁻¹; `yk=(sum(bj*uk-j)-sum(aj*yk-j))/a0` (§IV.5).
 Para el PI se aplica exactamente salida con Ik y preparación de Ik+1 (§IV.4).
@@ -194,3 +196,8 @@ lineal/Newton, 1 error local), paso es h y error la norma estimada o infinito.
 
 El formato no guarda posiciones gráficas, FMI, datos tabulados externos ni
 snapshots binarios. Los estados restaurables se gestionan en memoria con la API.
+
+El parser lee líneas, listas y conexiones con memoria dinámica. PWL,
+transferencias y retardos tienen tamaño limitado por memoria e índices, sin
+las cotas 16/8/16 de fase 1. NaN e infinito se rechazan. Un muestreo sin cambio
+de salida conserva una sola fila con `lado=0`; t−/t+ indica un cambio real.

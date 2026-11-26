@@ -44,6 +44,7 @@
             esc[p]=tmp;
         }
         for(i=k+1;i<n;i++) {
+            if(s->lu[i*n+k]==0)continue;
             s->lu[i*n+k]/=s->lu[k*n+k];
             for(j=k+1;j<n;j++)s->lu[i*n+j]-=s->lu[i*n+k]*s->lu[k*n+j];
         }
@@ -120,6 +121,7 @@ int ks_resolver_rango(double *a,double *b,int n,int requeridas,double tol) {
         b[row]/=v;
         for(i=row+1;i<n;i++) {
             v=a[i*n+col];
+            if(v==0)continue;
             for(j=col;j<n;j++)a[i*n+j]-=v*a[row*n+j];
             b[i]-=v*b[row];
         }

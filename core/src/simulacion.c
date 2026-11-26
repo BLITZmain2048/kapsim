@@ -27,21 +27,28 @@ int ks_iniciar(ks_circuito *c,const ks_opciones *p) {
     c->error[0]=0;
     memset(&c->estad,0,sizeof(c->estad));
     memcpy(c->z,c->ic,(size_t)c->n*sizeof(double));
-    for(i=0;i<c->ncache;i++)ks_lu_densa.liberar(&c->cache[i].sistema);
+    for(i=0;i<c->ncache;i++) {
+        ks_lu_densa.liberar(&c->cache[i].sistema);
+        free(c->cache[i].modos);
+    }
     free(c->cache);
     c->ncache=p->cache_max;
     c->cache=(Cache*)calloc((size_t)c->ncache,sizeof(Cache));
     if(c->ncache&&!c->cache)return ks_error(c,"Sin memoria de caché");
+    for(i=0;i<c->ncache;i++) {
+        c->cache[i].modos=malloc(MAXIMO((size_t)c->nc,1)*sizeof(int));
+        if(!c->cache[i].modos)return ks_error(c,"Sin memoria de modos de caché");
+    }
     for(i=0;i<c->nc;i++) {
         Componente *m=&c->comp[i];
         m->modo=m->muestras=m->generacion=0;
         m->retenido=m->entrada_previa=0;
-        memset(m->memoria,0,sizeof(m->memoria));
+        if(m->nmem)memset(m->memoria,0,m->nmem*sizeof(double));
         if(m->cfg.tipo==KS_PI)m->memoria[0]=m->cfg.p[5];
         if(m->cfg.tipo==KS_INTEGRADOR_DISCRETO)m->retenido=m->cfg.p[0];
         if(m->cfg.tipo==KS_RETARDO) {
             m->retenido=m->cfg.p[1];
-            for(j=0;j<16;j++)m->memoria[j]=m->cfg.p[1];
+            for(j=0;j<(int)m->nmem;j++)m->memoria[j]=m->cfg.p[1];
         }
     }
     if(ks_programar(c)||ks_preparar_resultado(c)||ks_estabilizar(c,0,-1,c->z,0))return -1;
@@ -315,7 +322,24 @@ ks_estado *ks_guardar(const ks_circuito *c) {
     s->nreg=c->nreg;
     s->filas=c->resultado.filas;
     s->op=c->op;
-    memcpy(s->comp,c->comp,sizeof(s->comp));
+    s->nc=c->nc;
+    s->comp=calloc(MAXIMO((size_t)c->nc,1),sizeof(Componente));
+    if(!s->comp) {
+        ks_liberar_estado(s);
+        return NULL;
+    }
+    for(int i=0;i<c->nc;i++) {
+        s->comp[i]=c->comp[i];
+        s->comp[i].memoria=NULL;
+        if(c->comp[i].nmem) {
+            s->comp[i].memoria=malloc(c->comp[i].nmem*sizeof(double));
+            if(!s->comp[i].memoria) {
+                ks_liberar_estado(s);
+                return NULL;
+            }
+            memcpy(s->comp[i].memoria,c->comp[i].memoria,c->comp[i].nmem*sizeof(double));
+        }
+    }
     s->z=(double*)malloc((size_t)c->n*sizeof(double));
     s->cola=(Evento*)malloc(MAXIMO(c->ncola,1)*sizeof(Evento));
     s->historial=malloc(MAXIMO(s->filas,1)*(size_t)c->resultado.columnas*sizeof(double));
@@ -332,7 +356,7 @@ ks_estado *ks_guardar(const ks_circuito *c) {
 }
 int ks_restaurar(ks_circuito *c,const ks_estado *s) {
     int i;
-    if(!c||!s||s->dueno!=c||s->n!=c->n)return ks_error(c,"Estado de otro circuito o historial incompatible");
+    if(!c||!s||s->dueno!=c||s->n!=c->n||s->nc!=c->nc)return ks_error(c,"Estado de otro circuito o historial incompatible");
     if(c->resultado.capacidad<s->filas) {
         double *v=realloc(c->resultado.datos,s->filas*(size_t)c->resultado.columnas*sizeof(double));
         if(!v)return ks_error(c,"Sin memoria para restaurar resultados");
@@ -363,7 +387,12 @@ int ks_restaurar(ks_circuito *c,const ks_estado *s) {
     c->iniciado=1;
     c->error[0]=0;
     memcpy(c->z,s->z,(size_t)c->n*sizeof(double));
-    memcpy(c->comp,s->comp,sizeof(s->comp));
+    for(i=0;i<c->nc;i++) {
+        double *dest=c->comp[i].memoria;
+        c->comp[i]=s->comp[i];
+        c->comp[i].memoria=dest;
+        if(c->comp[i].nmem)memcpy(dest,s->comp[i].memoria,c->comp[i].nmem*sizeof(double));
+    }
     memcpy(c->cola,s->cola,s->ncola*sizeof(Evento));
     memcpy(c->resultado.datos,s->historial,s->filas*(size_t)c->resultado.columnas*sizeof(double));
     if(s->nreg)memcpy(c->reg,s->registro,s->nreg*sizeof(Registro));
@@ -372,6 +401,8 @@ int ks_restaurar(ks_circuito *c,const ks_estado *s) {
 }
 void ks_liberar_estado(ks_estado *s) {
     if(s) {
+        if(s->comp)for(int i=0;i<s->nc;i++)free(s->comp[i].memoria);
+        free(s->comp);
         free(s->z);
         free(s->cola);
         free(s->historial);

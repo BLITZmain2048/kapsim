@@ -13,9 +13,66 @@ int main(void) {
     },ab[3],dq[3],vuelta[3];
     int g,a,b;
     COMPROBAR(c);
+    COMPROBAR(ks_buscar_nodo(c,"ausente")<0&&strstr(ks_ultimo_error(c),"ausente"));
+    COMPROBAR(ks_buscar_componente(c,"ausente")<0&&strstr(ks_ultimo_error(c),"ausente"));
+    /* A4: el contrato C diagnostica entradas inválidas sin acceder a NULL. */ ks_configurar(NULL,KS_R);
+    ks_opciones_defecto(NULL);
+    ks_destruir(NULL);
+    ks_liberar_estado(NULL);
+    ks_estadistica(NULL,NULL);
+    COMPROBAR(ks_nodo(NULL,"a",0,0)<0);
+    COMPROBAR(ks_buscar_nodo(NULL,"a")<0);
+    COMPROBAR(ks_buscar_componente(NULL,"a")<0);
+    COMPROBAR(ks_agregar(NULL,NULL,NULL)<0);
+    COMPROBAR(ks_agregar_dinamico(NULL,NULL,NULL,NULL,0,NULL,0)<0);
+    COMPROBAR(ks_agregar_modelo(NULL,NULL,NULL,NULL)<0);
+    COMPROBAR(ks_agregar_modelo_dinamico(NULL,NULL,NULL,NULL)<0);
+    COMPROBAR(ks_conectar(NULL,0,0,0)<0);
+    COMPROBAR(ks_acoplar(NULL,0,1,0)<0);
+    COMPROBAR(ks_compilar(NULL)<0);
+    COMPROBAR(!ks_simular(NULL,NULL));
+    COMPROBAR(ks_iniciar(NULL,NULL)<0);
+    COMPROBAR(ks_avanzar(NULL,1)<0);
+    COMPROBAR(!ks_guardar(NULL));
+    COMPROBAR(ks_restaurar(NULL,NULL)<0);
+    COMPROBAR(!ks_resultados(NULL));
+    COMPROBAR(!ks_filas(NULL)&&!ks_columnas(NULL)&&!ks_datos(NULL));
+    COMPROBAR(!ks_nombre_columna(NULL,0));
+    COMPROBAR(ks_escribir_csv(NULL,NULL)<0);
+    COMPROBAR(ks_escribir_eventos(NULL,NULL)<0);
+    COMPROBAR(ks_salida(NULL,NULL)<0);
+    COMPROBAR(ks_leer(NULL,NULL,NULL)<0);
+    COMPROBAR(ks_limites_modos(NULL,1,1)<0);
+    COMPROBAR(ks_clarke(NULL,ab)<0&&ks_clarke(abc,NULL)<0);
+    COMPROBAR(ks_park(NULL,0,dq)<0&&ks_park(abc,NAN,dq)<0);
+    COMPROBAR(ks_inversa_park(NULL,0,dq)<0);
+    COMPROBAR(ks_modular_trifasico(NULL,1,dq)<0);
+    COMPROBAR(ks_modular_trifasico(abc,INFINITY,dq)<0);
+    COMPROBAR(ks_modular_trifasico_saturado(abc,1,dq,NULL)<0);
+    COMPROBAR(ks_buscar_nodo(c,"inexistente")<0&&strstr(ks_ultimo_error(c),"inexistente"));
+    COMPROBAR(ks_buscar_componente(c,NULL)<0&&strlen(ks_ultimo_error(c)));
     g=ks_nodo(c,"g",KS_ELECTRICO,1);
     a=ks_nodo(c,"a",KS_ELECTRICO,0);
     b=ks_nodo(c,"b",KS_ELECTRICO,0);
+    ks_configurar(&q,KS_R);
+    q.p[0]=NAN;
+    COMPROBAR(ks_agregar(c,"no_finito",&q)<0&&strstr(ks_ultimo_error(c),"finito"));
+    q.p[0]=INFINITY;
+    COMPROBAR(ks_agregar(c,"no_finito",&q)<0);
+    {
+        double v[3]= {
+            0,0,0
+        },d[3];
+        int j,limitado;
+        for(j=0;j<3;j++) {
+            v[j]=NAN;
+            COMPROBAR(ks_modular_trifasico(v,4,d)<0);
+            COMPROBAR(ks_modular_trifasico_saturado(v,4,d,&limitado)<0);
+            v[j]=0;
+        }
+        COMPROBAR(ks_modular_trifasico(NULL,4,d)<0);
+        COMPROBAR(ks_modular_trifasico(v,INFINITY,d)<0);
+    }
     ks_configurar(&q,KS_V);
     q.nodos[0]=a;
     q.nodos[1]=g;
@@ -38,6 +95,8 @@ int main(void) {
     r=ks_simular(c,&op);
     if(!r)fprintf(stderr,"%s\n",ks_ultimo_error(c));
     COMPROBAR(r);
+    COMPROBAR(!ks_nombre_columna(r,-1)&&strstr(ks_ultimo_error(c),"Columna"));
+    COMPROBAR(ks_escribir_csv(r,NULL)<0&&strstr(ks_ultimo_error(c),"CSV"));
     COMPROBAR(ks_filas(r)>100);
     COMPROBAR(ks_datos(r));
     {

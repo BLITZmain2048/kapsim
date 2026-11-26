@@ -12,6 +12,9 @@ DOMINIOS = {'electrico': 0, 'rotacional': 1, 'termico': 2}
 class Config(ct.Structure):
     _fields_ = [('tamano', ct.c_uint32), ('tipo', ct.c_int), ('nodos', ct.c_int * 4), ('entradas', ct.c_int * 8), ('p', ct.c_double * 16), ('a', ct.c_double * 16), ('b', ct.c_double * 16), ('na', ct.c_int), ('nb', ct.c_int), ('onda', ct.c_int), ('periodo', ct.c_double), ('origen', ct.c_double)]
 
+class ModeloDinamico(ct.Structure):
+    _fields_=[('tamano',ct.c_uint32),('puertos',ct.c_int),('internas',ct.c_int),('dominios',ct.POINTER(ct.c_int)),('diferenciales',ct.POINTER(ct.c_int)),('iniciales',ct.POINTER(ct.c_double)),('E',ct.POINTER(ct.c_double)),('K',ct.POINTER(ct.c_double)),('b',ct.POINTER(ct.c_double)),('no_lineal',ct.c_void_p),('contexto',ct.c_void_p)]
+
 class Opciones(ct.Structure):
     _fields_ = [('tamano', ct.c_uint32), ('metodo', ct.c_int), ('adaptativo', ct.c_int)] + [(s, ct.c_double) for s in ['rtol', 'atol_potencial', 'atol_flujo', 'atol_estado', 'paso_max', 'paso_min', 'tiempo_final', 'tolerancia_evento']] + [('cache_max', ct.c_int), ('pasos_max', ct.c_int)]
 
@@ -30,13 +33,17 @@ def _cargar():
         'ks_crear': (P, []), 'ks_destruir': (None, [P]), 'ks_ultimo_error': (S, [P]),
         'ks_configurar': (None, [ct.POINTER(Config), I]), 'ks_opciones_defecto': (None, [ct.POINTER(Opciones)]),
         'ks_nodo': (I, [P, S, I, I]), 'ks_buscar_nodo': (I, [P, S]), 'ks_buscar_componente': (I, [P, S]),
-        'ks_agregar': (I, [P, S, ct.POINTER(Config)]), 'ks_conectar': (I, [P, I, I, I]), 'ks_acoplar': (I, [P, I, I, D]),
+        'ks_agregar': (I, [P, S, ct.POINTER(Config)]),
+        'ks_agregar_dinamico':(I,[P,S,ct.POINTER(Config),ct.POINTER(D),I,ct.POINTER(D),I]),
+        'ks_agregar_modelo_dinamico':(I,[P,S,ct.POINTER(I),ct.POINTER(ModeloDinamico)]),
+        'ks_limites_modos':(I,[P,I,I]), 'ks_conectar': (I, [P, I, I, I]), 'ks_acoplar': (I, [P, I, I, D]),
         'ks_compilar': (I, [P]), 'ks_simular': (P, [P, ct.POINTER(Opciones)]), 'ks_iniciar': (I, [P, ct.POINTER(Opciones)]), 'ks_avanzar': (I, [P, D]),
         'ks_resultados': (P, [P]), 'ks_filas': (ct.c_size_t, [P]), 'ks_columnas': (I, [P]), 'ks_nombre_columna': (S, [P, I]), 'ks_datos': (ct.POINTER(D), [P]),
         'ks_estadistica': (None, [P, ct.POINTER(Estadisticas)]), 'ks_escribir_csv': (I, [P, S]), 'ks_escribir_eventos': (I, [P, S]), 'ks_leer': (I, [P, S, ct.POINTER(Opciones)]),
         'ks_guardar': (P, [P]), 'ks_restaurar': (I, [P, P]), 'ks_liberar_estado': (None, [P]), 'ks_salida': (I, [P, S]),
         'ks_clarke': (I, [ct.POINTER(D), ct.POINTER(D)]), 'ks_park': (I, [ct.POINTER(D), D, ct.POINTER(D)]), 'ks_inversa_park': (I, [ct.POINTER(D), D, ct.POINTER(D)]), 'ks_modular_trifasico': (I, [ct.POINTER(D), D, ct.POINTER(D)]),
     }
+    firmas['ks_modular_trifasico_saturado']=(I,[ct.POINTER(D),D,ct.POINTER(D),ct.POINTER(I)])
     for nombre, (retorno, argumentos) in firmas.items():
         fn = getattr(lib, nombre)
         fn.restype, fn.argtypes = retorno, argumentos
@@ -112,6 +119,7 @@ class Circuito:
         self.ptr = _lib.ks_crear()
         self.op = opciones()
         self.componentes = {}
+        self._callbacks=[]
         if not self._ptr:
             raise MemoryError('Sin memoria para circuito')
     def _comprobar(self, codigo):
@@ -147,14 +155,29 @@ class Circuito:
         for j, n in enumerate(entradas):
             if n is not None:
                 q.entradas[j] = self._id(n)
-        for campo, valores in [('a', a), ('b', b)]:
-            if len(valores) > 16:
-                raise ValueError('Máximo de 16 coeficientes/puntos')
-            for j, v in enumerate(valores):
-                getattr(q, campo)[j] = v
-            setattr(q, 'n' + campo, len(valores))
-        q.onda, q.periodo, q.origen = ONDAS.index(onda), periodo, origen
-        return self._comprobar(_lib.ks_agregar(self.ptr, nombre.encode(), ct.byref(q)))
+        listas=[]
+        for valores in (a,b):
+            v=np.asarray(valores,dtype=float)
+            if v.ndim!=1 or not np.all(np.isfinite(v)):raise ValueError('Coeficientes no finitos o no vectoriales')
+            listas.append((ct.c_double*len(v))(*v))
+        q.onda,q.periodo,q.origen=ONDAS.index(onda),periodo,origen
+        return self._comprobar(_lib.ks_agregar_dinamico(self.ptr,nombre.encode(),ct.byref(q),listas[0],len(a),listas[1],len(b)))
+    def limites_modos(self,iteraciones=256,busqueda=4096):
+        self._comprobar(_lib.ks_limites_modos(self.ptr,iteraciones,busqueda))
+    def modelo(self,nombre,nodos,dominios,E,K,b,diferenciales=(),ic=None,residuo=None):
+        _=self.ptr
+        npuertos=len(nodos);internas=len(diferenciales);n=npuertos+internas
+        e=np.asarray(E,dtype=float);k=np.asarray(K,dtype=float);v=np.asarray(b,dtype=float)
+        iniciales=np.zeros(internas) if ic is None else np.asarray(ic,dtype=float)
+        if e.shape!=(n,n) or k.shape!=(n,n) or v.shape!=(n,) or iniciales.shape!=(internas,) or len(dominios)!=npuertos:raise ValueError('Dimensiones de descriptor incompatibles')
+        if not all(np.all(np.isfinite(x)) for x in (e,k,v,iniciales)):raise ValueError('Descriptor no finito')
+        ids=(ct.c_int*npuertos)(*[self._nodo(x) for x in nodos]);ds=(ct.c_int*npuertos)(*[DOMINIOS[x] for x in dominios]);di=(ct.c_int*internas)(*diferenciales)
+        estados=(ct.c_double*internas)(*iniciales);ee=(ct.c_double*(n*n))(*e.ravel());kk=(ct.c_double*(n*n))(*k.ravel());bb=(ct.c_double*n)(*v)
+        m=ModeloDinamico();m.tamano=ct.sizeof(m);m.puertos=npuertos;m.internas=internas;m.dominios=ds;m.diferenciales=di;m.iniciales=estados;m.E=ee;m.K=kk;m.b=bb
+        if residuo is not None:
+            tipo=ct.CFUNCTYPE(None,ct.c_double,ct.POINTER(ct.c_double),ct.POINTER(ct.c_double),ct.POINTER(ct.c_double),ct.c_void_p)
+            callback=tipo(residuo);self._callbacks.append(callback);m.no_lineal=ct.cast(callback,ct.c_void_p)
+        return self._comprobar(_lib.ks_agregar_modelo_dinamico(self.ptr,nombre.encode(),ids,ct.byref(m)))
     def conectar(self, origen, destino, puerto=0):
         self._comprobar(_lib.ks_conectar(self.ptr, self._id(destino), puerto, self._id(origen)))
     def acoplar(self, l1, l2, k):
@@ -212,21 +235,27 @@ def transformar(abc, theta):
     if not np.isfinite(theta):raise ValueError('Ángulo no finito')
     entrada = (ct.c_double * 3)(*abc)
     ab, dq = (ct.c_double * 3)(), (ct.c_double * 3)()
-    _lib.ks_clarke(entrada, ab)
-    _lib.ks_park(ab, theta, dq)
+    if _lib.ks_clarke(entrada, ab) or _lib.ks_park(ab, theta, dq):
+        raise ValueError('Desbordamiento en transformación')
     return np.array(dq)
 
 def inversa(dq0, theta):
     dq0=_vector_finito(dq0)
     if not np.isfinite(theta):raise ValueError('Ángulo no finito')
     entrada, salida = (ct.c_double * 3)(*dq0), (ct.c_double * 3)()
-    _lib.ks_inversa_park(entrada, theta, salida)
+    if _lib.ks_inversa_park(entrada, theta, salida):
+        raise ValueError('Desbordamiento en transformación inversa')
     return np.array(salida)
 
-def modular_trifasico(v, vdc):
+def modular_trifasico(v, vdc, saturar=False):
     v=_vector_finito(v)
     if not np.isfinite(vdc):raise ValueError('Vdc no finito')
     entrada, salida = (ct.c_double * 3)(*v), (ct.c_double * 3)()
+    if saturar:
+        limitado=ct.c_int()
+        if _lib.ks_modular_trifasico_saturado(entrada,vdc,salida,ct.byref(limitado)):
+            raise ValueError('Referencia o Vdc inválidos')
+        return np.array(salida),bool(limitado.value)
     if _lib.ks_modular_trifasico(entrada, vdc, salida):
         raise ValueError('Referencia fuera de la región lineal o Vdc inválido')
     return np.array(salida)
