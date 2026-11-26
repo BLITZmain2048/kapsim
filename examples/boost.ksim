@@ -1,0 +1,18 @@
+ksim 1
+# Boost CCM de 12 a 20 V, 10 kHz (Apéndice A.1).
+nodo g electrico referencia
+nodo vin electrico
+nodo sw electrico
+nodo out electrico
+V Vin vin g valor=12V
+constante d valor=0.4
+pwm PWM ts=100us
+conectar d PWM 0
+L L vin sw valor=1mH ic=0A
+interruptor S sw g ron=0ohm goff=0S
+conectar PWM S 0
+diodo D sw out ron=0ohm goff=0S vf=0V
+C C out g valor=100uF ic=0V
+R R out g valor=20ohm
+solver metodo=trapezoidal adaptativo=0 paso_max=2.5us final=40ms
+salida v:out i:L i:D y:PWM

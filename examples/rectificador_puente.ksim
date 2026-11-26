@@ -1,0 +1,20 @@
+ksim 1
+nodo g electrico referencia
+nodo a electrico
+nodo serie electrico
+nodo out electrico
+nodo neg electrico
+V Red a g onda=seno_pico amplitud=170V frecuencia=50Hz
+R Rs a serie valor=0.5ohm
+diodo D1 serie out ron=0ohm goff=0S vf=0V
+diodo D2 g out ron=0ohm goff=0S vf=0V
+diodo D3 neg serie ron=0ohm goff=0S vf=0V
+diodo D4 neg g ron=0ohm goff=0S vf=0V
+# Estas dos resistencias son componentes explícitos del circuito de ensayo.
+# Definen el modo común durante el bloqueo de los cuatro diodos.
+R Referencia_pos out g valor=100Mohm
+R Referencia_neg neg g valor=100Mohm
+C C out neg valor=100uF ic=0V
+R R out neg valor=100ohm
+solver metodo=trapezoidal adaptativo=0 paso_max=5us final=60ms
+salida v:a v:out v:neg i:D1 i:D2 i:D3 i:D4

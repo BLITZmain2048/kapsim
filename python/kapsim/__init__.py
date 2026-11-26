@@ -1,0 +1,221 @@
+"""Constructor de circuitos y acceso al núcleo C99 mediante ctypes (ABI 1)."""
+from __future__ import annotations
+import ctypes as ct
+import os
+from pathlib import Path
+import numpy as np
+
+TIPOS = 'R C L V I transformador interruptor diodo shockley scr inercia friccion par velocidad eje amperimetro voltimetro sensor_velocidad sensor_angulo constante ganancia suma producto integrador transferencia saturacion comparador pi integrador_discreto transferencia_discreta zoh retardo pwm tiempo_muerto igbt_canal'.split()
+ONDAS = ['dc', 'seno_pico', 'seno_rms', 'escalon', 'pwl']
+DOMINIOS = {'electrico': 0, 'rotacional': 1, 'termico': 2}
+
+class Config(ct.Structure):
+    _fields_ = [('tamano', ct.c_uint32), ('tipo', ct.c_int), ('nodos', ct.c_int * 4), ('entradas', ct.c_int * 8), ('p', ct.c_double * 16), ('a', ct.c_double * 16), ('b', ct.c_double * 16), ('na', ct.c_int), ('nb', ct.c_int), ('onda', ct.c_int), ('periodo', ct.c_double), ('origen', ct.c_double)]
+
+class Opciones(ct.Structure):
+    _fields_ = [('tamano', ct.c_uint32), ('metodo', ct.c_int), ('adaptativo', ct.c_int)] + [(s, ct.c_double) for s in ['rtol', 'atol_potencial', 'atol_flujo', 'atol_estado', 'paso_max', 'paso_min', 'tiempo_final', 'tolerancia_evento']] + [('cache_max', ct.c_int), ('pasos_max', ct.c_int)]
+
+class Estadisticas(ct.Structure):
+    _fields_ = [(s, ct.c_uint64) for s in ['pasos_aceptados', 'pasos_rechazados', 'eventos', 'iteraciones_newton', 'factorizaciones', 'aciertos_cache']]
+
+def _cargar():
+    raiz = Path(__file__).resolve().parents[2]
+    rutas = [Path(os.environ['KAPSIM_LIB'])] if 'KAPSIM_LIB' in os.environ else [raiz / 'build' / s for s in ['kapsim_core.dll', 'libkapsim_core.dll', 'libkapsim_core.so', 'libkapsim_core.dylib']]
+    ruta = next((p for p in rutas if p.is_file()), None)
+    if ruta is None:
+        raise RuntimeError('No se encontró la biblioteca. Ejecute build.bat o defina KAPSIM_LIB.')
+    lib = ct.CDLL(str(ruta))
+    P, I, D, S = ct.c_void_p, ct.c_int, ct.c_double, ct.c_char_p
+    firmas = {
+        'ks_crear': (P, []), 'ks_destruir': (None, [P]), 'ks_ultimo_error': (S, [P]),
+        'ks_configurar': (None, [ct.POINTER(Config), I]), 'ks_opciones_defecto': (None, [ct.POINTER(Opciones)]),
+        'ks_nodo': (I, [P, S, I, I]), 'ks_buscar_nodo': (I, [P, S]), 'ks_buscar_componente': (I, [P, S]),
+        'ks_agregar': (I, [P, S, ct.POINTER(Config)]), 'ks_conectar': (I, [P, I, I, I]), 'ks_acoplar': (I, [P, I, I, D]),
+        'ks_compilar': (I, [P]), 'ks_simular': (P, [P, ct.POINTER(Opciones)]), 'ks_iniciar': (I, [P, ct.POINTER(Opciones)]), 'ks_avanzar': (I, [P, D]),
+        'ks_resultados': (P, [P]), 'ks_filas': (ct.c_size_t, [P]), 'ks_columnas': (I, [P]), 'ks_nombre_columna': (S, [P, I]), 'ks_datos': (ct.POINTER(D), [P]),
+        'ks_estadistica': (None, [P, ct.POINTER(Estadisticas)]), 'ks_escribir_csv': (I, [P, S]), 'ks_escribir_eventos': (I, [P, S]), 'ks_leer': (I, [P, S, ct.POINTER(Opciones)]),
+        'ks_guardar': (P, [P]), 'ks_restaurar': (I, [P, P]), 'ks_liberar_estado': (None, [P]), 'ks_salida': (I, [P, S]),
+        'ks_clarke': (None, [ct.POINTER(D), ct.POINTER(D)]), 'ks_park': (None, [ct.POINTER(D), D, ct.POINTER(D)]), 'ks_inversa_park': (None, [ct.POINTER(D), D, ct.POINTER(D)]), 'ks_modular_trifasico': (I, [ct.POINTER(D), D, ct.POINTER(D)]),
+    }
+    for nombre, (retorno, argumentos) in firmas.items():
+        fn = getattr(lib, nombre)
+        fn.restype, fn.argtypes = retorno, argumentos
+    return lib
+
+_lib = _cargar()
+
+def opciones(**valores):
+    op = Opciones()
+    _lib.ks_opciones_defecto(ct.byref(op))
+    for key, valor in valores.items():
+        if key == 'metodo' and isinstance(valor, str):
+            valor = {'trapezoidal': 0, 'euler': 1}[valor]
+        if key not in dict(Opciones._fields_) or key == 'tamano':
+            raise ValueError(f'Opción desconocida: {key}')
+        setattr(op, key, valor)
+    return op
+
+class Resultado:
+    """Copia NumPy independiente; incluye filas t-/t+ sin remuestreo."""
+    def __init__(self, puntero):
+        filas, columnas = _lib.ks_filas(puntero), _lib.ks_columnas(puntero)
+        self.nombres = tuple(_lib.ks_nombre_columna(puntero, j).decode('utf-8') for j in range(columnas))
+        self.datos = np.ctypeslib.as_array(_lib.ks_datos(puntero), shape=(filas * columnas,)).reshape((filas, columnas)).copy()
+
+    def __getitem__(self, nombre):
+        return self.datos[:, self.nombres.index(nombre)]
+
+    def graficar(self, senales, ruta, titulo='KAPSIM', ventanas=None, etiquetas=None):
+        # La caché de Matplotlib permanece en el proyecto durante este encargo.
+        os.environ.setdefault('MPLCONFIGDIR', str(Path(__file__).resolve().parents[2] / '_temporales' / 'matplotlib'))
+        import matplotlib
+        matplotlib.use('Agg')
+        import matplotlib.pyplot as plt
+        fig, ejes = plt.subplots(len(senales), 1, figsize=(10, 2.8 * len(senales)), squeeze=False)
+        for j, (eje, senal) in enumerate(zip(ejes[:, 0], senales)):
+            eje.plot(self['t'], self[senal], linewidth=1)
+            prefijo, nombre = senal.split(':', 1)
+            unidad = {'v': 'V', 'i': 'A', 'w': 'rad/s', 'y': '1'}.get(prefijo, 'SI')
+            descripcion = {'v': 'Tensión', 'i': 'Corriente', 'w': 'Velocidad', 'y': 'Señal'}.get(prefijo, 'Estado')
+            eje.set_ylabel((etiquetas or {}).get(senal, f'{descripcion} {nombre} [{unidad}]'))
+            eje.set_xlabel('Tiempo [s]')
+            if ventanas and ventanas[j] is not None:
+                eje.set_xlim(*ventanas[j])
+            eje.grid(alpha=.25)
+        ejes[-1, 0].set_xlabel('Tiempo [s]')
+        fig.suptitle(titulo)
+        fig.tight_layout()
+        fig.savefig(ruta, dpi=150)
+        plt.close(fig)
+
+class Estado:
+    def __init__(self, circuito):
+        self.circuito = circuito
+        self.ptr = _lib.ks_guardar(circuito.ptr)
+        if not self.ptr:
+            raise RuntimeError('No se pudo guardar el estado')
+    def cerrar(self):
+        if self.ptr:
+            _lib.ks_liberar_estado(self.ptr)
+            self.ptr = None
+    def __del__(self):
+        self.cerrar()
+
+class Circuito:
+    def __init__(self):
+        self.ptr = _lib.ks_crear()
+        self.op = opciones()
+        self.componentes = {}
+        if not self.ptr:
+            raise MemoryError('Sin memoria para circuito')
+    def _comprobar(self, codigo):
+        if codigo < 0:
+            raise ValueError(_lib.ks_ultimo_error(self.ptr).decode('utf-8'))
+        return codigo
+    def cerrar(self):
+        if self.ptr:
+            _lib.ks_destruir(self.ptr)
+            self.ptr = None
+    def __enter__(self):
+        return self
+    def __exit__(self, *_):
+        self.cerrar()
+    def __del__(self):
+        self.cerrar()
+    def nodo(self, nombre, dominio='electrico', referencia=False):
+        return self._comprobar(_lib.ks_nodo(self.ptr, nombre.encode(), DOMINIOS[dominio], referencia))
+    def _nodo(self, n):
+        return n if isinstance(n, int) else self._comprobar(_lib.ks_buscar_nodo(self.ptr, n.encode()))
+    def _id(self, n):
+        if isinstance(n, int):
+            return n
+        return self._comprobar(_lib.ks_buscar_componente(self.ptr, self.componentes.get(n, n).encode()))
+    def agregar(self, tipo, nombre, nodos=(), p=(), entradas=(), onda='dc', periodo=0., origen=0., a=(), b=()):
+        q = Config()
+        _lib.ks_configurar(ct.byref(q), TIPOS.index(tipo))
+        for j, n in enumerate(nodos):
+            q.nodos[j] = self._nodo(n)
+        for j, v in enumerate(p):
+            q.p[j] = v
+        for j, n in enumerate(entradas):
+            if n is not None:
+                q.entradas[j] = self._id(n)
+        for campo, valores in [('a', a), ('b', b)]:
+            if len(valores) > 16:
+                raise ValueError('Máximo de 16 coeficientes/puntos')
+            for j, v in enumerate(valores):
+                getattr(q, campo)[j] = v
+            setattr(q, 'n' + campo, len(valores))
+        q.onda, q.periodo, q.origen = ONDAS.index(onda), periodo, origen
+        return self._comprobar(_lib.ks_agregar(self.ptr, nombre.encode(), ct.byref(q)))
+    def conectar(self, origen, destino, puerto=0):
+        self._comprobar(_lib.ks_conectar(self.ptr, self._id(destino), puerto, self._id(origen)))
+    def acoplar(self, l1, l2, k):
+        self._comprobar(_lib.ks_acoplar(self.ptr, self._id(l1), self._id(l2), k))
+    def semiconductor(self, tipo, nombre, p, n, compuerta, ron=0., goff=0., vf=0.):
+        """§II.5.2: canal y diodo antiparalelo, corrientes observables separadas."""
+        if tipo not in ('mosfet', 'igbt'):
+            raise ValueError('Use mosfet o igbt')
+        canal = nombre + '.canal'
+        self.agregar('interruptor' if tipo == 'mosfet' else 'igbt_canal', canal, (p, n), (ron, goff, vf), (compuerta,))
+        self.agregar('diodo', nombre + '.diodo', (n, p), (ron, goff, vf))
+        self.componentes[nombre] = canal
+        return self._id(canal)
+    def compilar(self):
+        self._comprobar(_lib.ks_compilar(self.ptr))
+    @classmethod
+    def leer(cls, ruta):
+        c = cls()
+        c._comprobar(_lib.ks_leer(c.ptr, str(ruta).encode('utf-8'), ct.byref(c.op)))
+        return c
+    def simular(self, **valores):
+        if valores:
+            self.op = opciones(**valores)
+        r = _lib.ks_simular(self.ptr, ct.byref(self.op))
+        if not r:
+            raise RuntimeError(_lib.ks_ultimo_error(self.ptr).decode('utf-8'))
+        return Resultado(r)
+    def iniciar(self, **valores):
+        self.op = opciones(**valores)
+        self._comprobar(_lib.ks_iniciar(self.ptr, ct.byref(self.op)))
+    def avanzar(self, hasta):
+        self._comprobar(_lib.ks_avanzar(self.ptr, hasta))
+        return Resultado(_lib.ks_resultados(self.ptr))
+    def guardar(self):
+        return Estado(self)
+    def restaurar(self, estado):
+        self._comprobar(_lib.ks_restaurar(self.ptr, estado.ptr))
+    @property
+    def estadisticas(self):
+        s = Estadisticas()
+        _lib.ks_estadistica(self.ptr, ct.byref(s))
+        return {n: getattr(s, n) for n, _ in s._fields_}
+    def csv(self, ruta):
+        self._comprobar(_lib.ks_escribir_csv(_lib.ks_resultados(self.ptr), str(ruta).encode('utf-8')))
+    def eventos(self, ruta):
+        self._comprobar(_lib.ks_escribir_eventos(self.ptr, str(ruta).encode('utf-8')))
+
+def transformar(abc, theta):
+    entrada = (ct.c_double * 3)(*abc)
+    ab, dq = (ct.c_double * 3)(), (ct.c_double * 3)()
+    _lib.ks_clarke(entrada, ab)
+    _lib.ks_park(ab, theta, dq)
+    return np.array(dq)
+
+def inversa(dq0, theta):
+    entrada, salida = (ct.c_double * 3)(*dq0), (ct.c_double * 3)()
+    _lib.ks_inversa_park(entrada, theta, salida)
+    return np.array(salida)
+
+def modular_trifasico(v, vdc):
+    entrada, salida = (ct.c_double * 3)(*v), (ct.c_double * 3)()
+    if _lib.ks_modular_trifasico(entrada, vdc, salida):
+        raise ValueError('Referencia fuera de la región lineal o Vdc inválido')
+    return np.array(salida)
+
+def leer_csv(ruta):
+    """Lee nombres sin normalizarlos y conserva tiempos duplicados de eventos."""
+    with open(ruta, encoding='utf-8') as archivo:
+        nombres = archivo.readline().strip().split(',')
+    datos = np.loadtxt(ruta, delimiter=',', skiprows=1, ndmin=2)
+    return dict(zip(nombres, datos.T))

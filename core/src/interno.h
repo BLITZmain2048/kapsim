@@ -12,39 +12,112 @@
 #define KS_PI_NUM 3.14159265358979323846264338327950288
 #define MAXIMO(a,b) ((a)>(b)?(a):(b))
 #define MINIMO(a,b) ((a)<(b)?(a):(b))
-typedef struct { char nombre[KS_NOMBRE]; int dominio,ref,z; } Nodo;
 typedef struct {
- char nombre[KS_NOMBRE]; ks_config cfg;
- int rama, rama2, estado, salida, orden, modo, muestras, generacion;
- double memoria[40], retenido, entrada_previa;
-} Componente;
-typedef struct {int a,b; double k;} Acoplamiento;
-typedef struct {double t,valor; int tipo,id,generacion; uint64_t indice,serie;} Evento;
-typedef struct {double t; int id,antes,despues,tipo;} Registro;
-typedef struct { double *lu; int *piv; } Lineal;
-typedef struct {uint64_t clave,uso;double h;int metodo,valido;Lineal sistema;} Cache;
-struct ks_resultado {size_t filas,capacidad;int columnas;char (*nombres)[KS_NOMBRE];double *datos;int seleccion[KS_MAX],ns;};
-struct ks_circuito {
- Nodo nodos[KS_MAX];Componente comp[KS_MAX];Acoplamiento acop[KS_MAX];
- int nn,nc,nac,n,compilado,iniciado,nd;
- int dinamica[KS_MAX*4],orden_senales[KS_MAX],norden;
- double ic[KS_MAX*4],*z,t,h;int reinicio;
- ks_opciones op;ks_estadisticas estad;
- Evento *cola;size_t ncola,capcola;uint64_t serie;
- Registro *reg;size_t nreg,capreg;
- Cache *cache;int ncache;uint64_t uso;
- ks_resultado resultado;
- char error[2048],seleccion[KS_MAX][KS_NOMBRE];int nseleccion;
+    char nombre[KS_NOMBRE];
+    int dominio,ref,z;
+}
+Nodo;
+typedef struct {
+    ks_modelo contrato;
+    int nodos[8],mapa[40];
+    double *E,*K,*b;
+}
+ModeloExterno;
+typedef struct {
+    char nombre[KS_NOMBRE];
+    ks_config cfg;
+    int rama, rama2, estado, salida, orden, modo, muestras, generacion;
+    double memoria[40], retenido, entrada_previa;
+    ModeloExterno *externo;
+}
+Componente;
+typedef struct {
+    int a,b;
+    double k;
+}
+Acoplamiento;
+typedef struct {
+    double t,valor;
+    int tipo,id,generacion;
+    uint64_t indice,serie;
+}
+Evento;
+typedef struct {
+    double t;
+    int id,antes,despues,tipo;
+    double paso,error;
+}
+Registro;
+typedef struct {
+    double *lu;
+    int *piv;
+}
+Lineal;
+typedef struct {
+    uint64_t clave,uso;
+    double h;
+    int metodo,valido;
+    int modos[KS_MAX];
+    Lineal sistema;
+}
+Cache;
+struct ks_resultado {
+    size_t filas,capacidad;
+    int columnas;
+    char (*nombres)[KS_NOMBRE];
+    double *datos;
+    int seleccion[KS_MAX],ns;
 };
-struct ks_estado {const ks_circuito *dueno;int n;double t,h;int reinicio;uint64_t serie;Componente comp[KS_MAX];double *z;Evento *cola;size_t ncola;ks_estadisticas estad;size_t filas,nreg;};
+struct ks_circuito {
+    Nodo nodos[KS_MAX];
+    Componente comp[KS_MAX];
+    Acoplamiento acop[KS_MAX];
+    int nn,nc,nac,n,compilado,iniciado,nd;
+    int dinamica[KS_MAX*4],orden_senales[KS_MAX],norden;
+    double ic[KS_MAX*4],*z,t,h;
+    int reinicio;
+    ks_opciones op;
+    ks_estadisticas estad;
+    Evento *cola;
+    size_t ncola,capcola;
+    uint64_t serie;
+    Registro *reg;
+    size_t nreg,capreg;
+    Cache *cache;
+    int ncache;
+    uint64_t uso;
+    ks_resultado resultado;
+    char error[2048],seleccion[KS_MAX][KS_NOMBRE];
+    int nseleccion;
+};
+struct ks_estado {
+    const ks_circuito *dueno;
+    int n;
+    double t,h;
+    int reinicio;
+    uint64_t serie;
+    Componente comp[KS_MAX];
+    double *z;
+    Evento *cola;
+    size_t ncola;
+    ks_estadisticas estad;
+    size_t filas,nreg;
+    ks_opciones op;
+    double *historial;
+    Registro *registro;
+};
 int ks_error(ks_circuito *c,const char *fmt,...);
-/* Interfaz reemplazable: KLU puede aportar las mismas operaciones (§I.9). */
-typedef struct {int (*factorizar)(Lineal*,const double*,int); void (*resolver)(const Lineal*,double*,int); void (*liberar)(Lineal*);} SolverLineal;
+/* Interfaz reemplazable: KLU puede aportar las mismas operaciones (§I.9). */ typedef struct {
+    int (*factorizar)(Lineal*,const double*,int);
+    void (*resolver)(const Lineal*,double*,int);
+    void (*liberar)(Lineal*);
+}
+SolverLineal;
 extern const SolverLineal ks_lu_densa;
 double ks_onda_valor(const Componente *d,double t,int lado);
 double ks_onda_derivada(const Componente *d,double t,int lado);
 void ks_estampar(ks_circuito *c,double t,int lado,double *E,double *K,double *b);
-void ks_no_lineal(ks_circuito *c,const double *z,double *r,double *j);
+void ks_no_lineal(ks_circuito *c,double t,const double *z,double *r,double *j);
 int ks_consistente(ks_circuito *c,double t,int lado,double *z);
 int ks_paso(ks_circuito *c,double t,const double *z,double h,int metodo,int lado,double *out);
 int ks_estabilizar(ks_circuito *c,double t,int lado,double *z,int registrar);

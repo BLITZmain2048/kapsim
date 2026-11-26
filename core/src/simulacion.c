@@ -1,40 +1,330 @@
 #include "interno.h"
-static int integrar(ks_circuito *c,double t,const double *z,double h,int metodo,int lado,double *out,double *tmp){if(metodo==2){if(ks_paso(c,t,z,h/2,1,1,tmp))return -1;return ks_paso(c,t+h/2,tmp,h/2,1,lado,out);}return ks_paso(c,t,z,h,metodo,lado,out);}
-int ks_iniciar(ks_circuito *c,const ks_opciones *p){int i,j;if(ks_compilar(c))return -1;if(!p||p->tamano!=sizeof(*p)||p->metodo<0||p->metodo>1||!isfinite(p->paso_max)||p->paso_max<=0||p->paso_min<=0||p->paso_min>p->paso_max||p->tiempo_final<0||!isfinite(p->tiempo_final)||p->rtol<=0||p->atol_potencial<=0||p->atol_flujo<=0||p->atol_estado<=0||p->cache_max<0||p->cache_max>64||p->pasos_max<=0||p->tolerancia_evento<=0)return ks_error(c,"Opciones de solver inválidas");
- c->op=*p;c->t=0;c->h=p->paso_max;c->reinicio=0;c->ncola=c->nreg=0;c->serie=c->uso=0;c->error[0]=0;memset(&c->estad,0,sizeof(c->estad));memcpy(c->z,c->ic,(size_t)c->n*sizeof(double));
- for(i=0;i<c->ncache;i++)ks_lu_densa.liberar(&c->cache[i].sistema);free(c->cache);c->ncache=p->cache_max;c->cache=(Cache*)calloc((size_t)c->ncache,sizeof(Cache));if(c->ncache&&!c->cache)return ks_error(c,"Sin memoria de caché");
- for(i=0;i<c->nc;i++){Componente *m=&c->comp[i];m->modo=m->muestras=m->generacion=0;m->retenido=m->entrada_previa=0;memset(m->memoria,0,sizeof(m->memoria));if(m->cfg.tipo==KS_PI)m->memoria[0]=m->cfg.p[5];if(m->cfg.tipo==KS_INTEGRADOR_DISCRETO)m->retenido=m->cfg.p[0];if(m->cfg.tipo==KS_RETARDO){m->retenido=m->cfg.p[1];for(j=0;j<16;j++)m->memoria[j]=m->cfg.p[1];}}
- if(ks_programar(c)||ks_preparar_resultado(c)||ks_estabilizar(c,0,-1,c->z,0))return -1;
- c->iniciado=1;
- if(c->ncola&&c->cola[0].t==0){double *prev=(double*)malloc((size_t)c->n*sizeof(double));if(!prev)return ks_error(c,"Sin memoria");memcpy(prev,c->z,(size_t)c->n*sizeof(double));if(ks_registrar(c,-1)||ks_eventos_tiempo(c,prev)||ks_estabilizar(c,0,1,c->z,1)){free(prev);return -1;}free(prev);i=ks_reaccionar_muerto(c,c->z);if(i<0||(i&&ks_estabilizar(c,0,1,c->z,1)))return -1;if(ks_registrar(c,1))return -1;c->reinicio=1;}else if(ks_registrar(c,0))return -1;
- return 0;
+static int integrar(ks_circuito *c,double t,const double *z,double h,int metodo,int lado,double *out,double *tmp) {
+    if(metodo==2) {
+        if(ks_paso(c,t,z,h/2,1,1,tmp))return -1;
+        return ks_paso(c,t+h/2,tmp,h/2,1,lado,out);
+    }
+    return ks_paso(c,t,z,h,metodo,lado,out);
+}
+int ks_iniciar(ks_circuito *c,const ks_opciones *p) {
+    int i,j;
+    if(ks_compilar(c))return -1;
+    if(!p||p->tamano!=sizeof(*p)||p->metodo<0||p->metodo>1||!isfinite(p->paso_max)||p->paso_max<=0||p->paso_min<=0||p->paso_min>p->paso_max||p->tiempo_final<0||!isfinite(p->tiempo_final)||p->rtol<=0||p->atol_potencial<=0||p->atol_flujo<=0||p->atol_estado<=0||p->cache_max<0||p->cache_max>64||p->pasos_max<=0||p->tolerancia_evento<=0)return ks_error(c,"Opciones de solver inválidas");
+    {
+        const double valores[]= {
+            p->rtol,p->atol_potencial,p->atol_flujo,p->atol_estado,p->paso_max,p->paso_min,p->tiempo_final,p->tolerancia_evento
+        };
+        for(i=0;i<8;i++)if(!isfinite(valores[i]))return ks_error(c,"Opción numérica no finita");
+        if(p->adaptativo!=0&&p->adaptativo!=1)return ks_error(c,"adaptativo debe ser 0 o 1");
+    }
+    c->op=*p;
+    c->t=0;
+    c->h=p->paso_max;
+    c->reinicio=0;
+    c->ncola=c->nreg=0;
+    c->serie=c->uso=0;
+    c->error[0]=0;
+    memset(&c->estad,0,sizeof(c->estad));
+    memcpy(c->z,c->ic,(size_t)c->n*sizeof(double));
+    for(i=0;i<c->ncache;i++)ks_lu_densa.liberar(&c->cache[i].sistema);
+    free(c->cache);
+    c->ncache=p->cache_max;
+    c->cache=(Cache*)calloc((size_t)c->ncache,sizeof(Cache));
+    if(c->ncache&&!c->cache)return ks_error(c,"Sin memoria de caché");
+    for(i=0;i<c->nc;i++) {
+        Componente *m=&c->comp[i];
+        m->modo=m->muestras=m->generacion=0;
+        m->retenido=m->entrada_previa=0;
+        memset(m->memoria,0,sizeof(m->memoria));
+        if(m->cfg.tipo==KS_PI)m->memoria[0]=m->cfg.p[5];
+        if(m->cfg.tipo==KS_INTEGRADOR_DISCRETO)m->retenido=m->cfg.p[0];
+        if(m->cfg.tipo==KS_RETARDO) {
+            m->retenido=m->cfg.p[1];
+            for(j=0;j<16;j++)m->memoria[j]=m->cfg.p[1];
+        }
+    }
+    if(ks_programar(c)||ks_preparar_resultado(c)||ks_estabilizar(c,0,-1,c->z,0))return -1;
+    c->iniciado=1;
+    if(c->ncola&&c->cola[0].t==0) {
+        double *prev=(double*)malloc((size_t)c->n*sizeof(double));
+        if(!prev)return ks_error(c,"Sin memoria");
+        memcpy(prev,c->z,(size_t)c->n*sizeof(double));
+        if(ks_registrar(c,-1)||ks_eventos_tiempo(c,prev)||ks_estabilizar(c,0,1,c->z,1)) {
+            free(prev);
+            return -1;
+        }
+        free(prev);
+        i=ks_reaccionar_muerto(c,c->z);
+        if(i<0||(i&&ks_estabilizar(c,0,1,c->z,1)))return -1;
+        if(ks_registrar(c,1))return -1;
+        c->reinicio=1;
+    }
+    else if(ks_registrar(c,0))return -1;
+    return 0;
 }
 /* §I.9: estimación por duplicación de pasos y norma RMS escalada sobre
  * estados físicos, con tolerancia por potencial/flujo/estado. El error de
  * restricciones se controla al resolver cada sistema y cada reinicio. */
-static double error_paso(ks_circuito *c,const double *a,const double *b,const double *prev,int metodo){int i,n=0;double suma=0;for(i=0;i<c->n;i++)if(c->dinamica[i]){double atol=c->op.atol_estado,esc,v;int j;for(j=0;j<c->nc;j++){Componente *m=&c->comp[j];if(m->cfg.tipo==KS_L&&m->rama==i)atol=c->op.atol_flujo;if((m->cfg.tipo==KS_C||m->cfg.tipo==KS_INERCIA)&&m->estado==i)atol=c->op.atol_potencial;}esc=atol+c->op.rtol*MAXIMO(fabs(prev[i]),fabs(b[i]));v=(b[i]-a[i])/(esc*(metodo?1:3));suma+=v*v;n++;}return n?sqrt(suma/n):0;}
-int ks_avanzar(ks_circuito *c,double hasta){int n=c->n,i,rc=0;double *buf,*cand,*fino,*medio,*tmp,*raiz,*prev;size_t iter=0;if(!c->iniciado)return ks_error(c,"Simulación sin inicializar");if(hasta<c->t||hasta>c->op.tiempo_final||!isfinite(hasta))return ks_error(c,"Horizonte inválido");buf=(double*)malloc(7*(size_t)n*sizeof(double));if(!buf)return ks_error(c,"Sin memoria");cand=buf;fino=cand+n;medio=fino+n;tmp=medio+n;raiz=tmp+n;prev=raiz+n;
- while(c->t<hasta){double limite=hasta,h,err=0,nuevo_h;int temporal=0,evento_id=-1,metodo=c->reinicio?2:c->op.metodo,lado=1;
-  if(++iter>(size_t)c->op.pasos_max){rc=ks_error(c,"Límite de pasos excedido");break;}
-  if(c->ncola&&c->cola[0].t<=limite){limite=c->cola[0].t;temporal=1;}
-  h=MINIMO(c->h,limite-c->t);if(h<=0){rc=ks_error(c,"Calendario estancado en %.17g",c->t);break;}if(c->t+h==limite&&temporal)lado=-1;
-  if(integrar(c,c->t,c->z,h,metodo,lado,cand,tmp)){c->estad.pasos_rechazados++;c->h=h*.5;if(c->h<c->op.paso_min){rc=ks_error(c,"Sistema singular o Newton no converge en t=%.17g; apertura inductiva/topología inadmisible",c->t);break;}continue;}
-  if(c->op.adaptativo){if(integrar(c,c->t,c->z,h/2,metodo,1,medio,tmp)||integrar(c,c->t+h/2,medio,h/2,metodo,lado,fino,tmp)){err=10;}else err=error_paso(c,cand,fino,c->z,metodo);if(err>1){c->estad.pasos_rechazados++;c->h=h*MAXIMO(.1,.8*pow(err,-1.0/(metodo?2:3)));if(c->h<c->op.paso_min){rc=ks_error(c,"Tolerancia inalcanzable en t=%.17g",c->t);break;}continue;}/* Se conserva el paso completo para que localizar raíces use la misma trayectoria. */}
-  nuevo_h=c->op.adaptativo?MINIMO(c->op.paso_max,h*MINIMO(2,MAXIMO(.5,.9*pow(MAXIMO(err,1e-12),-1.0/(metodo?2:3))))):c->op.paso_max;
-  /* §I.10: reintegración desde el estado confirmado, jamás interpolación
-   * lineal de corrientes. Se busca la primera superficie que invalida el modo. */
-  {double primero=h+1;for(i=0;i<c->nc;i++){double g0=ks_superficie(c,i,c->z),g1=ks_superficie(c,i,cand);if(g0>=-1e-10&&g1< -1e-10){double lo=0,hi=h;int it;for(it=0;it<80&&hi-lo>MINIMO(c->op.tolerancia_evento,1e-13);it++){double mid=.5*(lo+hi);if(integrar(c,c->t,c->z,mid,metodo,1,raiz,tmp)){rc=-1;break;}if(ks_superficie(c,i,raiz)<0)hi=mid;else lo=mid;}if(rc)break;if(hi<primero){primero=hi;evento_id=i;}}}if(rc)break;if(evento_id>=0&&primero<h){h=primero;temporal=0;if(integrar(c,c->t,c->z,h,metodo,1,cand,tmp)){rc=-1;break;}}}
-  memcpy(c->z,cand,(size_t)n*sizeof(double));c->t=(temporal&&fabs(c->t+h-limite)<8*DBL_EPSILON*MAXIMO(1,limite))?limite:c->t+h;c->estad.pasos_aceptados++;c->h=nuevo_h;c->reinicio=0;
-  if(evento_id>=0||temporal){int antes,despues;memcpy(prev,c->z,(size_t)n*sizeof(double));if(ks_registrar(c,-1)){rc=-1;break;}
-   if(evento_id>=0){Componente *m=&c->comp[evento_id];antes=m->modo;if(m->cfg.tipo==KS_SATURACION){double u=ks_senal(c,m->cfg.entradas[0],cand);m->modo=antes?0:(u>m->cfg.p[1]?1:-1);}else m->modo=!m->modo;despues=m->modo;if(ks_anotar(c,evento_id,antes,despues,1)){rc=-1;break;}}
-   if(temporal&&ks_eventos_tiempo(c,prev)){rc=-1;break;}if(ks_estabilizar(c,c->t,1,c->z,1)){rc=-1;break;}i=ks_reaccionar_muerto(c,c->z);if(i<0||(i&&ks_estabilizar(c,c->t,1,c->z,1))){rc=-1;break;}if(ks_registrar(c,1)){rc=-1;break;}c->reinicio=1;
-  }else if(ks_registrar(c,0)){rc=-1;break;}
- }
- free(buf);return rc;
+static double error_paso(ks_circuito *c,const double *a,const double *b,const double *prev,int metodo) {
+    int i,n=0;
+    double suma=0;
+    for(i=0;i<c->n;i++)if(c->dinamica[i]) {
+        double atol=c->op.atol_estado,esc,v;
+        int j;
+        for(j=0;j<c->nc;j++) {
+            Componente *m=&c->comp[j];
+            if(m->cfg.tipo==KS_L&&m->rama==i)atol=c->op.atol_flujo;
+            if((m->cfg.tipo==KS_C||m->cfg.tipo==KS_INERCIA)&&m->estado==i)atol=c->op.atol_potencial;
+        }
+        esc=atol+c->op.rtol*MAXIMO(fabs(prev[i]),fabs(b[i]));
+        v=(b[i]-a[i])/(esc*(metodo?1:3));
+        suma+=v*v;
+        n++;
+    }
+    return n?sqrt(suma/n):0;
 }
-ks_resultado *ks_simular(ks_circuito *c,const ks_opciones *p){if(ks_iniciar(c,p)||ks_avanzar(c,p->tiempo_final))return NULL;return &c->resultado;}
-const ks_resultado *ks_resultados(const ks_circuito *c){return &c->resultado;}
-void ks_estadistica(const ks_circuito *c,ks_estadisticas *s){*s=c->estad;}
-ks_estado *ks_guardar(const ks_circuito *c){ks_estado *s;if(!c->iniciado)return NULL;s=(ks_estado*)calloc(1,sizeof(*s));if(!s)return NULL;s->dueno=c;s->n=c->n;s->t=c->t;s->h=c->h;s->reinicio=c->reinicio;s->serie=c->serie;s->estad=c->estad;s->ncola=c->ncola;s->nreg=c->nreg;s->filas=c->resultado.filas;memcpy(s->comp,c->comp,sizeof(s->comp));s->z=(double*)malloc((size_t)c->n*sizeof(double));s->cola=(Evento*)malloc(MAXIMO(c->ncola,1)*sizeof(Evento));if(!s->z||!s->cola){ks_liberar_estado(s);return NULL;}memcpy(s->z,c->z,(size_t)c->n*sizeof(double));memcpy(s->cola,c->cola,c->ncola*sizeof(Evento));return s;}
-int ks_restaurar(ks_circuito *c,const ks_estado *s){int i;if(!s||s->dueno!=c||s->n!=c->n||c->resultado.filas<s->filas||c->nreg<s->nreg)return ks_error(c,"Estado de otro circuito o historial incompatible");if(c->capcola<s->ncola){Evento *p=(Evento*)realloc(c->cola,s->ncola*sizeof(Evento));if(!p)return ks_error(c,"Sin memoria");c->cola=p;c->capcola=s->ncola;}c->t=s->t;c->h=s->h;c->reinicio=s->reinicio;c->serie=s->serie;c->estad=s->estad;c->ncola=s->ncola;c->nreg=s->nreg;c->resultado.filas=s->filas;memcpy(c->z,s->z,(size_t)c->n*sizeof(double));memcpy(c->comp,s->comp,sizeof(s->comp));memcpy(c->cola,s->cola,s->ncola*sizeof(Evento));for(i=0;i<c->ncache;i++)c->cache[i].valido=0;return 0;}
-void ks_liberar_estado(ks_estado *s){if(s){free(s->z);free(s->cola);free(s);}}
+static void rechazar(ks_circuito *c,double h,double error,int motivo) {
+    c->estad.pasos_rechazados++;
+    if(!ks_anotar(c,-1,motivo,0,4)) {
+        c->estad.eventos--;
+        c->reg[c->nreg-1].paso=h;
+        c->reg[c->nreg-1].error=error;
+    }
+}
+int ks_avanzar(ks_circuito *c,double hasta) {
+    int n=c->n,i,rc=0;
+    double *buf,*cand,*fino,*medio,*tmp,*raiz,*prev;
+    size_t iter=0;
+    if(!c->iniciado)return ks_error(c,"Simulación sin inicializar");
+    if(hasta<c->t||hasta>c->op.tiempo_final||!isfinite(hasta))return ks_error(c,"Horizonte inválido");
+    buf=(double*)malloc(7*(size_t)n*sizeof(double));
+    if(!buf)return ks_error(c,"Sin memoria");
+    cand=buf;
+    fino=cand+n;
+    medio=fino+n;
+    tmp=medio+n;
+    raiz=tmp+n;
+    prev=raiz+n;
+    while(c->t<hasta) {
+        double limite=hasta,h,err=0,nuevo_h;
+        int temporal=0,evento_id=-1,metodo=c->reinicio?2:c->op.metodo,lado=1;
+        while(c->ncola && c->cola[0].tipo==3 && c->comp[c->cola[0].id].cfg.tipo==KS_TIEMPO_MUERTO && c->cola[0].generacion!=c->comp[c->cola[0].id].generacion)ks_extraer(c);
+        if(++iter>(size_t)c->op.pasos_max) {
+            rc=ks_error(c,"Límite de pasos excedido");
+            break;
+        }
+        if(c->ncola&&c->cola[0].t<=limite) {
+            limite=c->cola[0].t;
+            temporal=1;
+        }
+        h=MINIMO(c->h,limite-c->t);
+        if(h<=0) {
+            rc=ks_error(c,"Calendario estancado en %.17g",c->t);
+            break;
+        }
+        if(c->t+h==limite&&temporal)lado=-1;
+        if(integrar(c,c->t,c->z,h,metodo,lado,cand,tmp)) {
+            rechazar(c,h,INFINITY,0);
+            c->h=h*.5;
+            if(c->h<c->op.paso_min) {
+                rc=ks_error(c,"Sistema singular o Newton no converge en t=%.17g; apertura inductiva/topología inadmisible",c->t);
+                break;
+            }
+            continue;
+        }
+        if(c->op.adaptativo) {
+            if(integrar(c,c->t,c->z,h/2,metodo,1,medio,tmp)||integrar(c,c->t+h/2,medio,h/2,metodo,lado,fino,tmp)) {
+                err=10;
+            }
+            else err=error_paso(c,cand,fino,c->z,metodo);
+            if(err>1) {
+                rechazar(c,h,err,1);
+                c->h=h*MAXIMO(.1,.8*pow(err,-1.0/(metodo?2:3)));
+                if(c->h<c->op.paso_min) {
+                    rc=ks_error(c,"Tolerancia inalcanzable en t=%.17g",c->t);
+                    break;
+                }
+                continue;
+            }
+            /* Se conserva el paso completo para que localizar raíces use la misma trayectoria. */
+        }
+        nuevo_h=c->op.adaptativo?MINIMO(c->op.paso_max,h*MINIMO(2,MAXIMO(.5,.9*pow(MAXIMO(err,1e-12),-1.0/(metodo?2:3))))):c->op.paso_max;
+        /* §I.10: reintegración desde el estado confirmado, jamás interpolación
+   * lineal de corrientes. Se busca la primera superficie que invalida el modo. */
+        {
+            double primero=h+1;
+            for(i=0;i<c->nc;i++) {
+                double g0=ks_superficie(c,i,c->z),g1=ks_superficie(c,i,cand);
+                if(g0>=-1e-10&&g1< -1e-10) {
+                    double lo=0,hi=h;
+                    int it;
+                    for(it=0;it<80&&hi-lo>MINIMO(c->op.tolerancia_evento,1e-13);it++) {
+                        double mid=.5*(lo+hi);
+                        if(integrar(c,c->t,c->z,mid,metodo,1,raiz,tmp)) {
+                            rc=-1;
+                            break;
+                        }
+                        if(ks_superficie(c,i,raiz)<0)hi=mid;
+                        else lo=mid;
+                    }
+                    if(rc)break;
+                    if(hi<primero) {
+                        primero=hi;
+                        evento_id=i;
+                    }
+                }
+            }
+            if(rc)break;
+            if(evento_id>=0&&primero<h) {
+                h=primero;
+                temporal=0;
+                if(integrar(c,c->t,c->z,h,metodo,1,cand,tmp)) {
+                    rc=-1;
+                    break;
+                }
+            }
+        }
+        memcpy(c->z,cand,(size_t)n*sizeof(double));
+        c->t=(temporal&&fabs(c->t+h-limite)<8*DBL_EPSILON*MAXIMO(1,limite))?limite:c->t+h;
+        c->estad.pasos_aceptados++;
+        c->h=nuevo_h;
+        c->reinicio=0;
+        if(evento_id>=0||temporal) {
+            int antes,modos_previos[KS_MAX];
+            for(i=0;i<c->nc;i++)modos_previos[i]=c->comp[i].modo;
+            memcpy(prev,c->z,(size_t)n*sizeof(double));
+            if(ks_registrar(c,-1)) {
+                rc=-1;
+                break;
+            }
+            if(evento_id>=0) {
+                Componente *m=&c->comp[evento_id];
+                antes=m->modo;
+                if(m->cfg.tipo==KS_SATURACION) {
+                    double u=ks_senal(c,m->cfg.entradas[0],cand);
+                    m->modo=antes?0:(u>m->cfg.p[1]?1:-1);
+                }
+                else m->modo=!m->modo;
+            }
+            if(temporal&&ks_eventos_tiempo(c,prev)) {
+                rc=-1;
+                break;
+            }
+            if(ks_estabilizar(c,c->t,1,c->z,0)) {
+                rc=-1;
+                break;
+            }
+            i=ks_reaccionar_muerto(c,c->z);
+            if(i<0||(i&&ks_estabilizar(c,c->t,1,c->z,0))) {
+                rc=-1;
+                break;
+            }
+            for(i=0;i<c->nc;i++)if(modos_previos[i]!=c->comp[i].modo&&ks_anotar(c,i,modos_previos[i],c->comp[i].modo,1))rc=-1;
+            if(rc||ks_registrar(c,1)) {
+                rc=-1;
+                break;
+            }
+            c->reinicio=1;
+        }
+        else if(ks_registrar(c,0)) {
+            rc=-1;
+            break;
+        }
+    }
+    free(buf);
+    if(rc) {
+        c->iniciado=0;
+        if(!c->error[0])ks_error(c,"Falló la integración o localización de eventos en t=%.17g",c->t);
+    }
+    return rc;
+}
+ks_resultado *ks_simular(ks_circuito *c,const ks_opciones *p) {
+    if(ks_iniciar(c,p)||ks_avanzar(c,p->tiempo_final))return NULL;
+    return &c->resultado;
+}
+const ks_resultado *ks_resultados(const ks_circuito *c) {
+    return &c->resultado;
+}
+void ks_estadistica(const ks_circuito *c,ks_estadisticas *s) {
+    *s=c->estad;
+}
+ks_estado *ks_guardar(const ks_circuito *c) {
+    ks_estado *s;
+    if(!c->iniciado)return NULL;
+    s=(ks_estado*)calloc(1,sizeof(*s));
+    if(!s)return NULL;
+    s->dueno=c;
+    s->n=c->n;
+    s->t=c->t;
+    s->h=c->h;
+    s->reinicio=c->reinicio;
+    s->serie=c->serie;
+    s->estad=c->estad;
+    s->ncola=c->ncola;
+    s->nreg=c->nreg;
+    s->filas=c->resultado.filas;
+    s->op=c->op;
+    memcpy(s->comp,c->comp,sizeof(s->comp));
+    s->z=(double*)malloc((size_t)c->n*sizeof(double));
+    s->cola=(Evento*)malloc(MAXIMO(c->ncola,1)*sizeof(Evento));
+    s->historial=malloc(MAXIMO(s->filas,1)*(size_t)c->resultado.columnas*sizeof(double));
+    s->registro=malloc(MAXIMO(s->nreg,1)*sizeof(Registro));
+    if(!s->z||!s->cola||!s->historial||!s->registro) {
+        ks_liberar_estado(s);
+        return NULL;
+    }
+    memcpy(s->z,c->z,(size_t)c->n*sizeof(double));
+    memcpy(s->cola,c->cola,c->ncola*sizeof(Evento));
+    memcpy(s->historial,c->resultado.datos,s->filas*(size_t)c->resultado.columnas*sizeof(double));
+    if(s->nreg)memcpy(s->registro,c->reg,s->nreg*sizeof(Registro));
+    return s;
+}
+int ks_restaurar(ks_circuito *c,const ks_estado *s) {
+    int i;
+    if(!s||s->dueno!=c||s->n!=c->n)return ks_error(c,"Estado de otro circuito o historial incompatible");
+    if(c->resultado.capacidad<s->filas) {
+        double *v=realloc(c->resultado.datos,s->filas*(size_t)c->resultado.columnas*sizeof(double));
+        if(!v)return ks_error(c,"Sin memoria para restaurar resultados");
+        c->resultado.datos=v;
+        c->resultado.capacidad=s->filas;
+    }
+    if(c->capreg<s->nreg) {
+        Registro *v=realloc(c->reg,s->nreg*sizeof(Registro));
+        if(!v)return ks_error(c,"Sin memoria para restaurar bitácora");
+        c->reg=v;
+        c->capreg=s->nreg;
+    }
+    if(c->capcola<s->ncola) {
+        Evento *p=(Evento*)realloc(c->cola,s->ncola*sizeof(Evento));
+        if(!p)return ks_error(c,"Sin memoria");
+        c->cola=p;
+        c->capcola=s->ncola;
+    }
+    c->t=s->t;
+    c->h=s->h;
+    c->reinicio=s->reinicio;
+    c->serie=s->serie;
+    c->estad=s->estad;
+    c->ncola=s->ncola;
+    c->nreg=s->nreg;
+    c->resultado.filas=s->filas;
+    c->op=s->op;
+    c->iniciado=1;
+    c->error[0]=0;
+    memcpy(c->z,s->z,(size_t)c->n*sizeof(double));
+    memcpy(c->comp,s->comp,sizeof(s->comp));
+    memcpy(c->cola,s->cola,s->ncola*sizeof(Evento));
+    memcpy(c->resultado.datos,s->historial,s->filas*(size_t)c->resultado.columnas*sizeof(double));
+    if(s->nreg)memcpy(c->reg,s->registro,s->nreg*sizeof(Registro));
+    for(i=0;i<c->ncache;i++)c->cache[i].valido=0;
+    return 0;
+}
+void ks_liberar_estado(ks_estado *s) {
+    if(s) {
+        free(s->z);
+        free(s->cola);
+        free(s->historial);
+        free(s->registro);
+        free(s);
+    }
+}

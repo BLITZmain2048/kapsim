@@ -1,0 +1,31 @@
+ksim 1
+# Puente H: canales y diodos observables, tiempo muerto de 10 us (§II.5.2).
+nodo g electrico referencia
+nodo bus electrico
+nodo a electrico
+nodo b electrico
+nodo rl electrico
+V Vdc bus g valor=24V
+constante d valor=0.5
+constante uno valor=1
+pwm PWM ts=4ms
+conectar d PWM 0
+suma complemento p0=1 p1=-1
+conectar uno complemento 0
+conectar PWM complemento 1
+tiempo_muerto G1 tiempo=10us
+tiempo_muerto G2 tiempo=10us
+conectar PWM G1 0
+conectar complemento G2 0
+mosfet Q1 bus a ron=0.02ohm goff=0S vf=0.7V
+mosfet Q2 a g ron=0.02ohm goff=0S vf=0.7V
+mosfet Q3 bus b ron=0.02ohm goff=0S vf=0.7V
+mosfet Q4 b g ron=0.02ohm goff=0S vf=0.7V
+conectar G1 Q1 0
+conectar G2 Q2 0
+conectar G2 Q3 0
+conectar G1 Q4 0
+L L a rl valor=2mH ic=2A
+R R rl b valor=2ohm
+solver metodo=trapezoidal adaptativo=0 paso_max=2us final=9ms
+salida v:a v:b i:L i:Q1.canal i:Q1.diodo i:Q2.diodo i:Q3.diodo i:Q4.diodo y:G1 y:G2

@@ -1,0 +1,23 @@
+ksim 1
+# Buck 24 V, 10 kHz, carga de 10 a 5 ohm en 20 ms (§II.5.4).
+nodo g electrico referencia
+nodo vin electrico
+nodo sw electrico
+nodo out electrico
+nodo carga electrico
+V Vin vin g valor=24V
+constante d valor=0.4
+pwm PWM ts=100us centrado=0
+conectar d PWM 0
+interruptor S vin sw ron=0ohm goff=0S
+conectar PWM S 0
+diodo D g sw ron=0ohm goff=0S vf=0V
+L L sw out valor=1mH ic=0A
+C C out g valor=100uF ic=0V
+R R out g valor=10ohm
+R Rextra out carga valor=10ohm
+constante cambio onda=escalon antes=0 despues=1 t0=20ms
+interruptor carga_sw carga g ron=0ohm goff=0S
+conectar cambio carga_sw 0
+solver metodo=trapezoidal adaptativo=0 paso_max=2.5us final=40ms
+salida v:out i:L i:D y:PWM

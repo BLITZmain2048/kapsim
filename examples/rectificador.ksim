@@ -1,0 +1,13 @@
+ksim 1
+# Media onda: amplitud PICO explícita, resistencia serie física (§II.4.1).
+nodo g electrico referencia
+nodo a electrico
+nodo serie electrico
+nodo out electrico
+V Red a g onda=seno_pico amplitud=170V frecuencia=50Hz p2=0rad p3=0V
+R Rs a serie valor=0.5ohm
+diodo D serie out ron=0ohm goff=0S vf=0V
+C C out g valor=100uF ic=0V
+R R out g valor=100ohm
+solver metodo=trapezoidal adaptativo=0 paso_max=5us final=60ms
+salida v:a v:out i:D

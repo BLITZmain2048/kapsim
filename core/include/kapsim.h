@@ -5,7 +5,6 @@
  * Los identificadores y punteros pertenecen a su circuito. No hay estado global. */
 #include <stddef.h>
 #include <stdint.h>
-#include <stdint.h>
 #if defined(_WIN32) && defined(KS_COMPILAR_DLL)
 #define KS_API __declspec(dllexport)
 #elif defined(_WIN32) && !defined(KS_ESTATICO)
@@ -16,25 +15,29 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-typedef struct ks_circuito ks_circuito;
-typedef struct ks_resultado ks_resultado;
-typedef struct ks_estado ks_estado;
-typedef enum {KS_ELECTRICO=0,KS_ROTACIONAL=1,KS_TERMICO=2} ks_dominio;
-typedef struct {uint64_t pasos_aceptados,pasos_rechazados,eventos,iteraciones_newton,factorizaciones,aciertos_cache;} ks_estadisticas;
-KS_API ks_circuito *ks_crear(void);
-KS_API void ks_destruir(ks_circuito *c);
-KS_API const char *ks_ultimo_error(const ks_circuito *c);
-typedef enum {
- KS_R, KS_C, KS_L, KS_V, KS_I, KS_TRANSFORMADOR, KS_INTERRUPTOR,
- KS_DIODO, KS_SHOCKLEY, KS_SCR, KS_INERCIA, KS_FRICCION, KS_PAR,
- KS_VELOCIDAD, KS_EJE, KS_AMPERIMETRO, KS_VOLTIMETRO, KS_SENSOR_VELOCIDAD,
- KS_SENSOR_ANGULO, KS_CONSTANTE, KS_GANANCIA, KS_SUMA, KS_PRODUCTO,
- KS_INTEGRADOR, KS_TRANSFERENCIA, KS_SATURACION, KS_COMPARADOR,
- KS_PI, KS_INTEGRADOR_DISCRETO, KS_TRANSFERENCIA_DISCRETA, KS_ZOH,
- KS_RETARDO, KS_PWM, KS_TIEMPO_MUERTO, KS_CANAL_IGBT
-} ks_tipo;
-typedef enum { KS_DC, KS_SENO_PICO, KS_SENO_RMS, KS_ESCALON, KS_PWL } ks_onda;
-/* Parámetros genéricos versionados (ABI 1). Siempre inicializar con ks_configurar.
+    typedef struct ks_circuito ks_circuito;
+    typedef struct ks_resultado ks_resultado;
+    typedef struct ks_estado ks_estado;
+    typedef enum {
+        KS_ELECTRICO=0,KS_ROTACIONAL=1,KS_TERMICO=2
+    }
+    ks_dominio;
+    typedef struct {
+        uint64_t pasos_aceptados,pasos_rechazados,eventos,iteraciones_newton,factorizaciones,aciertos_cache;
+    }
+    ks_estadisticas;
+    KS_API ks_circuito *ks_crear(void);
+    KS_API void ks_destruir(ks_circuito *c);
+    KS_API const char *ks_ultimo_error(const ks_circuito *c);
+    typedef enum {
+        KS_R, KS_C, KS_L, KS_V, KS_I, KS_TRANSFORMADOR, KS_INTERRUPTOR, KS_DIODO, KS_SHOCKLEY, KS_SCR, KS_INERCIA, KS_FRICCION, KS_PAR, KS_VELOCIDAD, KS_EJE, KS_AMPERIMETRO, KS_VOLTIMETRO, KS_SENSOR_VELOCIDAD, KS_SENSOR_ANGULO, KS_CONSTANTE, KS_GANANCIA, KS_SUMA, KS_PRODUCTO, KS_INTEGRADOR, KS_TRANSFERENCIA, KS_SATURACION, KS_COMPARADOR, KS_PI, KS_INTEGRADOR_DISCRETO, KS_TRANSFERENCIA_DISCRETA, KS_ZOH, KS_RETARDO, KS_PWM, KS_TIEMPO_MUERTO, KS_CANAL_IGBT, KS_EXTERNO
+    }
+    ks_tipo;
+    typedef enum {
+        KS_DC, KS_SENO_PICO, KS_SENO_RMS, KS_ESCALON, KS_PWL
+    }
+    ks_onda;
+    /* Parámetros genéricos versionados (ABI 1). Siempre inicializar con ks_configurar.
  * p: R/C/L/J/B: valor, IC; transformador: n; eje: k,c,theta0;
  * switch/diodo/SCR/IGBT: Ron,Goff,Vf; Shockley: Is,n,VT,Rs;
  * seno: amplitud,f,phi,offset; escalón: antes,después,t0;
@@ -43,59 +46,79 @@ typedef enum { KS_DC, KS_SENO_PICO, KS_SENO_RMS, KS_ESCALON, KS_PWL } ks_onda;
  * saturación: min,max; suma: pesos p[0..7]. Ts y origen son independientes de h.
  * Transferencias: a,b en s descendente (continua) o z^-1 ascendente (discreta).
  * PWL: a contiene tiempos [s], b valores [V/A], longitudes iguales, hasta 16. */
-typedef struct {
- uint32_t tamano;
- int tipo;
- int nodos[4];
- int entradas[8];
- double p[16];
- double a[16], b[16];
- int na, nb, onda;
- double periodo, origen;
-} ks_config;
-typedef struct {
- uint32_t tamano;
- int metodo; /* 0 trapezoidal; 1 Euler implícito. */
- int adaptativo;
- double rtol, atol_potencial, atol_flujo, atol_estado;
- double paso_max, paso_min, tiempo_final, tolerancia_evento;
- int cache_max, pasos_max;
-} ks_opciones;
-KS_API const char *ks_version(void);
-KS_API ks_circuito *ks_crear(void);
-KS_API void ks_destruir(ks_circuito *c);
-KS_API void ks_configurar(ks_config *p, int tipo);
-KS_API void ks_opciones_defecto(ks_opciones *p);
-KS_API int ks_nodo(ks_circuito *c, const char *nombre, int dominio, int referencia);
-KS_API int ks_buscar_nodo(const ks_circuito *c, const char *nombre);
-KS_API int ks_agregar(ks_circuito *c, const char *nombre, const ks_config *p);
-KS_API int ks_buscar_componente(const ks_circuito *c, const char *nombre);
-KS_API int ks_conectar(ks_circuito *c, int destino, int puerto, int origen);
-KS_API int ks_acoplar(ks_circuito *c, int l1, int l2, double k);
-KS_API int ks_compilar(ks_circuito *c);
-KS_API ks_resultado *ks_simular(ks_circuito *c, const ks_opciones *p);
-KS_API int ks_iniciar(ks_circuito *c, const ks_opciones *p);
-KS_API int ks_avanzar(ks_circuito *c, double hasta);
-KS_API ks_estado *ks_guardar(const ks_circuito *c);
-KS_API int ks_restaurar(ks_circuito *c, const ks_estado *s);
-KS_API void ks_liberar_estado(ks_estado *s);
-KS_API const ks_resultado *ks_resultados(const ks_circuito *c);
-KS_API void ks_estadistica(const ks_circuito *c, ks_estadisticas *s);
-/* Resultado propiedad del circuito, válido hasta la siguiente inicialización.
+    typedef struct {
+        uint32_t tamano;
+        int tipo;
+        int nodos[4];
+        int entradas[8];
+        double p[16];
+        double a[16], b[16];
+        int na, nb, onda;
+        double periodo, origen;
+    }
+    ks_config;
+    typedef struct {
+        uint32_t tamano;
+        int metodo;
+        /* 0 trapezoidal; 1 Euler implícito. */ int adaptativo;
+        double rtol, atol_potencial, atol_flujo, atol_estado;
+        double paso_max, paso_min, tiempo_final, tolerancia_evento;
+        int cache_max, pasos_max;
+    }
+    ks_opciones;
+    KS_API const char *ks_version(void);
+    KS_API ks_circuito *ks_crear(void);
+    KS_API void ks_destruir(ks_circuito *c);
+    KS_API void ks_configurar(ks_config *p, int tipo);
+    KS_API void ks_opciones_defecto(ks_opciones *p);
+    KS_API int ks_nodo(ks_circuito *c, const char *nombre, int dominio, int referencia);
+    KS_API int ks_buscar_nodo(const ks_circuito *c, const char *nombre);
+    KS_API int ks_agregar(ks_circuito *c, const char *nombre, const ks_config *p);
+    KS_API int ks_buscar_componente(const ks_circuito *c, const char *nombre);
+    KS_API int ks_conectar(ks_circuito *c, int destino, int puerto, int origen);
+    KS_API int ks_acoplar(ks_circuito *c, int l1, int l2, double k);
+    KS_API int ks_compilar(ks_circuito *c);
+    KS_API ks_resultado *ks_simular(ks_circuito *c, const ks_opciones *p);
+    KS_API int ks_iniciar(ks_circuito *c, const ks_opciones *p);
+    KS_API int ks_avanzar(ks_circuito *c, double hasta);
+    KS_API ks_estado *ks_guardar(const ks_circuito *c);
+    KS_API int ks_restaurar(ks_circuito *c, const ks_estado *s);
+    KS_API void ks_liberar_estado(ks_estado *s);
+    KS_API const ks_resultado *ks_resultados(const ks_circuito *c);
+    KS_API void ks_estadistica(const ks_circuito *c, ks_estadisticas *s);
+    /* Resultado propiedad del circuito, válido hasta la siguiente inicialización.
  * Filas con lado=-1/+1 representan t-/t+; lado=0: intervalo suave. */
-KS_API size_t ks_filas(const ks_resultado *r);
-KS_API int ks_columnas(const ks_resultado *r);
-KS_API const char *ks_nombre_columna(const ks_resultado *r, int j);
-KS_API const double *ks_datos(const ks_resultado *r);
-KS_API int ks_escribir_csv(const ks_resultado *r, const char *ruta);
-KS_API int ks_escribir_eventos(const ks_circuito *c, const char *ruta);
-KS_API int ks_salida(ks_circuito *c, const char *nombre); /* selección CSV */
-KS_API int ks_leer(ks_circuito *c, const char *ruta, ks_opciones *p);
-/* Transformaciones §III.2, invariantes en amplitud, componente cero incluida. */
-KS_API void ks_clarke(const double abc[3], double ab0[3]);
-KS_API void ks_park(const double ab0[3], double theta, double dq0[3]);
-KS_API void ks_inversa_park(const double dq0[3], double theta, double abc[3]);
-KS_API int ks_modular_trifasico(const double v[3], double vdc, double d[3]);
+    KS_API size_t ks_filas(const ks_resultado *r);
+    KS_API int ks_columnas(const ks_resultado *r);
+    KS_API const char *ks_nombre_columna(const ks_resultado *r, int j);
+    KS_API const double *ks_datos(const ks_resultado *r);
+    KS_API int ks_escribir_csv(const ks_resultado *r, const char *ruta);
+    KS_API int ks_escribir_eventos(const ks_circuito *c, const char *ruta);
+    KS_API int ks_salida(ks_circuito *c, const char *nombre);
+    /* selección CSV */ KS_API int ks_leer(ks_circuito *c, const char *ruta, ks_opciones *p);
+    /* Transformaciones §III.2, invariantes en amplitud, componente cero incluida. */ KS_API void ks_clarke(const double abc[3], double ab0[3]);
+    KS_API void ks_park(const double ab0[3], double theta, double dq0[3]);
+    KS_API void ks_inversa_park(const double dq0[3], double theta, double abc[3]);
+    KS_API int ks_modular_trifasico(const double v[3], double vdc, double d[3]);
+    /* Extensión suave para máquinas de fase 2 (§III.3, §III.12, §VI.2).
+ * Orden local: potenciales de puertos y después incógnitas internas. Filas
+ * de puertos aportan flujos a KCL. E,K,b se copian; E debe ser constante,
+ * con filas no nulas sólo en estados internos marcados diferenciales.
+ * El callback suma N(t,z) y dN/dz locales, con contexto inmutable.
+ * No debe modificar el modelo, confirmar estados ni crear eventos.
+ * Las memorias dinámicas viven en z y participan en save/restore global. */
+    typedef void (*ks_no_lineal_modelo)(double t,const double *z,double *residuo,double *jacobiano,const void *contexto);
+    typedef struct {
+        uint32_t tamano;
+        int puertos,internas;
+        int dominios[8],diferenciales[32];
+        double iniciales[32];
+        const double *E,*K,*b;
+        ks_no_lineal_modelo no_lineal;
+        const void *contexto;
+    }
+    ks_modelo;
+    KS_API int ks_agregar_modelo(ks_circuito *c,const char *nombre,const int *nodos,const ks_modelo *modelo);
 #ifdef __cplusplus
 }
 #endif
