@@ -132,6 +132,7 @@ double ks_onda_valor(const Componente *d,double t,int lado);
 double ks_onda_derivada(const Componente *d,double t,int lado);
 void ks_estampar(ks_circuito *c,double t,int lado,double *E,double *K,double *b);
 void ks_no_lineal(ks_circuito *c,double t,const double *z,double *r,double *j);
+int ks_localizar_denso(ks_circuito *c,double t,const double *z,double *fin,int metodo,int *temporal,double *cand,double *tmp,int *activar,int *evento);
 int ks_algebraico(ks_circuito *c,double t,int lado,double *z);
 int ks_consistente(ks_circuito *c,double t,int lado,double *z);
 int ks_paso(ks_circuito *c,double t,const double *z,double h,int metodo,int lado,double *out);

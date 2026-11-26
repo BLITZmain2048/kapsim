@@ -194,6 +194,10 @@ int ks_avanzar(ks_circuito *c,double hasta) {
             /* Se conserva el paso completo para que localizar raíces use la misma trayectoria. */
         }
         nuevo_h=c->op.adaptativo?MINIMO(c->op.paso_max,h*MINIMO(2,MAXIMO(.5,.9*pow(MAXIMO(err,1e-12),-1.0/(metodo?2:3))))):c->op.paso_max;
+        /* Hito 2 / §I.10: una sola búsqueda agrupada sobre salida densa.
+         * El localizador original queda de respaldo para índice superior,
+         * callbacks temporales o una corrección física que no converja. */
+        if(ks_localizar_denso(c,c->t,c->z,&fin,metodo,&temporal,cand,tmp,activar,&evento_id)) {
         /* §I.10: reintegración desde el estado confirmado, jamás interpolación
    * lineal de corrientes. Se busca la primera superficie que invalida el modo. */
         {
@@ -238,6 +242,11 @@ int ks_avanzar(ks_circuito *c,double hasta) {
                 }
             }
         }
+        }
+        h=fin-c->t;
+#ifdef KS_DIAG_RENDIMIENTO
+        if(iter%1000==0)fprintf(stderr,"iter=%zu t=%.17g fin=%.17g evento=%s modo=%d g0=%.12g g1=%.12g\n",iter,c->t,fin,evento_id<0?"calendario":c->comp[evento_id].nombre,evento_id<0?-1:c->comp[evento_id].modo,evento_id<0?0:ks_superficie(c,evento_id,c->z),evento_id<0?0:ks_superficie(c,evento_id,cand));
+#endif
         memcpy(c->z,cand,(size_t)n*sizeof(double));
         c->t=fin;
         c->estad.pasos_aceptados++;
