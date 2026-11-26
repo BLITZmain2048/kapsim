@@ -243,7 +243,13 @@ class Circuito:
     def estadisticas(self):
         s = Estadisticas()
         _lib.ks_estadistica(self.ptr, ct.byref(s))
-        return {n: getattr(s, n) for n, _ in s._fields_}
+        datos={n: getattr(s, n) for n, _ in s._fields_}
+        if hasattr(_lib,'ks_contadores_rendimiento'):
+            valores=(ct.c_uint64*6)();fn=_lib.ks_contadores_rendimiento
+            fn.argtypes=[ct.c_void_p,ct.POINTER(ct.c_uint64),ct.c_size_t];fn.restype=ct.c_int
+            self._comprobar(fn(self.ptr,valores,6))
+            datos.update(zip(['llamadas_paso','lu_reales','rango','pruebas_masa','consistencias','refrescos_newton'],map(int,valores)))
+        return datos
     def csv(self, ruta):
         self._comprobar(_lib.ks_escribir_csv(_lib.ks_resultados(self.ptr), str(ruta).encode('utf-8')))
     def eventos(self, ruta):

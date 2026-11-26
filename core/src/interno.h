@@ -85,6 +85,7 @@ struct ks_circuito {
     int *complementarios;
     ks_opciones op;
     ks_estadisticas estad;
+    uint64_t rendimiento[6];
     Evento *cola;
     size_t ncola,capcola;
     uint64_t serie;
@@ -109,6 +110,7 @@ struct ks_estado {
     Evento *cola;
     size_t ncola;
     ks_estadisticas estad;
+    uint64_t rendimiento[6];
     size_t filas,nreg;
     int nc;
     ks_opciones op;
@@ -144,5 +146,7 @@ int ks_preparar_resultado(ks_circuito *c);
 int ks_registrar(ks_circuito *c,int lado);
 int ks_proyectar_medidas(ks_circuito *c,double *candidato);
 double ks_senal(const ks_circuito *c,int id,const double *z);
+int ks_factorizar(ks_circuito *c,Lineal *s,const double *a,int n);
+int ks_rango(ks_circuito *c,double *a,double *b,int n,int requeridas,double tol);
 int ks_resolver_rango(double *a,double *b,int n,int requeridas,double tol);
 #endif

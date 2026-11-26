@@ -26,6 +26,7 @@ int ks_iniciar(ks_circuito *c,const ks_opciones *p) {
     c->serie=c->uso=0;
     c->error[0]=0;
     memset(&c->estad,0,sizeof(c->estad));
+    memset(c->rendimiento,0,sizeof(c->rendimiento));
     memcpy(c->z,c->ic,(size_t)c->n*sizeof(double));
     for(i=0;i<c->ncache;i++) {
         ks_lu_densa.liberar(&c->cache[i].sistema);
@@ -337,6 +338,7 @@ ks_estado *ks_guardar(const ks_circuito *c) {
     s->reinicio=c->reinicio;
     s->serie=c->serie;
     s->estad=c->estad;
+    memcpy(s->rendimiento,c->rendimiento,sizeof(c->rendimiento));
     s->ncola=c->ncola;
     s->nreg=c->nreg;
     s->filas=c->resultado.filas;
@@ -399,6 +401,7 @@ int ks_restaurar(ks_circuito *c,const ks_estado *s) {
     c->reinicio=s->reinicio;
     c->serie=s->serie;
     c->estad=s->estad;
+    memcpy(c->rendimiento,s->rendimiento,sizeof(c->rendimiento));
     c->ncola=s->ncola;
     c->nreg=s->nreg;
     c->resultado.filas=s->filas;
@@ -428,4 +431,9 @@ void ks_liberar_estado(ks_estado *s) {
         free(s->registro);
         free(s);
     }
+}
+
+int ks_contadores_rendimiento(const ks_circuito *c,uint64_t *v,size_t cantidad) {
+    if(!c||!v||cantidad<6)return -1;
+    memcpy(v,c->rendimiento,sizeof(c->rendimiento));return 0;
 }

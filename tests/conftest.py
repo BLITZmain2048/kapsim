@@ -14,5 +14,5 @@ def medir():
 
 def pytest_sessionfinish(session, exitstatus):
     raiz = Path(__file__).resolve().parents[3]
-    ruta = Path(os.environ.get('KAPSIM_VALIDACION',str(raiz / '03_entregables' / 'validacion_fase2.json')))
+    ruta = Path(os.environ.get('KAPSIM_VALIDACION',str(raiz / '03_entregables' / 'validacion_fase3.json')))
     ruta.write_text(json.dumps({'salida_pytest': int(exitstatus), 'pruebas_ejecutadas': session.testscollected, 'fallos': session.testsfailed, 'medidas': MEDIDAS}, ensure_ascii=False, indent=2), encoding='utf-8')

@@ -86,6 +86,9 @@ extern "C" {
     KS_API void ks_liberar_estado(ks_estado *s);
     KS_API const ks_resultado *ks_resultados(const ks_circuito *c);
     KS_API void ks_estadistica(const ks_circuito *c, ks_estadisticas *s);
+    /* Rendimiento: paso, LU reales, rango, pruebas de masa, consistencias, refrescos.
+     * Cada factorización intentada cuenta, incluidas las fallidas. ABI 1 intacta. */
+    KS_API int ks_contadores_rendimiento(const ks_circuito *c,uint64_t *valores,size_t cantidad);
     /* Resultado propiedad del circuito, válido hasta la siguiente inicialización.
  * Filas con lado=-1/+1 representan t-/t+; lado=0: intervalo suave. */
     KS_API size_t ks_filas(const ks_resultado *r);

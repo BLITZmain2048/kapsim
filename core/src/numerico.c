@@ -54,6 +54,7 @@ static double residuo_inicial(ks_circuito *c,double t,const double *e,const doub
  * algebraicas. Sólo se permiten derivadas libres, nunca potenciales libres.
  * La diferenciación de KCL permite el tercer modo DCM con iL=0, vL=0. */
 int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
+    c->rendimiento[4]++;
     int n=c->n,nn=2*n,i,j,row,it,nl=no_lineal(c),rc=-1;
     size_t n2=(size_t)n*n;
     double *buf=(double*)calloc(6*n2+12*(size_t)n,sizeof(double)),*a=(double*)calloc((size_t)nn*nn,sizeof(double)),*rhs=(double*)malloc((size_t)nn*sizeof(double));
@@ -93,7 +94,8 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
     }
     for(i=0,j=0;i<n;i++)if(c->dinamica[i])indices[j++]=i;
     for(i=0;i<nd;i++)for(j=0;j<nd;j++)masa[(size_t)i*nd+j]=e[(size_t)indices[i]*n+indices[j]];
-    if(nd&&ks_lu_densa.factorizar(&prueba_masa,masa,nd))masa_regular=0;
+    if(nd)c->rendimiento[3]++;
+    if(nd&&ks_factorizar(c,&prueba_masa,masa,nd))masa_regular=0;
     ks_lu_densa.liberar(&prueba_masa);
     free(indices);
     free(masa);
@@ -139,7 +141,7 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
                 }
                 row++;
             }
-            if(!ks_resolver_rango(a,rhs,n,n,1e-13)) {
+            if(!ks_rango(c,a,rhs,n,n,1e-13)) {
                 punto_regular=1;
                 rc=0;
             }
@@ -164,7 +166,7 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
                 for(j=0;j<n;j++)a[row*nn+n+j]=k[i*n+j]+jac[i*n+j];
                 rhs[row++]=der[i];
             }
-            rc=ks_resolver_rango(a,rhs,nn,n,1e-13);
+            rc=ks_rango(c,a,rhs,nn,n,1e-13);
         }
         if(rc)break;
         for(i=0;i<n;i++)if(!isfinite(rhs[i]))rc=-4;
@@ -221,6 +223,7 @@ static double residual(ks_circuito *c,double t,const double *a,const double *rhs
 /* §I.7–I.9: trapezoidal sólo en filas diferenciales; restricciones en t1
  * se resuelven directamente. Todo historial proviene del estado confirmado. */
 int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int lado,double *out) {
+    c->rendimiento[0]++;
     int n=c->n,i,j,it,rc=0,nl=no_lineal(c);
     size_t n2=(size_t)n*n;
     double h=fin-t;
@@ -279,11 +282,10 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
                 ca->metodo=metodo;
                 ca->valido=0;
                 for(i=0;i<c->nc;i++)ca->modos[i]=c->comp[i].modo;
-                if(ks_lu_densa.factorizar(&ca->sistema,a,n))rc=-1;
+                if(ks_factorizar(c,&ca->sistema,a,n))rc=-1;
                 else ca->valido=1;
             }
-            else if(ks_lu_densa.factorizar(&local,a,n))rc=-1;
-            c->estad.factorizaciones++;
+            else if(ks_factorizar(c,&local,a,n))rc=-1;
         }
         if(!rc) {
             memcpy(out,rhs,(size_t)n*sizeof(double));
@@ -301,11 +303,10 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
                 delta[i]=-r[i];
                 for(j=0;j<n;j++)jac[i*n+j]+=a[i*n+j];
             }
-            if(ks_lu_densa.factorizar(&local,jac,n)) {
+            if(ks_factorizar(c,&local,jac,n)) {
                 rc=-1;
                 break;
             }
-            c->estad.factorizaciones++;
             ks_lu_densa.resolver(&local,delta,n);
             do {
                 for(i=0;i<n;i++)trial[i]=out[i]+lambda*delta[i];
@@ -329,4 +330,14 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
     ks_lu_densa.liberar(&local);
     free(buf);
     return rc;
+}
+
+/* I2 de revisión fase 2: se contabiliza el trabajo realmente ejecutado. */
+int ks_factorizar(ks_circuito *c,Lineal *s,const double *a,int n) {
+    c->rendimiento[1]++;c->estad.factorizaciones++;
+    return ks_lu_densa.factorizar(s,a,n);
+}
+int ks_rango(ks_circuito *c,double *a,double *b,int n,int requeridas,double tol) {
+    c->rendimiento[2]++;c->estad.factorizaciones++;
+    return ks_resolver_rango(a,b,n,requeridas,tol);
 }
