@@ -129,7 +129,7 @@ def test_pi_recurrencia(medir):
         I=.2;errores=[]
         for k in range(21):
             instante=k*.01
-            filas=(r['t']==instante)&(r['lado']==1)
+            filas=(r['t']==instante)&(r['lado']!=-1)
             assert np.count_nonzero(filas)==1
             raw=.8*1.7+I+.1
             salida=min(1,max(-1,raw))

@@ -28,13 +28,21 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
     int n=c->n,nn=2*n,i,j,row,it,nl=no_lineal(c),rc=-1;
     size_t n2=(size_t)n*n;
     double *buf=(double*)calloc(6*n2+12*(size_t)n,sizeof(double)),*a=(double*)calloc((size_t)nn*nn,sizeof(double)),*rhs=(double*)malloc((size_t)nn*sizeof(double));
-    double *e=buf,*k=e+n2,*jac=k+n2,*b=jac+n2,*nr=b+n,*der=nr+n,*hold=der+n,*zn=hold+n;
+    double *e,*k,*jac,*b,*nr,*der,*hold,*zn;
     if(!buf||!a||!rhs) {
         free(buf);
         free(a);
         free(rhs);
         return ks_error(c,"Sin memoria en inicialización");
     }
+    e=buf;
+    k=e+n2;
+    jac=k+n2;
+    b=jac+n2;
+    nr=b+n;
+    der=nr+n;
+    hold=der+n;
+    zn=hold+n;
     memcpy(hold,z,(size_t)n*sizeof(double));
     ks_estampar(c,t,lado,e,k,b);
     for(i=0;i<c->nc;i++) {
@@ -131,19 +139,32 @@ static double residual(ks_circuito *c,double t,const double *a,const double *rhs
 }
 /* §I.7–I.9: trapezoidal sólo en filas diferenciales; restricciones en t1
  * se resuelven directamente. Todo historial proviene del estado confirmado. */
-int ks_paso(ks_circuito *c,double t,const double *z,double h,int metodo,int lado,double *out) {
+int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int lado,double *out) {
     int n=c->n,i,j,it,rc=0,nl=no_lineal(c);
     size_t n2=(size_t)n*n;
+    double h=fin-t;
     double alpha=(metodo?1:2)/h;
     double *buf=(double*)calloc(5*n2+10*(size_t)n,sizeof(double));
-    double *e=buf,*k=e+n2,*a=k+n2,*jac=a+n2,*b=jac+n2,*b0=b+n,*rhs=b0+n,*nr=rhs+n,*r=nr+n,*delta=r+n,*trial=delta+n,*rt=trial+n;
+    double *e,*k,*a,*jac,*b,*b0,*rhs,*nr,*r,*delta,*trial,*rt;
     Lineal local= {
         0
     };
     if(!buf)return ks_error(c,"Sin memoria en paso");
+    e=buf;
+    k=e+n2;
+    a=k+n2;
+    jac=a+n2;
+    b=jac+n2;
+    b0=b+n;
+    rhs=b0+n;
+    nr=rhs+n;
+    r=nr+n;
+    delta=r+n;
+    trial=delta+n;
+    rt=trial+n;
     ks_estampar(c,t,1,e,k,b0);
     ks_no_lineal(c,t,z,nr,NULL);
-    ks_estampar(c,t+h,lado,e,k,b);
+    ks_estampar(c,fin,lado,e,k,b);
     for(i=0;i<n;i++) {
         rhs[i]=b[i];
         for(j=0;j<n;j++) {
@@ -192,7 +213,7 @@ int ks_paso(ks_circuito *c,double t,const double *z,double h,int metodo,int lado
     else {
         memcpy(out,z,(size_t)n*sizeof(double));
         for(it=0;it<100;it++) {
-            double norm=residual(c,t+h,a,rhs,out,r,jac),lambda=1;
+            double norm=residual(c,fin,a,rhs,out,r,jac),lambda=1;
             c->estad.iteraciones_newton++;
             if(norm<1e-11)break;
             for(i=0;i<n;i++) {
@@ -207,7 +228,7 @@ int ks_paso(ks_circuito *c,double t,const double *z,double h,int metodo,int lado
             ks_lu_densa.resolver(&local,delta,n);
             do {
                 for(i=0;i<n;i++)trial[i]=out[i]+lambda*delta[i];
-                if(residual(c,t+h,a,rhs,trial,rt,NULL)<norm*(1-1e-4*lambda))break;
+                if(residual(c,fin,a,rhs,trial,rt,NULL)<norm*(1-1e-4*lambda))break;
                 lambda*=.5;
             }
             while(lambda>1e-8);

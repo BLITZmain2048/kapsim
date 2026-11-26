@@ -1,5 +1,6 @@
 #include "interno.h"
 void ks_limpiar_resultado(ks_resultado *r) {
+    if(!r)return;
     free(r->nombres);
     free(r->datos);
     memset(r,0,sizeof(*r));
@@ -8,6 +9,7 @@ int ks_preparar_resultado(ks_circuito *c) {
     int i,j;
     ks_resultado *r=&c->resultado;
     ks_limpiar_resultado(r);
+    r->dueno=c;
     r->columnas=c->n+2;
     r->nombres=calloc((size_t)r->columnas,sizeof(*r->nombres));
     if(!r->nombres)return ks_error(c,"Sin memoria de nombres");
@@ -66,7 +68,9 @@ int ks_escribir_csv(const ks_resultado *r,const char *ruta) {
     FILE *f;
     size_t i;
     int j,n;
-    if(!r||!ruta||(f=fopen(ruta,"w"))==NULL)return -1;
+    if(!r)return -1;
+    if(!ruta||!r->datos||!r->nombres||!r->dueno->iniciado)return ks_error(r->dueno,"CSV sin resultados válidos o ruta nula");
+    if((f=fopen(ruta,"w"))==NULL)return ks_error(r->dueno,"No se puede abrir CSV: %s",ruta);
     n=r->ns?r->ns+2:r->columnas;
     for(j=0;j<n;j++) {
         int k=j<2||!r->ns?j:r->seleccion[j-2];
@@ -82,13 +86,16 @@ int ks_escribir_csv(const ks_resultado *r,const char *ruta) {
     }
     j=ferror(f);
     if(fclose(f))j=1;
-    return j?-1:0;
+    return j?ks_error(r->dueno,"Error de escritura CSV: %s",ruta):0;
 }
 int ks_escribir_eventos(const ks_circuito *c,const char *ruta) {
-    FILE *f=fopen(ruta,"w");
+    FILE *f;
+    if(!c)return -1;
+    if(!ruta)return ks_error((ks_circuito*)c,"Ruta nula para bitácora");
+    f=fopen(ruta,"w");
     size_t i;
     int rc;
-    if(!f)return -1;
+    if(!f)return ks_error((ks_circuito*)c,"No se puede abrir bitácora: %s",ruta);
     fputs("t,componente,tipo,anterior,confirmado,paso,error\n",f);
     for(i=0;i<c->nreg;i++) {
         Registro *r=&c->reg[i];
@@ -96,5 +103,5 @@ int ks_escribir_eventos(const ks_circuito *c,const char *ruta) {
     }
     rc=ferror(f);
     if(fclose(f))rc=1;
-    return rc?-1:0;
+    return rc?ks_error((ks_circuito*)c,"Error de escritura de bitácora: %s",ruta):0;
 }

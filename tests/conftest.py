@@ -13,5 +13,5 @@ def medir():
 
 def pytest_sessionfinish(session, exitstatus):
     raiz = Path(__file__).resolve().parents[3]
-    ruta = raiz / '03_entregables' / 'validacion_fase1.json'
+    ruta = raiz / '03_entregables' / 'validacion_fase1_1.json'
     ruta.write_text(json.dumps({'salida_pytest': int(exitstatus), 'pruebas_ejecutadas': session.testscollected, 'fallos': session.testsfailed, 'medidas': MEDIDAS}, ensure_ascii=False, indent=2), encoding='utf-8')

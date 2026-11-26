@@ -96,9 +96,9 @@ extern "C" {
     KS_API int ks_escribir_eventos(const ks_circuito *c, const char *ruta);
     KS_API int ks_salida(ks_circuito *c, const char *nombre);
     /* selección CSV */ KS_API int ks_leer(ks_circuito *c, const char *ruta, ks_opciones *p);
-    /* Transformaciones §III.2, invariantes en amplitud, componente cero incluida. */ KS_API void ks_clarke(const double abc[3], double ab0[3]);
-    KS_API void ks_park(const double ab0[3], double theta, double dq0[3]);
-    KS_API void ks_inversa_park(const double dq0[3], double theta, double abc[3]);
+    /* Transformaciones §III.2, invariantes en amplitud, componente cero incluida. */ KS_API int ks_clarke(const double abc[3], double ab0[3]);
+    KS_API int ks_park(const double ab0[3], double theta, double dq0[3]);
+    KS_API int ks_inversa_park(const double dq0[3], double theta, double abc[3]);
     KS_API int ks_modular_trifasico(const double v[3], double vdc, double d[3]);
     /* Extensión suave para máquinas de fase 2 (§III.3, §III.12, §VI.2).
  * Orden local: potenciales de puertos y después incógnitas internas. Filas

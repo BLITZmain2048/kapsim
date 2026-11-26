@@ -30,7 +30,8 @@ double ks_onda_valor(const Componente *m,double t,int lado) {
         case KS_SENO_RMS:
         return a*(q->onda==KS_SENO_RMS?sqrt(2.0):1)*sin(2*KS_PI_NUM*q->p[1]*t+q->p[2])+q->p[3];
         case KS_ESCALON:
-        return t<q->p[2]||(t==q->p[2]&&lado<0)?a:q->p[1];
+        /* Coincidencia a precisión de máquina, coherente con el calendario. */ if(fabs(t-q->p[2])<=8*DBL_EPSILON*MAXIMO(1,MAXIMO(fabs(t),fabs(q->p[2]))))return lado<0?a:q->p[1];
+        return t<q->p[2]?a:q->p[1];
         case KS_PWL:
         if(t<=q->a[0])return q->b[0];
         for(j=1;j<q->na;j++)if(t<=q->a[j])return q->b[j-1]+(q->b[j]-q->b[j-1])*(t-q->a[j-1])/(q->a[j]-q->a[j-1]);

@@ -4,6 +4,7 @@ const char *ks_version(void) {
 }
 int ks_error(ks_circuito *c,const char *fmt,...) {
     va_list a;
+    if(!c)return -1;
     va_start(a,fmt);
     vsnprintf(c->error,sizeof(c->error),fmt,a);
     va_end(a);
@@ -32,6 +33,7 @@ void ks_destruir(ks_circuito *c) {
 }
 void ks_configurar(ks_config *p,int tipo) {
     int i;
+    if(!p)return;
     memset(p,0,sizeof(*p));
     p->tamano=sizeof(*p);
     p->tipo=tipo;
@@ -53,6 +55,7 @@ void ks_configurar(ks_config *p,int tipo) {
     if(tipo==KS_SUMA)for(i=0;i<8;i++)p->p[i]=1;
 }
 void ks_opciones_defecto(ks_opciones *p) {
+    if(!p)return;
     memset(p,0,sizeof(*p));
     p->tamano=sizeof(*p);
     p->adaptativo=1;
@@ -69,15 +72,18 @@ void ks_opciones_defecto(ks_opciones *p) {
 }
 int ks_buscar_nodo(const ks_circuito *c,const char *s) {
     int i;
+    if(!c||!s)return ks_error((ks_circuito*)c,"Búsqueda con puntero nulo");
     for(i=0;i<c->nn;i++)if(!strcmp(c->nodos[i].nombre,s))return i;
-    return -1;
+    return ks_error((ks_circuito*)c,"No existe nodo: %s",s);
 }
 int ks_buscar_componente(const ks_circuito *c,const char *s) {
     int i;
+    if(!c||!s)return ks_error((ks_circuito*)c,"Búsqueda con puntero nulo");
     for(i=0;i<c->nc;i++)if(!strcmp(c->comp[i].nombre,s))return i;
-    return -1;
+    return ks_error((ks_circuito*)c,"No existe componente: %s",s);
 }
 int ks_nodo(ks_circuito *c,const char *s,int dominio,int ref) {
+    if(!c)return -1;
     Nodo *n;
     if(c->compilado)return ks_error(c,"El modelo ya está compilado");
     if(!s||!*s||strlen(s)>=KS_NOMBRE-12||c->nn>=KS_MAX)return ks_error(c,"Nombre de nodo inválido o límite de nodos excedido");
@@ -90,6 +96,7 @@ int ks_nodo(ks_circuito *c,const char *s,int dominio,int ref) {
     return c->nn++;
 }
 int ks_agregar(ks_circuito *c,const char *s,const ks_config *p) {
+    if(!c)return -1;
     Componente *m;
     int i;
     if(c->compilado)return ks_error(c,"El modelo ya está compilado");
@@ -97,6 +104,7 @@ int ks_agregar(ks_circuito *c,const char *s,const ks_config *p) {
     if(ks_buscar_componente(c,s)>=0)return ks_error(c,"Componente duplicado: %s",s);
     if(p->tipo<0||p->tipo>KS_MODULADOR_TRIFASICO)return ks_error(c,"Tipo desconocido: %s",s);
     for(i=0;i<16;i++)if(!isfinite(p->p[i])||!isfinite(p->a[i])||!isfinite(p->b[i]))return ks_error(c,"Parámetro no finito: %s",s);
+    if(!isfinite(p->periodo)||!isfinite(p->origen))return ks_error(c,"Periodo/origen no finito: %s",s);
     m=&c->comp[c->nc];
     strcpy(m->nombre,s);
     m->cfg=*p;
@@ -104,11 +112,13 @@ int ks_agregar(ks_circuito *c,const char *s,const ks_config *p) {
     return c->nc++;
 }
 int ks_conectar(ks_circuito *c,int dst,int puerto,int src) {
+    if(!c)return -1;
     if(c->compilado||dst<0||dst>=c->nc||src<0||src>=c->nc||puerto<0||puerto>=8)return ks_error(c,"Conexión de señal inválida");
     c->comp[dst].cfg.entradas[puerto]=src;
     return 0;
 }
 int ks_acoplar(ks_circuito *c,int a,int b,double k) {
+    if(!c)return -1;
     int i;
     if(c->compilado||a<0||b<0||a>=c->nc||b>=c->nc||a==b||c->comp[a].cfg.tipo!=KS_L||c->comp[b].cfg.tipo!=KS_L||!isfinite(k)||fabs(k)>=1||c->nac>=KS_MAX)return ks_error(c,"Acoplamiento inválido: se exige L>0 y |k|<1 (§II.3.1)");
     for(i=0;i<c->nac;i++)if((c->acop[i].a==a&&c->acop[i].b==b)||(c->acop[i].a==b&&c->acop[i].b==a))return ks_error(c,"Acoplamiento duplicado");
@@ -168,6 +178,7 @@ static int nuevo(ks_circuito *c,int dinamica,double ic) {
     return k;
 }
 int ks_compilar(ks_circuito *c) {
+    if(!c)return -1;
     int i,j,k,pa[KS_MAX],pc[KS_MAX],marca[KS_MAX]= {
         0
     };
@@ -327,39 +338,67 @@ double ks_senal(const ks_circuito *c,int id,const double *z) {
     return id<0?0:z[c->comp[id].salida];
 }
 int ks_salida(ks_circuito *c,const char *s) {
-    if(c->nseleccion>=KS_MAX||strlen(s)>=KS_NOMBRE)return ks_error(c,"Selección de salida inválida");
+    if(!c)return -1;
+    if(!s||c->nseleccion>=KS_MAX||strlen(s)>=KS_NOMBRE)return ks_error(c,"Selección de salida inválida");
     strcpy(c->seleccion[c->nseleccion++],s);
     return 0;
 }
-void ks_clarke(const double x[3],double y[3]) {
-    y[0]=(2*x[0]-x[1]-x[2])/3;
-    y[1]=(x[1]-x[2])/sqrt(3.0);
-    y[2]=(x[0]+x[1]+x[2])/3;
-}
-void ks_park(const double x[3],double a,double y[3]) {
-    y[0]=cos(a)*x[0]+sin(a)*x[1];
-    y[1]=-sin(a)*x[0]+cos(a)*x[1];
-    y[2]=x[2];
-}
-void ks_inversa_park(const double x[3],double a,double y[3]) {
+static int vector_finito(const double *x) {
     int i;
+    if(!x)return 0;
+    for(i=0;i<3;i++)if(!isfinite(x[i]))return 0;
+    return 1;
+}
+int ks_clarke(const double x[3],double y[3]) {
+    double v[3];
+    if(!vector_finito(x)||!y)return -1;
+    v[0]=(2*x[0]-x[1]-x[2])/3;
+    v[1]=(x[1]-x[2])/sqrt(3.0);
+    v[2]=(x[0]+x[1]+x[2])/3;
+    if(!vector_finito(v))return -1;
+    memcpy(y,v,sizeof(v));
+    return 0;
+}
+int ks_park(const double x[3],double a,double y[3]) {
+    double v[3];
+    if(!vector_finito(x)||!y||!isfinite(a))return -1;
+    v[0]=cos(a)*x[0]+sin(a)*x[1];
+    v[1]=-sin(a)*x[0]+cos(a)*x[1];
+    v[2]=x[2];
+    if(!vector_finito(v))return -1;
+    memcpy(y,v,sizeof(v));
+    return 0;
+}
+int ks_inversa_park(const double x[3],double a,double y[3]) {
+    int i;
+    double v[3];
+    if(!vector_finito(x)||!y||!isfinite(a))return -1;
     for(i=0;i<3;i++) {
-        double t=a+(i==1?-2: i==2?2:0)*KS_PI_NUM/3;
-        y[i]=x[0]*cos(t)-x[1]*sin(t)+x[2];
+        double t=a+(i==1?-2:i==2?2:0)*KS_PI_NUM/3;
+        v[i]=x[0]*cos(t)-x[1]*sin(t)+x[2];
     }
+    if(!vector_finito(v))return -1;
+    memcpy(y,v,sizeof(v));
+    return 0;
 }
 int ks_modular_trifasico(const double v[3],double bus,double d[3]) {
-    double hi=MAXIMO(v[0],MAXIMO(v[1],v[2])),lo=MINIMO(v[0],MINIMO(v[1],v[2])),v0=-(hi+lo)/2;
+    double hi,lo,v0;
     int i;
-    if(bus<=0||!isfinite(bus)||!isfinite(hi)||!isfinite(lo)||hi-lo>bus)return -1;
-    for(i=0;i<3;i++)d[i]=0.5+(v[i]+v0)/bus;
+    if(!vector_finito(v)||!d||!isfinite(bus)||bus<=0)return -1;
+    hi=MAXIMO(v[0],MAXIMO(v[1],v[2]));
+    lo=MINIMO(v[0],MINIMO(v[1],v[2]));
+    v0=-.5*hi-.5*lo;
+    if(!isfinite(hi-lo)||hi-lo>bus)return -1;
+    for(i=0;i<3;i++)d[i]=.5+(v[i]+v0)/bus;
     return 0;
 }
 int ks_agregar_modelo(ks_circuito *c,const char *nombre,const int *nodos,const ks_modelo *modelo) {
+    if(!c)return -1;
     ks_config cfg;
     ModeloExterno *ext;
     int n,i,j,id;
     if(!modelo||modelo->tamano!=sizeof(*modelo)||modelo->puertos<1||modelo->puertos>8||modelo->internas<0||modelo->internas>32||!nodos||!modelo->E||!modelo->K||!modelo->b)return ks_error(c,"Contrato de modelo externo inválido");
+    for(i=0;i<modelo->internas;i++)if(!isfinite(modelo->iniciales[i]))return ks_error(c,"Estado inicial externo no finito");
     n=modelo->puertos+modelo->internas;
     for(i=0;i<n;i++) {
         if(!isfinite(modelo->b[i]))return ks_error(c,"b externo no finito");

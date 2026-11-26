@@ -225,6 +225,7 @@ static int flanco(ks_circuito *c,int id,double t,double valor,int gen) {
 /* §IV.4: lee I_k, calcula raw y saturación, prepara I_(k+1). Sólo una
  * llamada por reloj confirmado. Todos los relojes simultáneos leen t-. */
 int ks_eventos_tiempo(ks_circuito *c,double *previo) {
+    c->cambio_evento=0;
     double eps=8*DBL_EPSILON*MAXIMO(1,fabs(c->t));
     while(c->ncola&&fabs(c->cola[0].t-c->t)<=eps) {
         Evento e=ks_extraer(c);
@@ -294,8 +295,14 @@ int ks_eventos_tiempo(ks_circuito *c,double *previo) {
         else if(e.tipo==3) {
             if(q->tipo!=KS_TIEMPO_MUERTO||e.generacion==m->generacion)m->retenido=e.valor;
         }
-        else if(ks_anotar(c,e.id,0,0,0))return -1;
-        if(antes!=m->retenido&&ks_anotar(c,e.id,(int)antes,(int)m->retenido,3))return -1;
+        else {
+            if(ks_onda_valor(m,c->t,-1)!=ks_onda_valor(m,c->t,1)|| ks_onda_derivada(m,c->t,-1)!=ks_onda_derivada(m,c->t,1))c->cambio_evento=1;
+            if(ks_anotar(c,e.id,0,0,0))return -1;
+        }
+        if(antes!=m->retenido) {
+            c->cambio_evento=1;
+            if(ks_anotar(c,e.id,(int)antes,(int)m->retenido,3))return -1;
+        }
     }
     return 0;
 }

@@ -35,7 +35,7 @@ def _cargar():
         'ks_resultados': (P, [P]), 'ks_filas': (ct.c_size_t, [P]), 'ks_columnas': (I, [P]), 'ks_nombre_columna': (S, [P, I]), 'ks_datos': (ct.POINTER(D), [P]),
         'ks_estadistica': (None, [P, ct.POINTER(Estadisticas)]), 'ks_escribir_csv': (I, [P, S]), 'ks_escribir_eventos': (I, [P, S]), 'ks_leer': (I, [P, S, ct.POINTER(Opciones)]),
         'ks_guardar': (P, [P]), 'ks_restaurar': (I, [P, P]), 'ks_liberar_estado': (None, [P]), 'ks_salida': (I, [P, S]),
-        'ks_clarke': (None, [ct.POINTER(D), ct.POINTER(D)]), 'ks_park': (None, [ct.POINTER(D), D, ct.POINTER(D)]), 'ks_inversa_park': (None, [ct.POINTER(D), D, ct.POINTER(D)]), 'ks_modular_trifasico': (I, [ct.POINTER(D), D, ct.POINTER(D)]),
+        'ks_clarke': (I, [ct.POINTER(D), ct.POINTER(D)]), 'ks_park': (I, [ct.POINTER(D), D, ct.POINTER(D)]), 'ks_inversa_park': (I, [ct.POINTER(D), D, ct.POINTER(D)]), 'ks_modular_trifasico': (I, [ct.POINTER(D), D, ct.POINTER(D)]),
     }
     for nombre, (retorno, argumentos) in firmas.items():
         fn = getattr(lib, nombre)
@@ -102,21 +102,28 @@ class Estado:
         self.cerrar()
 
 class Circuito:
+    @property
+    def ptr(self):
+        if not getattr(self,'_ptr',None):raise RuntimeError('Circuito cerrado')
+        return self._ptr
+    @ptr.setter
+    def ptr(self,valor):self._ptr=valor
     def __init__(self):
         self.ptr = _lib.ks_crear()
         self.op = opciones()
         self.componentes = {}
-        if not self.ptr:
+        if not self._ptr:
             raise MemoryError('Sin memoria para circuito')
     def _comprobar(self, codigo):
         if codigo < 0:
             raise ValueError(_lib.ks_ultimo_error(self.ptr).decode('utf-8'))
         return codigo
     def cerrar(self):
-        if self.ptr:
-            _lib.ks_destruir(self.ptr)
-            self.ptr = None
+        p=getattr(self,'_ptr',None)
+        if p:_lib.ks_destruir(p)
+        self._ptr=None
     def __enter__(self):
+        _=self.ptr
         return self
     def __exit__(self, *_):
         self.cerrar()
@@ -195,7 +202,14 @@ class Circuito:
     def eventos(self, ruta):
         self._comprobar(_lib.ks_escribir_eventos(self.ptr, str(ruta).encode('utf-8')))
 
+def _vector_finito(x):
+    v=np.asarray(x,dtype=float)
+    if v.shape!=(3,) or not np.all(np.isfinite(v)):raise ValueError('Se requiere una terna finita')
+    return v
+
 def transformar(abc, theta):
+    abc=_vector_finito(abc)
+    if not np.isfinite(theta):raise ValueError('Ángulo no finito')
     entrada = (ct.c_double * 3)(*abc)
     ab, dq = (ct.c_double * 3)(), (ct.c_double * 3)()
     _lib.ks_clarke(entrada, ab)
@@ -203,11 +217,15 @@ def transformar(abc, theta):
     return np.array(dq)
 
 def inversa(dq0, theta):
+    dq0=_vector_finito(dq0)
+    if not np.isfinite(theta):raise ValueError('Ángulo no finito')
     entrada, salida = (ct.c_double * 3)(*dq0), (ct.c_double * 3)()
     _lib.ks_inversa_park(entrada, theta, salida)
     return np.array(salida)
 
 def modular_trifasico(v, vdc):
+    v=_vector_finito(v)
+    if not np.isfinite(vdc):raise ValueError('Vdc no finito')
     entrada, salida = (ct.c_double * 3)(*v), (ct.c_double * 3)()
     if _lib.ks_modular_trifasico(entrada, vdc, salida):
         raise ValueError('Referencia fuera de la región lineal o Vdc inválido')

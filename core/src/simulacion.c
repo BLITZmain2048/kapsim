@@ -1,10 +1,11 @@
 #include "interno.h"
-static int integrar(ks_circuito *c,double t,const double *z,double h,int metodo,int lado,double *out,double *tmp) {
+/* A2: el extremo y su lado se transportan, no se reconstruyen sumando mitades. */ static int integrar(ks_circuito *c,double t,const double *z,double fin,int metodo,int lado,double *out,double *tmp) {
     if(metodo==2) {
-        if(ks_paso(c,t,z,h/2,1,1,tmp))return -1;
-        return ks_paso(c,t+h/2,tmp,h/2,1,lado,out);
+        double medio=t+(fin-t)/2;
+        if(ks_paso(c,t,z,medio,1,1,tmp))return -1;
+        return ks_paso(c,medio,tmp,fin,1,lado,out);
     }
-    return ks_paso(c,t,z,h,metodo,lado,out);
+    return ks_paso(c,t,z,fin,metodo,lado,out);
 }
 int ks_iniciar(ks_circuito *c,const ks_opciones *p) {
     int i,j;
@@ -49,15 +50,21 @@ int ks_iniciar(ks_circuito *c,const ks_opciones *p) {
         double *prev=(double*)malloc((size_t)c->n*sizeof(double));
         if(!prev)return ks_error(c,"Sin memoria");
         memcpy(prev,c->z,(size_t)c->n*sizeof(double));
-        if(ks_registrar(c,-1)||ks_eventos_tiempo(c,prev)||ks_estabilizar(c,0,1,c->z,1)) {
+        if(ks_registrar(c,-1)||ks_eventos_tiempo(c,prev)|| (c->cambio_evento&&ks_estabilizar(c,0,1,c->z,1))) {
             free(prev);
             return -1;
         }
         free(prev);
         i=ks_reaccionar_muerto(c,c->z);
         if(i<0||(i&&ks_estabilizar(c,0,1,c->z,1)))return -1;
-        if(ks_registrar(c,1))return -1;
-        c->reinicio=1;
+        if(c->cambio_evento||i) {
+            if(ks_registrar(c,1))return -1;
+            c->reinicio=1;
+        }
+        else {
+            c->resultado.filas=0;
+            if(ks_registrar(c,0))return -1;
+        }
     }
     else if(ks_registrar(c,0))return -1;
     return 0;
@@ -92,13 +99,24 @@ static void rechazar(ks_circuito *c,double h,double error,int motivo) {
     }
 }
 int ks_avanzar(ks_circuito *c,double hasta) {
+    if(!c)return -1;
     int n=c->n,i,rc=0;
-    double *buf,*cand,*fino,*medio,*tmp,*raiz,*prev;
+    double *buf,*cand,*fino,*medio,*tmp,*raiz,*prev,*raices;
+    int *activar,*modos_previos;
     size_t iter=0;
     if(!c->iniciado)return ks_error(c,"Simulación sin inicializar");
     if(hasta<c->t||hasta>c->op.tiempo_final||!isfinite(hasta))return ks_error(c,"Horizonte inválido");
     buf=(double*)malloc(7*(size_t)n*sizeof(double));
-    if(!buf)return ks_error(c,"Sin memoria");
+    raices=malloc((size_t)c->nc*sizeof(double));
+    activar=calloc((size_t)c->nc,sizeof(int));
+    modos_previos=malloc((size_t)c->nc*sizeof(int));
+    if(!buf||!raices||!activar||!modos_previos) {
+        free(buf);
+        free(raices);
+        free(activar);
+        free(modos_previos);
+        return ks_error(c,"Sin memoria");
+    }
     cand=buf;
     fino=cand+n;
     medio=fino+n;
@@ -106,7 +124,7 @@ int ks_avanzar(ks_circuito *c,double hasta) {
     raiz=tmp+n;
     prev=raiz+n;
     while(c->t<hasta) {
-        double limite=hasta,h,err=0,nuevo_h;
+        double limite=hasta,h,fin,err=0,nuevo_h;
         int temporal=0,evento_id=-1,metodo=c->reinicio?2:c->op.metodo,lado=1;
         while(c->ncola && c->cola[0].tipo==3 && c->comp[c->cola[0].id].cfg.tipo==KS_TIEMPO_MUERTO && c->cola[0].generacion!=c->comp[c->cola[0].id].generacion)ks_extraer(c);
         if(++iter>(size_t)c->op.pasos_max) {
@@ -118,12 +136,15 @@ int ks_avanzar(ks_circuito *c,double hasta) {
             temporal=1;
         }
         h=MINIMO(c->h,limite-c->t);
+        /* A1: disponer de un evento futuro no significa haberlo alcanzado. */ temporal=temporal&&c->t+h>=limite;
         if(h<=0) {
             rc=ks_error(c,"Calendario estancado en %.17g",c->t);
             break;
         }
-        if(c->t+h==limite&&temporal)lado=-1;
-        if(integrar(c,c->t,c->z,h,metodo,lado,cand,tmp)) {
+        fin=temporal?limite:c->t+h;
+        h=fin-c->t;
+        if(temporal)lado=-1;
+        if(integrar(c,c->t,c->z,fin,metodo,lado,cand,tmp)) {
             rechazar(c,h,INFINITY,0);
             c->h=h*.5;
             if(c->h<c->op.paso_min) {
@@ -133,7 +154,7 @@ int ks_avanzar(ks_circuito *c,double hasta) {
             continue;
         }
         if(c->op.adaptativo) {
-            if(integrar(c,c->t,c->z,h/2,metodo,1,medio,tmp)||integrar(c,c->t+h/2,medio,h/2,metodo,lado,fino,tmp)) {
+            if(integrar(c,c->t,c->z,c->t+h/2,metodo,1,medio,tmp)||integrar(c,c->t+h/2,medio,fin,metodo,lado,fino,tmp)) {
                 err=10;
             }
             else err=error_paso(c,cand,fino,c->z,metodo);
@@ -154,13 +175,17 @@ int ks_avanzar(ks_circuito *c,double hasta) {
         {
             double primero=h+1;
             for(i=0;i<c->nc;i++) {
+                raices[i]=INFINITY;
+                activar[i]=0;
+            }
+            for(i=0;i<c->nc;i++) {
                 double g0=ks_superficie(c,i,c->z),g1=ks_superficie(c,i,cand);
                 if(g0>=-1e-10&&g1< -1e-10) {
                     double lo=0,hi=h;
                     int it;
                     for(it=0;it<80&&hi-lo>MINIMO(c->op.tolerancia_evento,1e-13);it++) {
                         double mid=.5*(lo+hi);
-                        if(integrar(c,c->t,c->z,mid,metodo,1,raiz,tmp)) {
+                        if(integrar(c,c->t,c->z,c->t+mid,metodo,1,raiz,tmp)) {
                             rc=-1;
                             break;
                         }
@@ -168,6 +193,7 @@ int ks_avanzar(ks_circuito *c,double hasta) {
                         else lo=mid;
                     }
                     if(rc)break;
+                    raices[i]=hi;
                     if(hi<primero) {
                         primero=hi;
                         evento_id=i;
@@ -175,30 +201,34 @@ int ks_avanzar(ks_circuito *c,double hasta) {
                 }
             }
             if(rc)break;
-            if(evento_id>=0&&primero<h) {
-                h=primero;
-                temporal=0;
-                if(integrar(c,c->t,c->z,h,metodo,1,cand,tmp)) {
+            if(evento_id>=0) {
+                /* A3: todas las raíces del grupo se proponen antes de estabilizar. */ for(i=0;i<c->nc;i++)if(isfinite(raices[i])&&raices[i]-primero<=c->op.tolerancia_evento)activar[i]=1;
+                if(!(temporal&&h-primero<=c->op.tolerancia_evento)) {
+                    h=primero;
+                    fin=c->t+h;
+                    temporal=0;
+                }
+                if(integrar(c,c->t,c->z,fin,metodo,1,cand,tmp)) {
                     rc=-1;
                     break;
                 }
             }
         }
         memcpy(c->z,cand,(size_t)n*sizeof(double));
-        c->t=(temporal&&fabs(c->t+h-limite)<8*DBL_EPSILON*MAXIMO(1,limite))?limite:c->t+h;
+        c->t=fin;
         c->estad.pasos_aceptados++;
         c->h=nuevo_h;
         c->reinicio=0;
         if(evento_id>=0||temporal) {
-            int antes,modos_previos[KS_MAX];
+            int antes,cambio_real=0;
             for(i=0;i<c->nc;i++)modos_previos[i]=c->comp[i].modo;
             memcpy(prev,c->z,(size_t)n*sizeof(double));
             if(ks_registrar(c,-1)) {
                 rc=-1;
                 break;
             }
-            if(evento_id>=0) {
-                Componente *m=&c->comp[evento_id];
+            for(i=0;i<c->nc;i++)if(activar[i]) {
+                Componente *m=&c->comp[i];
                 antes=m->modo;
                 if(m->cfg.tipo==KS_SATURACION) {
                     double u=ks_senal(c,m->cfg.entradas[0],cand);
@@ -210,6 +240,14 @@ int ks_avanzar(ks_circuito *c,double hasta) {
                 rc=-1;
                 break;
             }
+            if(evento_id<0&&temporal&&!c->cambio_evento) {
+                /* El reloj confirmó sus memorias, pero no cambió las ecuaciones. */ c->resultado.filas--;
+                if(ks_registrar(c,0)) {
+                    rc=-1;
+                    break;
+                }
+                continue;
+            }
             if(ks_estabilizar(c,c->t,1,c->z,0)) {
                 rc=-1;
                 break;
@@ -219,7 +257,17 @@ int ks_avanzar(ks_circuito *c,double hasta) {
                 rc=-1;
                 break;
             }
-            for(i=0;i<c->nc;i++)if(modos_previos[i]!=c->comp[i].modo&&ks_anotar(c,i,modos_previos[i],c->comp[i].modo,1))rc=-1;
+            cambio_real=(temporal&&c->cambio_evento)||i>0;
+            for(i=0;i<c->nc;i++)if(modos_previos[i]!=c->comp[i].modo) {
+                cambio_real=1;
+                if(ks_anotar(c,i,modos_previos[i],c->comp[i].modo,1))rc=-1;
+            }
+            if(!cambio_real) {
+                c->resultado.filas--;
+                if(ks_registrar(c,0))rc=-1;
+                if(rc)break;
+                continue;
+            }
             if(rc||ks_registrar(c,1)) {
                 rc=-1;
                 break;
@@ -232,6 +280,9 @@ int ks_avanzar(ks_circuito *c,double hasta) {
         }
     }
     free(buf);
+    free(raices);
+    free(activar);
+    free(modos_previos);
     if(rc) {
         c->iniciado=0;
         if(!c->error[0])ks_error(c,"Falló la integración o localización de eventos en t=%.17g",c->t);
@@ -243,14 +294,14 @@ ks_resultado *ks_simular(ks_circuito *c,const ks_opciones *p) {
     return &c->resultado;
 }
 const ks_resultado *ks_resultados(const ks_circuito *c) {
-    return &c->resultado;
+    return c?&c->resultado:NULL;
 }
 void ks_estadistica(const ks_circuito *c,ks_estadisticas *s) {
-    *s=c->estad;
+    if(c&&s)*s=c->estad;
 }
 ks_estado *ks_guardar(const ks_circuito *c) {
     ks_estado *s;
-    if(!c->iniciado)return NULL;
+    if(!c||!c->iniciado)return NULL;
     s=(ks_estado*)calloc(1,sizeof(*s));
     if(!s)return NULL;
     s->dueno=c;
@@ -281,7 +332,7 @@ ks_estado *ks_guardar(const ks_circuito *c) {
 }
 int ks_restaurar(ks_circuito *c,const ks_estado *s) {
     int i;
-    if(!s||s->dueno!=c||s->n!=c->n)return ks_error(c,"Estado de otro circuito o historial incompatible");
+    if(!c||!s||s->dueno!=c||s->n!=c->n)return ks_error(c,"Estado de otro circuito o historial incompatible");
     if(c->resultado.capacidad<s->filas) {
         double *v=realloc(c->resultado.datos,s->filas*(size_t)c->resultado.columnas*sizeof(double));
         if(!v)return ks_error(c,"Sin memoria para restaurar resultados");

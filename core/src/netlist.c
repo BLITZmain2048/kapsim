@@ -279,6 +279,7 @@ static int buscar_destino(ks_circuito *c,const char *s) {
     return ks_buscar_componente(c,nombre);
 }
 int ks_leer(ks_circuito *c,const char *ruta,ks_opciones *op) {
+    if(!c||!ruta||!op)return ks_error(c,"Puntero nulo al leer netlist");
     FILE *f=fopen(ruta,"r");
     char linea[4096],*tok[128];
     int ln=0,nt,i,j,version=0,rc=0;

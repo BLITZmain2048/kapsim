@@ -62,6 +62,7 @@ typedef struct {
 }
 Cache;
 struct ks_resultado {
+    ks_circuito *dueno;
     size_t filas,capacidad;
     int columnas;
     char (*nombres)[KS_NOMBRE];
@@ -75,7 +76,7 @@ struct ks_circuito {
     int nn,nc,nac,n,compilado,iniciado,nd;
     int dinamica[KS_MAX*4],orden_senales[KS_MAX],norden;
     double ic[KS_MAX*4],*z,t,h;
-    int reinicio;
+    int reinicio,cambio_evento;
     ks_opciones op;
     ks_estadisticas estad;
     Evento *cola;
