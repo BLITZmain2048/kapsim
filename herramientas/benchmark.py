@@ -117,6 +117,18 @@ def muestrear(t,x,q,lado):
     return x[i-1]+(x[i]-x[i-1])*(q-t[i-1])/(t[i]-t[i-1])
 
 
+def interpolar_malla(datos,consulta):
+    import numpy as np
+    t=datos[:,0];q=consulta[:,0];lado=consulta[:,1]
+    i=np.where(lado>=0,np.searchsorted(t,q,side='right'),np.searchsorted(t,q,side='left'))
+    a=np.clip(i-1,0,len(t)-1);b=np.clip(i,0,len(t)-1)
+    exacta_mas=(lado>=0)&(i>0)&(t[a]==q)
+    exacta_menos=(lado<0)&(i<len(t))&(t[b]==q)
+    b=np.where(exacta_mas,a,b);a=np.where(exacta_menos,b,a)
+    peso=np.divide(q-t[a],t[b]-t[a],out=np.zeros(len(q)),where=t[b]!=t[a])
+    return datos[a,2:]+peso[:,None]*(datos[b,2:]-datos[a,2:])
+
+
 def comparar(nuevo):
     import numpy as np
     resultados={}
@@ -124,39 +136,47 @@ def comparar(nuevo):
         if not (nuevo/(caso+'.npz')).exists():continue
         with np.load(REFERENCIA/(caso+'_h.npz')) as c,np.load(REFERENCIA/(caso+'_h2.npz')) as f,np.load(nuevo/(caso+'.npz')) as n:
             C,F,N=c['datos'],f['datos'],n['datos'];nombres=c['nombres'].tolist()
-            canales={}
-            for j,nombre in enumerate(nombres[2:],2):
-                fino=np.array([muestrear(F[:,0],F[:,j],t,l) for t,l in C[:,:2]])
-                actual=np.array([muestrear(N[:,0],N[:,j],t,l) for t,l in C[:,:2]])
-                disc=float(np.max(abs(C[:,j]-fino)));dif=float(np.max(abs(C[:,j]-actual)))
-                # Se informa la cota literal, sin sustituirla por una tolerancia
-                # elegida para aprobar ni añadir un suelo artificial.
-                canales[nombre]=dict(error_discretizacion=disc,diferencia_maxima=dif,limite=.5*disc,cumple=dif<=.5*disc)
+            # Unión de las tres mallas y ambas caras: también se buscan máximos
+            # en puntos propios de la versión nueva y de la referencia fina.
+            consulta=np.concatenate([C[:,:2],F[:,:2],N[:,:2]])
+            cr,fr,nr=[interpolar_malla(d,consulta) for d in (C,F,N)]
+            disc=np.max(abs(cr-fr),axis=0);dif=np.max(abs(cr-nr),axis=0)
+            canales={nombre:dict(error_discretizacion=float(disc[j]),diferencia_maxima=float(dif[j]),limite=float(.5*disc[j]),cumple=bool(dif[j]<=.5*disc[j])) for j,nombre in enumerate(nombres[2:])}
         a=json.loads((REFERENCIA/(caso+'_h.json')).read_text('utf-8'));b=json.loads((nuevo/(caso+'.json')).read_text('utf-8'))
-        resultados[caso]=dict(canales=canales,eventos_iguales=a['cuentas_eventos']==b['cuentas_eventos'],aceleracion=a['segundos']/b['segundos'])
+        resultados[caso]=dict(canales=canales,eventos_iguales=a['cuentas_eventos']==b['cuentas_eventos'],aceleracion=a['segundos']/b['segundos'],malla='Unión de h, h/2 y nueva; caras conservadas')
     guardar(nuevo/'fidelidad.json',resultados)
     return resultados
 
 
 def ejecutar(args):
     TRABAJO.mkdir(exist_ok=True)
-    if args.accion=='referencia':preparar()
-    destino=REFERENCIA if args.accion=='referencia' else TRABAJO/args.etiqueta
+    referencia=args.accion=='referencia'
+    if referencia:preparar()
+    destino=REFERENCIA if referencia else (TRABAJO/args.etiqueta).resolve()
+    if not destino.is_relative_to(TRABAJO.resolve()) or (not referencia and destino==REFERENCIA.resolve()):
+        raise SystemExit('La etiqueta debe permanecer en fase3 y no puede ser referencia')
+    if not referencia and destino.exists() and any(destino.iterdir()):
+        raise SystemExit('La etiqueta ya contiene evidencia; elija otra para conservarla')
     destino.mkdir(parents=True,exist_ok=True)
-    biblioteca=REFERENCIA/'referencia.dll' if args.accion=='referencia' else CODIGO/'build/kapsim_core.dll'
+    biblioteca=REFERENCIA/'referencia.dll' if referencia else CODIGO/'build/kapsim_core.dll'
+    def completo(prefijo):
+        return all(prefijo.with_suffix(s).exists() for s in ('.json','.npz','.eventos.csv'))
     for caso in args.casos:
-        repeticiones=1 if caso=='foc' else 3
-        tiempos=[]
-        for i in range(repeticiones):
-            prefijo=destino/(caso+'_h' if args.accion=='referencia' else caso)
-            if i:prefijo=destino/(caso+f'_repeticion{i}')
-            subprocess.run([sys.executable,'-B',str(Path(__file__).resolve()),'trabajador','--caso',caso,'--biblioteca',str(biblioteca),'--salida',str(prefijo)],check=True)
-            tiempos.append(json.loads(prefijo.with_suffix('.json').read_text('utf-8'))['segundos'])
-        p=destino/((caso+'_h' if args.accion=='referencia' else caso)+'.json')
-        d=json.loads(p.read_text('utf-8'));d['tiempos']=tiempos;d['segundos']=statistics.median(tiempos);guardar(p,d)
-        if args.accion=='referencia':
-            subprocess.run([sys.executable,'-B',str(Path(__file__).resolve()),'trabajador','--caso',caso,'--biblioteca',str(biblioteca),'--salida',str(destino/(caso+'_h2')),'--divisor','2'],check=True)
-    if args.accion!='referencia':comparar(destino)
+        base=destino/(caso+'_h' if referencia else caso)
+        if not (referencia and completo(base)):
+            repeticiones=1 if caso=='foc' else 3
+            tiempos=[]
+            for i in range(repeticiones):
+                prefijo=base if not i else destino/(caso+f'_repeticion{i}')
+                subprocess.run([sys.executable,'-B',str(Path(__file__).resolve()),'trabajador','--caso',caso,'--biblioteca',str(biblioteca),'--salida',str(prefijo)],check=True)
+                tiempos.append(json.loads(prefijo.with_suffix('.json').read_text('utf-8'))['segundos'])
+            p=base.with_suffix('.json');d=json.loads(p.read_text('utf-8'));d['tiempos']=tiempos;d['segundos']=statistics.median(tiempos);guardar(p,d)
+        else:print('Referencia conservada:',caso,'h',flush=True)
+        if referencia:
+            fino=destino/(caso+'_h2')
+            if completo(fino):print('Referencia conservada:',caso,'h/2',flush=True)
+            else:subprocess.run([sys.executable,'-B',str(Path(__file__).resolve()),'trabajador','--caso',caso,'--biblioteca',str(biblioteca),'--salida',str(fino),'--divisor','2'],check=True)
+    if not referencia:comparar(destino)
 
 
 def main():

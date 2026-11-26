@@ -4,6 +4,7 @@ import ctypes as ct
 import os
 from pathlib import Path
 import numpy as np
+from .validacion import entero_abi,INT_MAX
 
 TIPOS = 'R C L V I transformador interruptor diodo shockley scr inercia friccion par velocidad eje amperimetro voltimetro sensor_velocidad sensor_angulo constante ganancia suma producto integrador transferencia saturacion comparador pi integrador_discreto transferencia_discreta zoh retardo pwm tiempo_muerto igbt_canal externo clarke park inversa_park modulador_trifasico sensor_maquina hall pll'.split()
 ONDAS = ['dc', 'seno_pico', 'seno_rms', 'escalon', 'pwl']
@@ -59,6 +60,9 @@ def opciones(**valores):
             valor = {'trapezoidal': 0, 'euler': 1}[valor]
         if key not in dict(Opciones._fields_) or key == 'tamano':
             raise ValueError(f'Opción desconocida: {key}')
+        if dict(Opciones._fields_)[key] is ct.c_int:
+            minimo,maximo={'metodo':(0,1),'adaptativo':(0,1),'cache_max':(0,64),'pasos_max':(1,INT_MAX)}[key]
+            valor=entero_abi(valor,key,minimo,maximo)
         setattr(op, key, valor)
     return op
 
@@ -138,12 +142,13 @@ class Circuito:
     def __del__(self):
         self.cerrar()
     def nodo(self, nombre, dominio='electrico', referencia=False):
+        referencia=int(referencia) if isinstance(referencia,(bool,np.bool_)) else entero_abi(referencia,'referencia',0,1)
         return self._comprobar(_lib.ks_nodo(self.ptr, nombre.encode(), DOMINIOS[dominio], referencia))
     def _nodo(self, n):
-        return n if isinstance(n, int) else self._comprobar(_lib.ks_buscar_nodo(self.ptr, n.encode()))
+        return self._comprobar(_lib.ks_buscar_nodo(self.ptr,n.encode())) if isinstance(n,str) else entero_abi(n,'nodo',0)
     def _id(self, n):
-        if isinstance(n, int):
-            return n
+        if not isinstance(n,str):
+            return entero_abi(n,'componente',0)
         return self._comprobar(_lib.ks_buscar_componente(self.ptr, self.componentes.get(n, n).encode()))
     def agregar(self, tipo, nombre, nodos=(), p=(), entradas=(), onda='dc', periodo=0., origen=0., a=(), b=()):
         q = Config()
@@ -163,7 +168,7 @@ class Circuito:
         q.onda,q.periodo,q.origen=ONDAS.index(onda),periodo,origen
         return self._comprobar(_lib.ks_agregar_dinamico(self.ptr,nombre.encode(),ct.byref(q),listas[0],len(a),listas[1],len(b)))
     def limites_modos(self,iteraciones=256,busqueda=4096):
-        self._comprobar(_lib.ks_limites_modos(self.ptr,iteraciones,busqueda))
+        self._comprobar(_lib.ks_limites_modos(self.ptr,entero_abi(iteraciones,'iteraciones',1),entero_abi(busqueda,'busqueda',0)))
     def modelo(self,nombre,nodos,dominios,E,K,b,diferenciales=(),ic=None,residuo=None):
         _=self.ptr
         npuertos=len(nodos);internas=len(diferenciales);n=npuertos+internas
@@ -171,7 +176,7 @@ class Circuito:
         iniciales=np.zeros(internas) if ic is None else np.asarray(ic,dtype=float)
         if e.shape!=(n,n) or k.shape!=(n,n) or v.shape!=(n,) or iniciales.shape!=(internas,) or len(dominios)!=npuertos:raise ValueError('Dimensiones de descriptor incompatibles')
         if not all(np.all(np.isfinite(x)) for x in (e,k,v,iniciales)):raise ValueError('Descriptor no finito')
-        ids=(ct.c_int*npuertos)(*[self._nodo(x) for x in nodos]);ds=(ct.c_int*npuertos)(*[DOMINIOS[x] for x in dominios]);di=(ct.c_int*internas)(*diferenciales)
+        ids=(ct.c_int*npuertos)(*[self._nodo(x) for x in nodos]);ds=(ct.c_int*npuertos)(*[DOMINIOS[x] for x in dominios]);di=(ct.c_int*internas)(*(entero_abi(x,'diferencial',0,1) for x in diferenciales))
         estados=(ct.c_double*internas)(*iniciales);ee=(ct.c_double*(n*n))(*e.ravel());kk=(ct.c_double*(n*n))(*k.ravel());bb=(ct.c_double*n)(*v)
         m=ModeloDinamico();m.tamano=ct.sizeof(m);m.puertos=npuertos;m.internas=internas;m.dominios=ds;m.diferenciales=di;m.iniciales=estados;m.E=ee;m.K=kk;m.b=bb
         if residuo is not None:
@@ -179,7 +184,7 @@ class Circuito:
             callback=tipo(residuo);self._callbacks.append(callback);m.no_lineal=ct.cast(callback,ct.c_void_p)
         return self._comprobar(_lib.ks_agregar_modelo_dinamico(self.ptr,nombre.encode(),ids,ct.byref(m)))
     def conectar(self, origen, destino, puerto=0):
-        self._comprobar(_lib.ks_conectar(self.ptr, self._id(destino), puerto, self._id(origen)))
+        self._comprobar(_lib.ks_conectar(self.ptr, self._id(destino), entero_abi(puerto,'puerto',0,7), self._id(origen)))
     def maquina(self,tipo,nombre,nodos,**parametros):
         from .maquinas import agregar
         return agregar(self,_lib,tipo,nombre,nodos,**parametros)

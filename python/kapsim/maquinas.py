@@ -1,7 +1,7 @@
 """Construcción ctypes de los modelos C EMT; aquí no se integran estados."""
-import numbers
 import ctypes as ct
 import numpy as np
+from .validacion import entero_abi,INT_MAX
 
 TIPOS={'dc_fija':0,'dc_campo':1,'pmsm':2,'induccion':3,'sincrona':4,'bldc':5}
 CANALES='par velocidad angulo_electrico id iq ia ib ic energia perdidas psi_d psi_q'.split()
@@ -73,10 +73,8 @@ def agregar(c,lib,tipo,nombre,nodos,**parametros):
             setattr(p,k,(ct.c_double*3)(*a))
         else:
             if dict(ConfigMaquina._fields_)[k] is ct.c_int:
-                bits=8*ct.sizeof(ct.c_int)
-                if isinstance(v,(bool,np.bool_)) or not isinstance(v,numbers.Integral) or not -(1<<(bits-1))<=v<(1<<(bits-1)):
-                    raise ValueError('Entero de máquina no representable en la ABI: '+k)
-                v=int(v)
+                minimo,maximo={'pares_polos':(1,INT_MAX),'marco':(0,2)}.get(k,(0,1))
+                v=entero_abi(v,k,minimo,maximo)
             setattr(p,k,v)
     ns=(ct.c_int*len(nodos))(*(c._nodo(n) for n in nodos))
     constructor=lib.ks_agregar_maquina

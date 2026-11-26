@@ -6,6 +6,7 @@ from kapsim import Circuito
 from kapsim.unidades import rpm_a_rad_s,rad_s_a_rpm,fase_pico,ke_desde_v_krpm,flujo_pmsm_desde_placa
 from test_maquinas import base_maquina
 from test_sincrona import parametros
+from kapsim import opciones
 
 
 @pytest.mark.parametrize('campo,valor',[
@@ -62,3 +63,36 @@ def test_contadores_incluyen_masa_y_rango():
         s=c.estadisticas
         assert s['factorizaciones']==s['lu_reales']+s['rango']
         assert s['pruebas_masa']==1 and s['rango']>=1 and s['llamadas_paso']>=s['pasos_aceptados']
+
+
+@pytest.mark.parametrize('campo,valor',[
+ ('cache_max',2**32),('cache_max',True),('metodo',2),('adaptativo',False),
+ ('pasos_max',2**32+100),('pasos_max',0),('cache_max',1.0)])
+def test_opciones_enteras_antes_de_ctypes(campo,valor):
+    with pytest.raises(ValueError,match='representable'):opciones(**{campo:valor})
+
+
+def test_identificadores_y_presupuesto_no_se_truncan():
+    with Circuito() as c:
+        c.nodo('g',referencia=True);c.nodo('a')
+        for invalido in [2**32+1,True,1.0]:
+            with pytest.raises(ValueError,match='representable'):
+                c.agregar('R','R',('a',invalido),[1])
+            with pytest.raises(ValueError,match='representable'):
+                c.limites_modos(invalido)
+        c.agregar('R','R',('a',np.int64(0)),[1])
+
+
+@pytest.mark.parametrize('cache',[0,8])
+def test_respaldo_newton_tras_reiniciar(cache):
+    with Circuito() as c:
+        c.nodo('g',referencia=True);c.nodo('a');c.nodo('b')
+        c.agregar('V','V',('a','g'),[.9]);c.agregar('R','R',('a','b'),[100])
+        c.agregar('C','C',('b','g'),[1e-4]);c.agregar('shockley','D',('b','g'),[1e-12,.026,2])
+        c.iniciar(tiempo_final=.03,paso_max=.0001,adaptativo=0,cache_max=cache)
+        c.avanzar(.0123);estado=c.guardar();r1=c.avanzar(.03);s1=c.estadisticas
+        c.iniciar(tiempo_final=.001,paso_max=.00002,adaptativo=0,cache_max=1)
+        c.restaurar(estado);r2=c.avanzar(.03);s2=c.estadisticas
+        assert np.array_equal(r1.datos,r2.datos)
+        assert s1==s2
+        estado.cerrar()

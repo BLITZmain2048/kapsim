@@ -1,6 +1,6 @@
 #include "interno.h"
 const char *ks_version(void) {
-    return "0.2.0";
+    return "0.3.0";
 }
 int ks_error(ks_circuito *c,const char *fmt,...) {
     va_list a;
