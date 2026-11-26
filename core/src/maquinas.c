@@ -82,10 +82,13 @@ static void transformar_d(const Dual abc[3],Dual angulo,Dual dq[3]) {
 }
 static void inversa_d(const Dual dq[3],Dual angulo,Dual abc[3]) {
     int j;
-    for(j=0;j<3;j++) {
-        Dual a=suma(angulo,dc((j==1?-2:j==2?2:0)*KS_PI_NUM/3));
+    for(j=0;j<2;j++) {
+        Dual a=suma(angulo,dc(j==1?-2*KS_PI_NUM/3:0));
         abc[j]=suma(resta(producto(dq[0],coseno(a)),producto(dq[1],seno(a))),dq[2]);
     }
+    /* §III.2: identidad de secuencia cero exacta también en aritmética finita.
+     * Evita una corriente de modo común espuria en una estrella aislada. */
+    abc[2]=resta(escala(dq[2],3),suma(abc[0],abc[1]));
 }
 /* §III.9: fcem trapezoidal continua, con derivadas laterales declaradas. */ static Dual trapezoide(Dual a) {
     double u=fmod(a.v,2*KS_PI_NUM),v,pendiente;
@@ -192,13 +195,13 @@ static void evaluar(const Contexto *c,const Dual *z,Dual *r) {
         idq[2]=t==KS_PMSM?z[ic+2]:dc(0);
         inversa_d(idq,marco,ia);
         for(j=0;j<3;j++)agregar(r,j,ia[j]);
-        pd=z[fc];
+        pd=t==KS_PMSM?suma(z[fc],dc(p->psi_m)):z[fc];
         pq=z[fc+1];
         r[fc]=resta(resta(escala(idq[0],p->R),vdq[0]),producto(wk,pq));
         r[fc+1]=suma(resta(escala(idq[1],p->R),vdq[1]),producto(wk,pd));
         te=escala(resta(producto(pd,idq[1]),producto(pq,idq[0])),1.5*p->pares_polos);
         if(t==KS_PMSM) {
-            /* §III.6: Ld != Lq; secuencia cero opcional y estrella accesible/aislada. */ r[ic]=resta(resta(pd,escala(idq[0],p->Ld)),dc(p->psi_m));
+            /* §III.6: Ld != Lq; secuencia cero opcional y estrella accesible/aislada. */ r[ic]=resta(z[fc],escala(idq[0],p->Ld));
             r[ic+1]=resta(pq,escala(idq[1],p->Lq));
             r[ic+2]=resta(z[fc+2],escala(idq[2],p->L0));
             r[fc+2]=p->neutro&&p->cero?resta(escala(idq[2],p->R),vdq[2]):z[fc+2];
@@ -279,6 +282,16 @@ static void residual_maquina(double t,const double *z,double *r,double *jac,cons
  * que utilicen estas medidas; sólo se satisfacen exactamente sus identidades. */
 int ks_proyectar_medidas(ks_circuito *c,double *z) {
     int id,j;
+    /* Restricciones lineales de almacenamiento respecto de una referencia:
+     * se satisfacen exactamente, sin cambiar ninguna variable diferencial. */
+    for(id=0;id<c->nc;id++) {
+        Componente *m=&c->comp[id];
+        if(m->cfg.tipo==KS_C||m->cfg.tipo==KS_INERCIA) {
+            int a=c->nodos[m->cfg.nodos[0]].z,b=c->nodos[m->cfg.nodos[1]].z;
+            if(a>=0&&b<0)z[a]=z[m->estado];
+            else if(a<0&&b>=0)z[b]=-z[m->estado];
+        }
+    }
     for(id=0;id<c->nc;id++) {
         ModeloExterno *ext=c->comp[id].externo;
         const Contexto *ctx;
@@ -297,6 +310,37 @@ int ks_proyectar_medidas(ks_circuito *c,double *z) {
     for(id=0;id<c->nc;id++)if(c->comp[id].cfg.tipo==KS_SENSOR_MAQUINA) {
         Componente *m=&c->comp[id],*origen=&c->comp[(int)m->cfg.p[1]];
         z[m->salida]=z[origen->estado+origen->externo->base_sensores+(int)m->cfg.p[0]];
+    }
+    /* Eliminación algebraica exacta de funciones del DAG en el candidato.
+     * Se mantiene su jacobiano global y cualquier realimentación física.
+     * Las retenciones ya confirmadas no consultan relojes futuros. */
+    for(int paso=0;paso<c->norden;paso++) {
+        Componente *m=&c->comp[c->orden_senales[paso]];
+        ks_config *q=&m->cfg;
+        double u[4],v[3],ab[3],salida=0,angulo;
+        int j,tipo=q->tipo,indice=(int)q->p[0],limitado;
+        if(m->salida<0)continue;
+        for(j=0;j<4;j++)u[j]=ks_senal(c,q->entradas[j],z);
+        if((tipo>=KS_PI&&tipo<=KS_TIEMPO_MUERTO)||tipo==KS_PLL)salida=m->retenido;
+        else if(tipo==KS_COMPARADOR||tipo==KS_HALL)salida=m->modo;
+        else if(tipo==KS_GANANCIA)salida=q->p[0]*u[0];
+        else if(tipo==KS_SUMA) {
+            for(j=0;j<8;j++)salida+=q->p[j]*ks_senal(c,q->entradas[j],z);
+        }
+        else if(tipo==KS_PRODUCTO)salida=u[0]*u[1];
+        else if(tipo==KS_SATURACION)salida=m->modo<0?q->p[0]:m->modo>0?q->p[1]:u[0];
+        else if(tipo==KS_CLARKE)salida=ks_clarke(u,ab)?NAN:ab[indice];
+        else if(tipo==KS_PARK||tipo==KS_INVERSA_PARK) {
+            angulo=q->entradas[3]<0?q->p[1]:u[3];
+            if(tipo==KS_PARK)salida=ks_park(u,angulo,v)?NAN:v[indice];
+            else salida=ks_inversa_park(u,angulo,v)?NAN:v[indice];
+        }
+        else if(tipo==KS_MODULADOR_TRIFASICO) {
+            double bus=q->entradas[3]<0?q->p[1]:u[3];
+            salida=bus==0?.5:ks_modular_trifasico_saturado(u,bus,v,&limitado)?NAN:v[indice];
+        }
+        else continue;
+        z[m->salida]=salida;
     }
     return 0;
 }
@@ -430,7 +474,7 @@ int ks_agregar_maquina(ks_circuito *c,const char *nombre,const int *nodos,int ca
     if(t==KS_DC_CAMPO)x[ctx->corriente+1]=p->ic_campo;
     if(t==KS_BLDC)for(j=0;j<3;j++)x[ctx->corriente+j]=p->ic_abc[j];
     if(t==KS_PMSM) {
-        x[np]=p->Ld*dq[0]+p->psi_m;
+        x[np]=p->Ld*dq[0];
         x[np+1]=p->Lq*dq[1];
         x[np+2]=p->L0*dq[2];
     }

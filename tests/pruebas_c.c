@@ -43,6 +43,12 @@ int main(void) {
     COMPROBAR(ks_salida(NULL,NULL)<0);
     COMPROBAR(ks_leer(NULL,NULL,NULL)<0);
     COMPROBAR(ks_limites_modos(NULL,1,1)<0);
+    /* §III.12: la ampliación de API conserva el contrato NULL de fase 1.1. */
+    ks_maquina_defecto(NULL,KS_PMSM);
+    COMPROBAR(ks_agregar_maquina(NULL,NULL,NULL,0,NULL)<0);
+    COMPROBAR(ks_sensor_maquina(NULL,NULL,0,0)<0);
+    COMPROBAR(ks_carga_rotacional(NULL,NULL,0,0,0,0,0)<0);
+    COMPROBAR(ks_reductor(NULL,NULL,NULL,1)<0);
     COMPROBAR(ks_clarke(NULL,ab)<0&&ks_clarke(abc,NULL)<0);
     COMPROBAR(ks_park(NULL,0,dq)<0&&ks_park(abc,NAN,dq)<0);
     COMPROBAR(ks_inversa_park(NULL,0,dq)<0);

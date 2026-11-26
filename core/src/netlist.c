@@ -94,7 +94,7 @@ static const Tipo tipos[]= {
 };
 static int unidad(const char *s) {
     const char *u[]= {
-        "V","A","ohm","F","H","s","Hz","rad","rad/s","Nm","kgm2","Nms/rad","Nm/rad","S","K",NULL
+        "V","A","ohm","F","H","s","Hz","rad","rad/s","Nm","kgm2","Nms/rad","Nm/rad","S","K","Vs","Wb","V/(rad/s)","Nms2/rad2",NULL
     };
     int i;
     for(i=0;u[i];i++)if(!strcmp(s,u[i]))return 1;

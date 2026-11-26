@@ -79,13 +79,27 @@ const SolverLineal ks_lu_densa= {
 /* Eliminación de rango para inicialización de índice 1/2 (§I.6).
  * Se permiten derivadas algebraicas libres; ninguna variable física libre.
  * Filas escaladas y pivoteo parcial. Inconsistencia siempre es error. */
-int ks_resolver_rango(double *a,double *b,int n,int requeridas,double tol) {
+/* §III.12: precisión extendida sólo al eliminar el descriptor aumentado;
+ * evita contaminar corrientes inicialmente nulas con derivadas grandes.
+ * Los umbrales 1e-13 y 1e-7 y la API double se mantienen. */
+int ks_resolver_rango(double *entrada,double *salida,int n,int requeridas,double tol) {
     int row=0,col,i,j,p,*piv=(int*)malloc((size_t)n*sizeof(int));
-    double max,v,tmp;
-    if(!piv)return -1;
+    long double max,v,tmp,*a,*b,*mem;
+    mem=malloc(((size_t)n*n+n)*sizeof(long double));
+    if(!piv||!mem) {
+        free(piv);
+        free(mem);
+        return -1;
+    }
+    a=mem;
+    b=a+(size_t)n*n;
+    for(i=0;i<n;i++) {
+        b[i]=salida[i];
+        for(j=0;j<n;j++)a[(size_t)i*n+j]=entrada[(size_t)i*n+j];
+    }
     for(i=0;i<n;i++) {
         max=0;
-        for(j=0;j<n;j++)max=MAXIMO(max,fabs(a[i*n+j]));
+        for(j=0;j<n;j++)max=MAXIMO(max,fabsl(a[i*n+j]));
         if(max>0) {
             for(j=0;j<n;j++)a[i*n+j]/=max;
             b[i]/=max;
@@ -94,13 +108,14 @@ int ks_resolver_rango(double *a,double *b,int n,int requeridas,double tol) {
     for(col=0;col<n;col++) {
         p=row;
         max=0;
-        for(i=row;i<n;i++)if(fabs(a[i*n+col])>max) {
-            max=fabs(a[i*n+col]);
+        for(i=row;i<n;i++)if(fabsl(a[i*n+col])>max) {
+            max=fabsl(a[i*n+col]);
             p=i;
         }
         if(max<tol) {
             if(col<requeridas) {
                 free(piv);
+                free(mem);
                 return -2;
             }
             continue;
@@ -128,8 +143,9 @@ int ks_resolver_rango(double *a,double *b,int n,int requeridas,double tol) {
         row++;
         if(row==n)break;
     }
-    for(i=row;i<n;i++)if(fabs(b[i])>1e-7) {
+    for(i=row;i<n;i++)if(fabsl(b[i])>1e-7) {
         free(piv);
+        free(mem);
         return -3;
     }
     /* Reutiliza el RHS como solución; las columnas libres quedan a cero. */ for(i=row-1;i>=0;i--) {
@@ -144,6 +160,8 @@ int ks_resolver_rango(double *a,double *b,int n,int requeridas,double tol) {
         if(i<row&&piv[i]==col)i++;
         else b[col]=0;
     }
+    for(i=0;i<n;i++)salida[i]=(double)b[i];
     free(piv);
+    free(mem);
     return 0;
 }

@@ -371,7 +371,8 @@ static int compilar_interno(ks_circuito *c,int *pa,int *pc,int *marca,int *li) {
         if(t==KS_SENSOR_MAQUINA||t==KS_HALL) {
             int destino,canal;
             if(p->p[1]<0||p->p[1]>=c->nc||p->p[1]!=floor(p->p[1])||p->p[0]<0||p->p[0]>14||p->p[0]!=floor(p->p[0]))return ks_error(c,"Índices de sensor inválidos");
-            destino=(int)p->p[1];canal=(int)p->p[0];
+            destino=(int)p->p[1];
+            canal=(int)p->p[0];
             if(p->p[1]!=destino||destino<0||destino>=c->nc||p->p[0]!=canal||canal<0||canal>(t==KS_HALL?14:11)||!c->comp[destino].externo||c->comp[destino].externo->base_sensores<0||(t==KS_HALL&&(canal<12||c->comp[destino].externo->tipo_maquina!=KS_BLDC)))return ks_error(c,"Sensor de máquina incompatible: %s",m->nombre);
         }
         if(t==KS_PLL&&(p->p[1]<0||p->p[2]<0||p->p[3]<=0||p->p[4]>p->p[5]||p->p[0]<p->p[4]||p->p[0]>p->p[5]||p->p[7]<0||p->p[7]>1||p->p[7]!=floor(p->p[7])))return ks_error(c,"PLL: ganancias, umbral, límites o salida inválidos");

@@ -34,7 +34,7 @@ int ks_iniciar(ks_circuito *c,const ks_opciones *p) {
     free(c->cache);
     c->ncache=p->cache_max;
     c->cache=(Cache*)calloc((size_t)c->ncache,sizeof(Cache));
-    if(c->ncache&&!c->cache)return ks_error(c,"Sin memoria de caché");
+    if(c->ncache&&!c->cache){c->ncache=0;return ks_error(c,"Sin memoria de caché");}
     for(i=0;i<c->ncache;i++) {
         c->cache[i].modos=malloc(MAXIMO((size_t)c->nc,1)*sizeof(int));
         if(!c->cache[i].modos)return ks_error(c,"Sin memoria de modos de caché");
@@ -77,7 +77,18 @@ int ks_iniciar(ks_circuito *c,const ks_opciones *p) {
             if(ks_registrar(c,0))return -1;
         }
     }
-    else if(ks_registrar(c,0))return -1;
+    else {
+        if(ks_registrar(c,0))return -1;
+        /* §IV.8: una compuerta inicial constante o Hall también inicia el
+         * tiempo muerto aunque no exista ningún reloj/calendario en t=0. */
+        i=ks_reaccionar_muerto(c,c->z);
+        if(i<0)return -1;
+        if(i) {
+            c->resultado.filas--;
+            if(ks_registrar(c,-1)||ks_estabilizar(c,0,1,c->z,1)||ks_registrar(c,1))return -1;
+            c->reinicio=1;
+        }
+    }
     return 0;
 }
 /* §I.9: estimación por duplicación de pasos y norma RMS escalada sobre

@@ -148,6 +148,57 @@ static int valido(ks_circuito *c,const double *z) {
     for(i=0;i<c->nc;i++)if(proponer(c,i,z)!=c->comp[i].modo)return 0;
     return 1;
 }
+/* §I.9 y §II.4.2: resolver conjuntamente la complementariedad evita
+ * enumerar combinaciones al arrancar una máquina o cambiar varios canales.
+ * Es sólo una propuesta: se valida de nuevo con las estampas ON/OFF exactas. */
+static int complementariedad(ks_circuito *c,double t,int lado,double *z) {
+    int i,n=0,rc=-1;
+    int *seleccion=calloc((size_t)c->nc,sizeof(int)),*anteriores=malloc((size_t)c->nc*sizeof(int));
+    double *previo=malloc((size_t)c->n*sizeof(double));
+    if(!seleccion||!anteriores||!previo) {
+        free(seleccion);
+        free(anteriores);
+        free(previo);
+        return ks_error(c,"Sin memoria en complementariedad");
+    }
+    memcpy(previo,z,(size_t)c->n*sizeof(double));
+    for(i=0;i<c->nc;i++) {
+        Componente *m=&c->comp[i];
+        ks_config *q=&m->cfg;
+        anteriores[i]=m->modo;
+        if(q->tipo!=KS_DIODO&&q->tipo!=KS_SCR&&q->tipo!=KS_CANAL_IGBT)continue;
+        if(q->tipo==KS_CANAL_IGBT&&!habilitado(c,m,z)) {
+            m->modo=0;
+            continue;
+        }
+        if(q->tipo==KS_SCR&&!m->modo&&!habilitado(c,m,z))continue;
+        if(q->p[0]*q->p[1]>=1)continue;
+        seleccion[i]=1;
+        n++;
+    }
+    if(!n)goto fin;
+    c->complementarios=seleccion;
+    rc=ks_consistente(c,t,lado,z);
+    c->complementarios=NULL;
+    if(rc)goto fin;
+    for(i=0;i<c->nc;i++)if(seleccion[i]) {
+        Componente *m=&c->comp[i];
+        ks_config *q=&m->cfg;
+        double v=potencial(c,q->nodos[0],z)-potencial(c,q->nodos[1],z);
+        double a=z[m->rama]-q->p[1]*v,b=q->p[2]*(1-q->p[0]*q->p[1])-v+q->p[0]*z[m->rama];
+        if(a>1e-10)m->modo=1;
+        else if(b>1e-10)m->modo=0;
+    }
+    rc=ks_consistente(c,t,lado,z);
+    fin:if(rc) {
+        for(i=0;i<c->nc;i++)c->comp[i].modo=anteriores[i];
+        memcpy(z,previo,(size_t)c->n*sizeof(double));
+    }
+    free(seleccion);
+    free(anteriores);
+    free(previo);
+    return rc;
+}
 /* Respaldo acotado para modos cuyo candidato inicial resulta singular. No
  * regulariza matrices. Se busca una configuración físicamente consistente. */
 static uint64_t hash_modos(const int *v,int n) {
@@ -192,12 +243,19 @@ static int buscar_modos(ks_circuito *c,double t,int lado,double *z) {
         for(i=0;i<n;i++) {
             Componente *m=&c->comp[ids[i]];
             int candidato=v[ids[i]];
-            if(m->cfg.tipo==KS_CANAL_IGBT&&candidato&&!habilitado(c,m,copia))permitido=0;
-            if(m->cfg.tipo==KS_SCR&&((!old[ids[i]]&&candidato&&!habilitado(c,m,copia))||(old[ids[i]]&&!candidato&&copia[m->rama]>1e-10)))permitido=0;
+            if(m->cfg.tipo==KS_SCR&&old[ids[i]]&&!candidato&&copia[m->rama]>1e-10)permitido=0;
         }
         if(permitido) {
             memcpy(z,copia,(size_t)c->n*sizeof(double));
-            if(!ks_consistente(c,t,lado,z)&&valido(c,z)) {
+            int consistente=!ks_consistente(c,t,lado,z);
+            /* Las compuertas se leen del candidato consistente del instante
+             * actual, no de la copia anterior al flanco. Un SCR previamente
+             * bloqueado tampoco puede enclavarse sin compuerta actual. */
+            for(i=0;consistente&&i<n;i++) {
+                Componente *m=&c->comp[ids[i]];
+                if(m->cfg.tipo==KS_SCR&&!old[ids[i]]&&v[ids[i]]&&!habilitado(c,m,z))consistente=0;
+            }
+            if(consistente&&valido(c,z)) {
                 c->error[0]=0;
                 rc=0;
                 goto fin;
@@ -225,6 +283,12 @@ static int buscar_modos(ks_circuito *c,double t,int lado,double *z) {
     }
     for(i=0;i<c->nc;i++)c->comp[i].modo=old[i];
     memcpy(z,copia,(size_t)c->n*sizeof(double));
+    if(n) {
+        char causa[sizeof(c->error)];
+        memcpy(causa,c->error,sizeof(causa));
+        causa[sizeof(causa)-1]=0;
+        ks_error(c,"%.1400s; sin modo admisible en t=%.17g tras %zu candidatos (presupuesto %zu)",causa[0]?causa:"Configuración inconsistente",t,cabeza,limite);
+    }
     fin:free(ids);
     free(old);
     free(vectores);
@@ -243,9 +307,20 @@ int ks_estabilizar(ks_circuito *c,double t,int lado,double *z,int registrar) {
         free(hist);
         return ks_error(c,"Sin memoria de modos");
     }
-    for(i=0;i<c->nc;i++)old[i]=c->comp[i].modo;
+    /* §I.10: las retenciones confirmadas pertenecen ya a t+. Se siembran
+     * en el candidato antes de resolver restricciones; una copia t- nunca
+     * debe bloquear una compuerta recién confirmada al buscar modos. */
+    for(i=0;i<c->nc;i++) {
+        Componente *m=&c->comp[i];
+        int tipo=m->cfg.tipo;
+        if(m->salida>=0) {
+            if((tipo>=KS_PI&&tipo<=KS_TIEMPO_MUERTO)||tipo==KS_PLL)z[m->salida]=m->retenido;
+            if(tipo==KS_HALL||tipo==KS_COMPARADOR)z[m->salida]=m->modo;
+        }
+        old[i]=m->modo;
+    }
     for(it=0;it<c->max_iter_modos;it++) {
-        if(ks_consistente(c,t,lado,z)&&buscar_modos(c,t,lado,z))goto fin;
+        if(ks_consistente(c,t,lado,z)&&complementariedad(c,t,lado,z)&&buscar_modos(c,t,lado,z))goto fin;
         cambio=0;
         for(i=0;i<c->nc;i++) {
             int v=proponer(c,i,z);

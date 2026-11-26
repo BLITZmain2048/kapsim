@@ -40,6 +40,7 @@ def agregar(c,lib,tipo,nombre,nodos,**parametros):
     lib.ks_agregar_maquina.restype=ct.c_int
     lib.ks_sensor_maquina.argtypes=[ct.c_void_p,ct.c_char_p,ct.c_int,ct.c_int]
     lib.ks_sensor_maquina.restype=ct.c_int
+    if len(nombre.encode('utf-8'))>40:raise ValueError('Nombre de máquina demasiado largo para sus sensores')
     p=ConfigMaquina();lib.ks_maquina_defecto(ct.byref(p),TIPOS[tipo])
     parametros=dict(parametros)
     for a,b in [('La','Ld'),('Ke','psi_m')]:
@@ -58,12 +59,11 @@ def agregar(c,lib,tipo,nombre,nodos,**parametros):
         p.orden=L.shape[0];p.inductancias=L.ctypes.data_as(ct.POINTER(ct.c_double));matrices.append(L)
     if 'resistencias' in parametros:
         R=np.ascontiguousarray(parametros.pop('resistencias'),dtype=np.float64)
-        if R.shape!=(p.orden,):raise ValueError('Vector de resistencias incompatible')
+        if R.shape!=(p.orden,):raise ValueError('R de devanados debe tener una entrada por fila de L')
         p.resistencias=R.ctypes.data_as(ct.POINTER(ct.c_double));matrices.append(R)
-    campos=dict(p._fields_)
+    campos={k for k,_ in ConfigMaquina._fields_}-{'tamano','tipo','orden','inductancias','resistencias'}
     for k,v in parametros.items():
-        if k not in campos or k in ('tamano','tipo','inductancias','resistencias'):
-            raise ValueError(f'Parámetro de máquina desconocido: {k}')
+        if k not in campos:raise ValueError('Parámetro de máquina desconocido: '+k)
         if k in ('ic_abc','ic_rotor','ic_amortiguadores'):
             a=np.asarray(v,dtype=float)
             if a.shape!=(3,):raise ValueError('IC requiere tres corrientes')
@@ -74,10 +74,4 @@ def agregar(c,lib,tipo,nombre,nodos,**parametros):
     canales={}
     for j,canal in enumerate(CANALES+(['hall_a','hall_b','hall_c'] if tipo=='bldc' else [])):
         canales[canal]=c._comprobar(lib.ks_sensor_maquina(c.ptr,(nombre+'.'+canal).encode('utf-8'),identificador,j))
-    return Maquina(c,nombre,identificador,canales)
-
-    canales={}
-    nombres=CANALES+(['hall_a','hall_b','hall_c'] if tipo=='bldc' else [])
-    for k,canal in enumerate(nombres):
-        canales[canal]=c._comprobar(lib.ks_sensor_maquina(c.ptr,(nombre+'.'+canal).encode(),identificador,k))
     return Maquina(c,nombre,identificador,canales)

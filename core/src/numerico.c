@@ -1,6 +1,7 @@
 #include "interno.h"
 static int no_lineal(const ks_circuito *c) {
     int i;
+    if(c->complementarios)return 1;
     for(i=0;i<c->nc;i++)if(c->comp[i].cfg.tipo==KS_SHOCKLEY||c->comp[i].cfg.tipo==KS_PRODUCTO||(c->comp[i].cfg.tipo>=KS_PARK&&c->comp[i].cfg.tipo<=KS_MODULADOR_TRIFASICO)||(c->comp[i].externo&&c->comp[i].externo->contrato.no_lineal))return 1;
     return 0;
 }
@@ -20,6 +21,34 @@ static int diagnostico(ks_circuito *c,const char *causa) {
     len=strlen(c->error);
     for(i=0;i<c->nc&&len+KS_NOMBRE+2<sizeof(c->error);i++)len+=(size_t)snprintf(c->error+len,sizeof(c->error)-len," %s",c->comp[i].nombre);
     return -1;
+}
+/* §III.12: criterio de Newton por el residual del descriptor. Un potencial
+ * algebraico con alta impedancia puede oscilar al nivel de redondeo aunque
+ * satisfaga F=0. Las IC se imponen exactamente; las restricciones derivadas
+ * se resuelven en el sistema aumentado con el criterio de rango existente. */
+static double residuo_inicial(ks_circuito *c,double t,const double *e,const double *k,const double *b,const double *z,const double *dz,double *nr,double *jac) {
+    int i,j,n=c->n;
+    double norma=0;
+    memset(nr,0,(size_t)n*sizeof(double));
+    memset(jac,0,(size_t)n*n*sizeof(double));
+    ks_no_lineal(c,t,z,nr,jac);
+    for(i=0;i<n;i++) {
+        /* Las filas dinámicas definen dz; no son restricciones sobre el punto
+         * impuesto. Las IC se conservan exactamente y el sistema aumentado
+         * resuelve las derivadas de las restricciones algebraicas. */
+        if(c->dinamica[i])continue;
+        double r=nr[i]-b[i],esc=MAXIMO(1e-3,fabs(nr[i])+fabs(b[i]));
+        for(j=0;j<n;j++) {
+            double v=e[(size_t)i*n+j]*dz[j],w=k[(size_t)i*n+j]*z[j];
+            r+=v+w;
+            /* Escala de balance con el jacobiano: incluye términos grandes
+             * que se cancelan dentro de N (p.ej. caída casi nula sobre 48 V). */
+            esc+=fabs(v)+fabs(w)+fabs(jac[(size_t)i*n+j]*z[j]);
+        }
+        if(!isfinite(r)||!isfinite(esc))return INFINITY;
+        norma=MAXIMO(norma,fabs(r)/esc);
+    }
+    return norma;
 }
 /* §I.6 y §III.12: F=0, estados impuestos y derivadas de restricciones
  * algebraicas. Sólo se permiten derivadas libres, nunca potenciales libres.
@@ -45,6 +74,29 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
     zn=hold+n;
     memcpy(hold,z,(size_t)n*sizeof(double));
     ks_estampar(c,t,lado,e,k,b);
+    /* §I.6 / §III.12: ruta de índice 1. Primero se determina el punto físico
+     * con G(z)=0 e IC, sin mezclar derivadas grandes con corrientes nulas.
+     * Sólo se usa si el bloque de masa diferencial es no singular. Los modos
+     * de índice 2 (por ejemplo DCM) conservan el sistema aumentado. */
+    int masa_regular=1,nd=c->nd,*indices=malloc(MAXIMO((size_t)c->nd,1)*sizeof(int));
+    double *masa=malloc(MAXIMO((size_t)c->nd*c->nd,1)*sizeof(double));
+    Lineal prueba_masa= {
+        0
+    };
+    if(!indices||!masa) {
+        free(indices);
+        free(masa);
+        free(buf);
+        free(a);
+        free(rhs);
+        return ks_error(c,"Sin memoria de masa diferencial");
+    }
+    for(i=0,j=0;i<n;i++)if(c->dinamica[i])indices[j++]=i;
+    for(i=0;i<nd;i++)for(j=0;j<nd;j++)masa[(size_t)i*nd+j]=e[(size_t)indices[i]*n+indices[j]];
+    if(nd&&ks_lu_densa.factorizar(&prueba_masa,masa,nd))masa_regular=0;
+    ks_lu_densa.liberar(&prueba_masa);
+    free(indices);
+    free(masa);
     for(i=0;i<c->nc;i++) {
         Componente *m=&c->comp[i];
         int tipo=m->cfg.tipo,pa=m->cfg.nodos[0],pb=m->cfg.nodos[1];
@@ -72,48 +124,77 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
                 break;
             }
         }
-        for(i=0;i<n;i++) {
-            rhs[i]=b[i]-nr[i];
-            for(j=0;j<n;j++) {
-                a[i*nn+j]=k[i*n+j]+jac[i*n+j];
-                a[i*nn+n+j]=e[i*n+j];
-                rhs[i]+=jac[i*n+j]*z[j];
+        int punto_regular=0;
+        if(masa_regular) {
+            row=0;
+            for(i=0;i<n;i++)if(c->dinamica[i]) {
+                a[(size_t)row*n+i]=1;
+                rhs[row++]=hold[i];
+            }
+            for(i=0;i<n;i++)if(!c->dinamica[i]) {
+                rhs[row]=b[i]-nr[i];
+                for(j=0;j<n;j++) {
+                    a[(size_t)row*n+j]=k[(size_t)i*n+j]+jac[(size_t)i*n+j];
+                    rhs[row]+=jac[(size_t)i*n+j]*z[j];
+                }
+                row++;
+            }
+            if(!ks_resolver_rango(a,rhs,n,n,1e-13)) {
+                punto_regular=1;
+                rc=0;
             }
         }
-        row=n;
-        for(i=0;i<n;i++)if(c->dinamica[i]) {
-            a[row*nn+i]=1;
-            rhs[row++]=hold[i];
+        if(!punto_regular) {
+            memset(a,0,(size_t)nn*nn*sizeof(double));
+            memset(rhs,0,(size_t)nn*sizeof(double));
+            for(i=0;i<n;i++) {
+                rhs[i]=b[i]-nr[i];
+                for(j=0;j<n;j++) {
+                    a[i*nn+j]=k[i*n+j]+jac[i*n+j];
+                    a[i*nn+n+j]=e[i*n+j];
+                    rhs[i]+=jac[i*n+j]*z[j];
+                }
+            }
+            row=n;
+            for(i=0;i<n;i++)if(c->dinamica[i]) {
+                a[row*nn+i]=1;
+                rhs[row++]=hold[i];
+            }
+            for(i=0;i<n;i++)if(!c->dinamica[i]) {
+                for(j=0;j<n;j++)a[row*nn+n+j]=k[i*n+j]+jac[i*n+j];
+                rhs[row++]=der[i];
+            }
+            rc=ks_resolver_rango(a,rhs,nn,n,1e-13);
         }
-        for(i=0;i<n;i++)if(!c->dinamica[i]) {
-            for(j=0;j<n;j++)a[row*nn+n+j]=k[i*n+j]+jac[i*n+j];
-            rhs[row++]=der[i];
-        }
-        rc=ks_resolver_rango(a,rhs,nn,n,1e-13);
         if(rc)break;
         for(i=0;i<n;i++)if(!isfinite(rhs[i]))rc=-4;
         if(rc)break;
         memcpy(zn,rhs,(size_t)n*sizeof(double));
+        /* §III.12: IC impuestas preservadas exactamente durante la proyección. */ for(i=0;i<n;i++)if(c->dinamica[i])zn[i]=hold[i];
+        if(ks_proyectar_medidas(c,zn)) {
+            rc=-1;
+            break;
+        }
         if(!nl) {
             memcpy(z,zn,(size_t)n*sizeof(double));
             break;
         }
         {
-            double change=0,alpha=1;
+            double alpha=1;
             for(i=0;i<c->nc;i++)if(c->comp[i].cfg.tipo==KS_SHOCKLEY) {
                 j=c->comp[i].estado;
                 if(zn[j]-z[j]>.15)alpha=MINIMO(alpha,.15/(zn[j]-z[j]));
             }
             for(i=0;i<n;i++) {
                 double dz=alpha*(zn[i]-z[i]);
-                change=MAXIMO(change,fabs(dz)/(1+fabs(z[i])));
                 z[i]+=dz;
             }
             c->estad.iteraciones_newton++;
-            if(change<1e-11)break;
+            if(residuo_inicial(c,t,e,k,b,z,rhs+n,nr,jac)<1e-11)break;
         }
     }
     if(nl&&it==100)rc=-4;
+    if(rc)memcpy(z,hold,(size_t)n*sizeof(double));
     free(buf);
     free(a);
     free(rhs);
@@ -214,9 +295,6 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
         memcpy(out,z,(size_t)n*sizeof(double));
         for(it=0;it<100;it++) {
             double norm=residual(c,fin,a,rhs,out,r,jac),lambda=1;
-#ifdef KS_DEPURAR_NEWTON
-            if(it<3||it==10||it==99)fprintf(stderr,"Newton t=%.9g fin=%.9g iter=%d norma=%.9g\n",t,fin,it,norm);
-#endif
             c->estad.iteraciones_newton++;
             if(norm<1e-11)break;
             for(i=0;i<n;i++) {

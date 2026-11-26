@@ -201,8 +201,8 @@ fase 2 los modelos de máquina y la validación de su balance electromecánico.
 - Las discontinuidades reales usan reinicios Euler. Los relojes inertes no
   disipan energía. Los ensayos RC/RL con tres pasos verifican orden 2; los
   convertidores conmutados requieren además refinamiento temporal.
-- Sin recuperación inversa, carga de compuerta, pérdidas tabuladas, térmica,
-  saturación magnética ni máquinas implementadas. No se anuncian esas funciones.
+- Sin recuperación inversa, carga de compuerta, pérdidas tabuladas, térmica ni
+  saturación magnética. La biblioteca EMT de máquinas se describe abajo.
 - Ensayos analíticos y energéticos propios; no comparación ejecutada con PLECS.
 
 Los umbrales internos de modo son `1e-10` en la superficie; la eliminación de
@@ -225,3 +225,44 @@ o CSV fija el error del circuito cuando existe un propietario. Sin circuito
 no hay un objeto donde almacenar error: se devuelve NULL, -1 o cero según
 el contrato del accesor. El wrapper Python lanza RuntimeError al usar un
 circuito cerrado; sus resultados son copias NumPy y sobreviven al cierre.
+
+## Máquinas y robustez del acoplamiento, fase 2
+
+`maquinas.c` construye descriptores dinámicos nativos de DC, PMSM, inducción,
+síncrona y BLDC. Sus puertos eléctricos/rotacionales contribuyen a KCL y sus
+flujos, corrientes diferenciales y ángulo pertenecen a z. Los jacobianos usan
+diferenciación automática directa en C. Los sensores son restricciones
+algebraicas globales; Hall y los quiebres BLDC aportan superficies angulares.
+No existe otro integrador de máquina o de par. Save/restore global incluye
+los estados, modos Hall y memorias discretas. El contexto de parámetros es
+inmutable y propiedad del circuito.
+
+La inicialización (§III.12) comprueba el bloque diferencial de masa. Cuando
+el punto es de índice 1 resuelve primero IC y restricciones algebraicas; si
+son singulares conserva el sistema aumentado de índice 2 (incluido DCM).
+La eliminación de rango utiliza temporales `long double`, con API y datos
+double y los mismos umbrales de rango. En compiladores donde long double no
+amplía double no se ha verificado esta mejora de redondeo.
+
+El criterio inicial evalúa las restricciones algebraicas escaladas con K y
+el jacobiano de N. Las filas dinámicas determinan derivadas, y los estados
+impuestos se preservan exactamente. Los candidatos Newton retraen las
+identidades algebraicas de observadores y funciones del grafo (por ejemplo
+W proporcional a i²) sin avanzar tiempo ni alterar estados físicos, modos
+o memoria confirmada. Así un observador de pendiente inicial cero no bloquea
+el amortiguamiento del sistema físico.
+
+La estabilización intenta superficies violadas y, si la topología propuesta
+es inconsistente, una resolución simultánea semisuave de complementariedad
+Fischer–Burmeister para las ramas unilaterales habilitadas. Su resultado sólo
+propone modos: se vuelve a resolver el modelo ON/OFF exacto y se comprueban
+las superficies. La búsqueda acotada configurable queda como último recurso.
+No se añade conductancia de regularización. Se conserva la causa original
+cuando el error no corresponde a un problema de modos.
+
+PLL SRF se ejecuta en sus relojes C; PR usa la transferencia continua global.
+El PI admite una cuarta entrada opcional con el voltaje limitado disponible
+para retrocálculo. Los bloques que coinciden temporalmente leen el mismo t−,
+se confirman una vez y sus salidas forman t+. El PWM y tiempo muerto siguen
+la cola canónica de eventos de fase 1.1. Los detalles físicos, unidades,
+inicialización y restricciones están en [MODELOS_MAQUINAS.md](MODELOS_MAQUINAS.md).

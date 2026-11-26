@@ -201,3 +201,9 @@ El parser lee líneas, listas y conexiones con memoria dinámica. PWL,
 transferencias y retardos tienen tamaño limitado por memoria e índices, sin
 las cotas 16/8/16 de fase 1. NaN e infinito se rechazan. Un muestreo sin cambio
 de salida conserva una sola fila con `lado=0`; t−/t+ indica un cambio real.
+
+En fase 2 los modelos de máquina y las nuevas cargas rotacionales se
+construyen mediante la API C o `Circuito.maquina`, `carga_rotacional` y
+`reductor` de Python. Este formato aún no incorpora una declaración de sus
+puertos/matrices. Los cuatro ejemplos reproducibles están en
+`examples/maquinas/accionamientos.py`; véase `MODELOS_MAQUINAS.md`.

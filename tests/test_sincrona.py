@@ -63,6 +63,7 @@ def test_corto_subtransitorio_y_balance(medir):
             integral=np.cumsum(.5*(neto[:-1]+neto[1:])*dt)
             escala=max(np.trapezoid(abs(pin_e)+abs(pin_m),t),np.max(abs(W-W[0])),1e-9)
             errores.append(np.max(abs(integral-(W[1:]-W[0])))/escala)
+            medir('Síncrona cortocircuito',f'error energía normalizado h={h}',errores[-1],'<1e-3 al refinar')
             ventanas=[(.02,.04),(.06,.08),(.28,.3)]
             rms=[math.sqrt(np.trapezoid(corr[(t>=a)&(t<=b)]**2,t[(t>=a)&(t<=b)])/(b-a)) for a,b in ventanas]
             assert rms[0]>rms[1]>rms[2]
@@ -71,3 +72,25 @@ def test_corto_subtransitorio_y_balance(medir):
     medir('Síncrona cortocircuito','error energía normalizado h/2',errores[1],'<1e-3 y <0.7*error_h')
     assert errores[1]<1e-3 and errores[1]<.7*errores[0]
     assert abs(picos[1]/picos[0]-1)<.002
+
+
+def test_rotor_liso_segundo_q_dinamico(medir):
+    # La opción de seis circuitos se ejecuta, además de validar su matriz.
+    from pathlib import Path
+    import sys
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'examples/maquinas'))
+    from accionamientos import generador_sincrono
+    c,M=generador_sincrono(6)
+    with c:
+        r=c.simular(tiempo_final=.1,paso_max=2e-5,adaptativo=0)
+        t=r['t'];w=M.leer(r,'velocidad');te=M.leer(r,'par')
+        # nf=6: corrientes f,kd,kq,kq2 en índices internos 8,9,10,11.
+        campo=r['v:f']*r['x:M:8']
+        pin=sum(r['v:'+n]*M.leer(r,'i'+n) for n in 'abc')+campo-te*w
+        neto=pin-M.leer(r,'perdidas');W=M.leer(r,'energia')
+        integral=np.cumsum(.5*(neto[:-1]+neto[1:])*np.diff(t))
+        escala=max(np.trapezoid(abs(pin)+M.leer(r,'perdidas'),t),1e-9)
+        error=float(np.max(abs(integral-W[1:]+W[0]))/escala)
+        assert error<1e-4 and np.max(abs(r['x:M:11']))>1e-5
+        assert np.min(M.leer(r,'perdidas'))>=0
+        medir('Síncrona rotor liso 6 circuitos','error energía normalizado',error,'<1e-4')

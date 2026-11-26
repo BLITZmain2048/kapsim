@@ -82,6 +82,7 @@ struct ks_circuito {
     size_t cap_nodos,cap_comp,cap_acop,cap_variables,cap_seleccion;
     int fallo_memoria,max_iter_modos,max_busqueda_modos;
     int reinicio,cambio_evento;
+    int *complementarios;
     ks_opciones op;
     ks_estadisticas estad;
     Evento *cola;

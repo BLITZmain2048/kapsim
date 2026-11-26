@@ -1,4 +1,4 @@
-# KAPSIM — fase 1
+# KAPSIM — fases 1, 1.1 y 2
 
 Simulador de circuitos conmutados y control, núcleo C99 compartido sin dependencias
 externas numéricas, consola y envoltorio ctypes. SI instantáneo, MNA descriptor,
@@ -65,3 +65,43 @@ La [arquitectura](docs/ARQUITECTURA.md), el [formato](docs/FORMATO_NETLIST.md) y
 los [contratos](docs/CONTRATOS_MODELOS.md) describen ecuaciones, parámetros,
 semántica y límites. El [informe de entrega](../../03_entregables/INFORME_FASE1.md)
 contiene medidas y cobertura. No se afirma equivalencia comercial con PLECS.
+
+## Máquinas y accionamientos
+
+La fase 2 incorpora DC fija/campo independiente, PMSM saliente, inducción jaula
+y rotor bobinado, síncrona con campo y amortiguadores y BLDC con Hall. Las
+ecuaciones eléctricas y mecánicas se resuelven juntas en C; los constructores
+Python no integran estados. Véase [modelos y convenciones](docs/MODELOS_MAQUINAS.md)
+y el [informe de fase 2](../../03_entregables/INFORME_FASE2.md).
+
+Después de compilar, desde esta carpeta:
+
+```powershell
+$env:PYTHONPATH="$PWD\python"
+$env:KAPSIM_LIB="$PWD\build\kapsim_core.dll"
+python -B examples\maquinas\graficar.py
+```
+
+Genera arranque directo de inducción, PMSM con inversor PWM y FOC, generador
+síncrono con carga y BLDC con conmutación Hall. `--caso pmsm_foc` ejecuta sólo
+ese ejemplo; `--solo-graficos` vuelve a dibujar los datos conservados. El FOC
+simula 0,2 s con PWM de 10 kHz, paso máximo de 10 µs y tiempo muerto de 2 µs;
+puede requerir varios minutos con LU densa.
+
+Los PNG quedan en `examples/maquinas/` y en
+`03_entregables/ejemplos_fase2/`. Esa entrega contiene CSV con columnas
+seleccionadas, NPZ con todas las incógnitas y caras de eventos, bitácoras,
+metadatos y SHA256. No se suavizan ni remuestrean las curvas. Los cuatro
+circuitos están en `examples/maquinas/accionamientos.py`. Las máquinas se
+construyen mediante API C/Python; su sintaxis específica en `.ksim` queda
+pendiente. `kapsim.unidades` convierte explícitamente datos de placa a SI.
+
+La batería completa se ejecuta con `build.bat --probar`. Desde la raíz del
+proyecto canónico, la regresión independiente adicional es:
+
+```powershell
+python -B 02_trabajo/fase1_1/ejecutar_revision.py
+```
+
+El ejecutor conserva una carpeta nueva por corrida y usa copias idénticas de
+los scripts protegidos de revisión, sin editar `04_notas/revision_fase1/`.

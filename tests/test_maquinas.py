@@ -69,6 +69,7 @@ def test_pmsm_par_energia_refinamiento(Lq,medir):
             exacta=3*(.1*iq+(.005-Lq)*id*iq)
             assert np.max(abs(M.leer(r,'par')-exacta))<1e-10
             errores.append(energia_normalizada(r,M,J=.02,B=.001))
+            medir('PMSM Lq='+str(Lq),f'error energía normalizado h={h}',errores[-1],'<1e-4 al refinar')
     medir('PMSM Lq='+str(Lq),'error energético normalizado h/2',errores[1],'<1e-4 y <0.35*error_h')
     assert errores[1]<1e-4 and errores[1]<.35*errores[0]
 

@@ -127,6 +127,7 @@ void ks_estampar(ks_circuito *c,double t,int lado,double *e,double *k,double *b)
             case KS_SCR:
             case KS_CANAL_IGBT:
             /* §I.5, §II.4.1–2, §II.5.1–3: dimensión fija. */ incidencia(k,n,a,d,r);
+            if(c->complementarios&&c->complementarios[id])break;
             if(m->modo) {
                 tension(k,n,r,a,d,1);
                 poner(k,n,r,r,-q->p[0]);
@@ -303,6 +304,23 @@ void ks_no_lineal(ks_circuito *c,double t,const double *z,double *r,double *j) {
                 if(j)for(col=0;col<local;col++)poner(j,n,ext->mapa[row],ext->mapa[col],jl[row*local+col]);
             }
             free(mem);
+        }
+        if(c->complementarios&&c->complementarios[id]) {
+            /* §I.9 / §II.4.2: Fischer–Burmeister, respaldo semisuave.
+             * a=i-Goff*v >=0; b=Vf*(1-Ron*Goff)-v+Ron*i >=0; a*b=0.
+             * Escalas numéricas explícitas 1 A y 1 V, SI. No modifica z ni sigma. */
+            int p=nodo(c,q->nodos[0]),d=nodo(c,q->nodos[1]);
+            double v=(p<0?0:z[p])-(d<0?0:z[d]),i=z[m->rama];
+            double aa=i-q->p[1]*v,bb=q->p[2]*(1-q->p[0]*q->p[1])-v+q->p[0]*i;
+            double rho=hypot(aa,bb),den=rho+aa+bb;
+            double f=(aa>=0&&bb>=0&&den>0)?-2*(aa/den)*bb:rho-aa-bb;
+            double da=rho?aa/rho-1:sqrt(.5)-1,db=rho?bb/rho-1:sqrt(.5)-1;
+            r[m->rama]+=f;
+            if(j) {
+                poner(j,n,m->rama,m->rama,da+q->p[0]*db);
+                poner(j,n,m->rama,p,-q->p[1]*da-db);
+                poner(j,n,m->rama,d,q->p[1]*da+db);
+            }
         }
         if(q->tipo==KS_PARK||q->tipo==KS_INVERSA_PARK||q->tipo==KS_MODULADOR_TRIFASICO) {
             int idx=(int)q->p[0],l,ind[4];
