@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import numpy as np
 
-TIPOS = 'R C L V I transformador interruptor diodo shockley scr inercia friccion par velocidad eje amperimetro voltimetro sensor_velocidad sensor_angulo constante ganancia suma producto integrador transferencia saturacion comparador pi integrador_discreto transferencia_discreta zoh retardo pwm tiempo_muerto igbt_canal externo clarke park inversa_park modulador_trifasico'.split()
+TIPOS = 'R C L V I transformador interruptor diodo shockley scr inercia friccion par velocidad eje amperimetro voltimetro sensor_velocidad sensor_angulo constante ganancia suma producto integrador transferencia saturacion comparador pi integrador_discreto transferencia_discreta zoh retardo pwm tiempo_muerto igbt_canal externo clarke park inversa_park modulador_trifasico sensor_maquina hall pll'.split()
 ONDAS = ['dc', 'seno_pico', 'seno_rms', 'escalon', 'pwl']
 DOMINIOS = {'electrico': 0, 'rotacional': 1, 'termico': 2}
 
@@ -180,6 +180,30 @@ class Circuito:
         return self._comprobar(_lib.ks_agregar_modelo_dinamico(self.ptr,nombre.encode(),ids,ct.byref(m)))
     def conectar(self, origen, destino, puerto=0):
         self._comprobar(_lib.ks_conectar(self.ptr, self._id(destino), puerto, self._id(origen)))
+    def maquina(self,tipo,nombre,nodos,**parametros):
+        from .maquinas import agregar
+        return agregar(self,_lib,tipo,nombre,nodos,**parametros)
+    def carga_rotacional(self,nombre,eje,referencia,tipo='ventilador',k=0.,epsilon=.01):
+        fn=_lib.ks_carga_rotacional
+        fn.argtypes=[ct.c_void_p,ct.c_char_p,ct.c_int,ct.c_int,ct.c_int,ct.c_double,ct.c_double]
+        fn.restype=ct.c_int
+        return self._comprobar(fn(self.ptr,nombre.encode(),self._nodo(eje),self._nodo(referencia),{'ventilador':0,'coulomb':1}[tipo],k,epsilon))
+    def reductor(self,nombre,nodos,relacion):
+        if len(nodos)!=4:raise ValueError('Reductor requiere cuatro nodos rotacionales')
+        fn=_lib.ks_reductor
+        fn.argtypes=[ct.c_void_p,ct.c_char_p,ct.POINTER(ct.c_int),ct.c_double];fn.restype=ct.c_int
+        ns=(ct.c_int*4)(*(self._nodo(n) for n in nodos))
+        return self._comprobar(fn(self.ptr,nombre.encode(),ns,relacion))
+    def pr(self,nombre,entrada,kp,kr,omega0,ancho):
+        # §IV.12: realización canónica global de la transferencia PR finita.
+        if not np.all(np.isfinite([kp,kr,omega0,ancho])) or omega0<0 or ancho<=0:
+            raise ValueError('Parámetros PR inválidos')
+        return self.agregar('transferencia',nombre,entradas=[entrada],a=[1,2*ancho,omega0**2],b=[kp,2*ancho*(kp+kr),kp*omega0**2])
+    def pll(self,nombre,entradas,periodo,omega_nominal,kp,ki,vmin,omega_min,omega_max,theta0=0.):
+        # §IV.11: ambas salidas comparten recurrencia y reloj; no integran en Python.
+        p=[omega_nominal,kp,ki,vmin,omega_min,omega_max,theta0]
+        return {salida:self.agregar('pll',nombre+'.'+salida,p=p+[indice],entradas=entradas,periodo=periodo)
+                for indice,salida in enumerate(['angulo','frecuencia'])}
     def acoplar(self, l1, l2, k):
         self._comprobar(_lib.ks_acoplar(self.ptr, self._id(l1), self._id(l2), k))
     def semiconductor(self, tipo, nombre, p, n, compuerta, ron=0., goff=0., vf=0.):

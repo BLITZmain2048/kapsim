@@ -1,7 +1,7 @@
 #include "interno.h"
 static int no_lineal(const ks_circuito *c) {
     int i;
-    for(i=0;i<c->nc;i++)if(c->comp[i].cfg.tipo==KS_SHOCKLEY||c->comp[i].cfg.tipo==KS_PRODUCTO||c->comp[i].cfg.tipo>=KS_PARK||(c->comp[i].externo&&c->comp[i].externo->contrato.no_lineal))return 1;
+    for(i=0;i<c->nc;i++)if(c->comp[i].cfg.tipo==KS_SHOCKLEY||c->comp[i].cfg.tipo==KS_PRODUCTO||(c->comp[i].cfg.tipo>=KS_PARK&&c->comp[i].cfg.tipo<=KS_MODULADOR_TRIFASICO)||(c->comp[i].externo&&c->comp[i].externo->contrato.no_lineal))return 1;
     return 0;
 }
 static uint64_t firma(const ks_circuito *c) {
@@ -214,6 +214,9 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
         memcpy(out,z,(size_t)n*sizeof(double));
         for(it=0;it<100;it++) {
             double norm=residual(c,fin,a,rhs,out,r,jac),lambda=1;
+#ifdef KS_DEPURAR_NEWTON
+            if(it<3||it==10||it==99)fprintf(stderr,"Newton t=%.9g fin=%.9g iter=%d norma=%.9g\n",t,fin,it,norm);
+#endif
             c->estad.iteraciones_newton++;
             if(norm<1e-11)break;
             for(i=0;i<n;i++) {
@@ -228,6 +231,10 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
             ks_lu_densa.resolver(&local,delta,n);
             do {
                 for(i=0;i<n;i++)trial[i]=out[i]+lambda*delta[i];
+                if(ks_proyectar_medidas(c,trial)) {
+                    rc=-1;
+                    break;
+                }
                 if(residual(c,fin,a,rhs,trial,rt,NULL)<norm*(1-1e-4*lambda))break;
                 lambda*=.5;
             }

@@ -32,12 +32,17 @@ def ejecutar(args):
 ejecutar([gcc, *opciones, '-DKS_COMPILAR_DLL', '-shared', *([] if os.name == 'nt' else ['-fPIC']), *fuentes, '-o', dll, '-lm'])
 for nombre, fuente in [('kapsim', 'cli/principal.c'), ('pruebas_c', 'tests/pruebas_c.c')]:
     ejecutar([gcc, *opciones, fuente, '-Lbuild', '-lkapsim_core', *([] if os.name == 'nt' else ['-Wl,-rpath,$ORIGIN']), '-o', salida / (nombre + ('.exe' if os.name == 'nt' else '')), '-lm'])
+pruebas_internas=['pruebas_lu','pruebas_jacobianos']
+for nombre in pruebas_internas:
+    adicionales=['core/src/lineal.c'] if nombre=='pruebas_lu' else fuentes
+    ejecutar([gcc,*opciones,'-Icore/src','-DKS_ESTATICO','tests/'+nombre+'.c',*adicionales,'-o',salida/(nombre+('.exe' if os.name=='nt' else '')),'-lm'])
 if '--probar' in sys.argv:
     os.environ['PYTHONPATH'] = str(raiz / 'python')
     os.environ['KAPSIM_LIB'] = str(dll)
     os.environ['KAPSIM_CLI'] = str(salida / ('kapsim.exe' if os.name == 'nt' else 'kapsim'))
     ejecutar([salida / ('pruebas_c.exe' if os.name == 'nt' else 'pruebas_c')])
-    ejecutar([sys.executable, '-m', 'pytest', 'tests', '-q'])
+    for nombre in pruebas_internas:ejecutar([salida/(nombre+('.exe' if os.name=='nt' else ''))])
+    ejecutar([sys.executable, '-B', '-m', 'pytest', 'tests', '-q'])
     fuentes_verificadas={}
     for carpeta in ['core','cli','python','tests']:
         for archivo in sorted((raiz/carpeta).rglob('*')):
@@ -45,7 +50,7 @@ if '--probar' in sys.argv:
                 fuentes_verificadas[archivo.relative_to(raiz).as_posix()]=hashlib.sha256(archivo.read_bytes()).hexdigest()
     evidencia={
         'fecha_utc':datetime.now(timezone.utc).isoformat(),
-        'compilacion':'correcta', 'prueba_c':0, 'pytest':0,
+        'compilacion':'correcta', 'prueba_c':0, 'pruebas_c_ejecutadas':3, 'pytest':0,
         'compilador':subprocess.check_output([gcc,'--version'],text=True).splitlines()[0],
         'python':sys.version.split()[0], 'fuentes_sha256':fuentes_verificadas,
     }

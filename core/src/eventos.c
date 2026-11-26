@@ -68,6 +68,21 @@ double ks_superficie(ks_circuito *c,int id,const double *z) {
     ks_config *q=&m->cfg;
     double u=ks_senal(c,q->entradas[0],z),v;
     switch(q->tipo) {
+        case KS_EXTERNO:
+        if(m->externo&&m->externo->eventos_angulares) {
+            double ang=z[m->estado+m->externo->base_sensores+2];
+            double centro=KS_PI_NUM/6+(m->modo+.5)*KS_PI_NUM/3;
+            double delta=remainder(ang-centro,2*KS_PI_NUM);
+            return KS_PI_NUM/6-fabs(delta);
+        }
+        return 1;
+        case KS_HALL:
+        {
+            Componente *origen=&c->comp[(int)q->p[1]];
+            double ang=z[origen->estado+origen->externo->base_sensores+2];
+            v=sin(ang+((int)q->p[0]==13?-2:(int)q->p[0]==14?2:0)*KS_PI_NUM/3);
+            return m->modo?v:-v;
+        }
         case KS_INTERRUPTOR:
         return m->modo?u-.5:.5-u;
         case KS_DIODO:
@@ -98,6 +113,15 @@ static int proponer(ks_circuito *c,int id,const double *z) {
     ks_config *q=&m->cfg;
     double u=ks_senal(c,q->entradas[0],z);
     switch(q->tipo) {
+        case KS_EXTERNO:
+        if(m->externo&&m->externo->eventos_angulares) {
+            double ang=z[m->estado+m->externo->base_sensores+2],u=fmod(ang-KS_PI_NUM/6,2*KS_PI_NUM);
+            if(u<0)u+=2*KS_PI_NUM;
+            if(ks_superficie(c,id,z)<-1e-10)return (int)floor(u/(KS_PI_NUM/3))%6;
+        }
+        return m->modo;
+        case KS_HALL:
+        return ks_superficie(c,id,z)<-1e-10?!m->modo:m->modo;
         case KS_INTERRUPTOR:
         return u>.5+1e-10?1:u<.5-1e-10?0:m->modo;
         case KS_CANAL_IGBT:
@@ -268,7 +292,7 @@ int ks_programar(ks_circuito *c) {
             0
         };
         e.id=i;
-        if(q->tipo>=KS_PI&&q->tipo<=KS_PWM) {
+        if((q->tipo>=KS_PI&&q->tipo<=KS_PWM)||q->tipo==KS_PLL) {
             e.tipo=q->tipo==KS_PWM?2:1;
             e.t=q->origen;
             if(ks_encolar(c,e))return -1;
@@ -315,8 +339,27 @@ int ks_eventos_tiempo(ks_circuito *c,double *previo) {
                 /* informe §IV.4, secuencia exacta. */ v=u-ks_senal(c,q->entradas[1],previo);
                 raw=q->p[0]*v+m->memoria[0]+ks_senal(c,q->entradas[2],previo);
                 m->retenido=MINIMO(q->p[4],MAXIMO(q->p[3],raw));
-                m->memoria[0]+=q->periodo*(q->p[1]*v+q->p[2]*(m->retenido-raw));
+                m->memoria[0]+=q->periodo*(q->p[1]*v+q->p[2]*((q->entradas[3]<0?m->retenido:ks_senal(c,q->entradas[3],previo))-raw));
                 break;
+                case KS_PLL:
+                {
+                    /* §IV.11: SRF normalizado, frecuencia limitada y congelación
+                     * de integrador sin tensión. Cada salida tiene el mismo reloj. */
+                    double abc[3],ab[3],dq[3],amplitud,epsilon=0,omega;
+                    for(j=0;j<3;j++)abc[j]=ks_senal(c,q->entradas[j],previo);
+                    if(ks_clarke(abc,ab)||ks_park(ab,m->memoria[0],dq))return ks_error(c,"PLL: señal no finita");
+                    amplitud=hypot(ab[0],ab[1]);
+                    if(amplitud>=q->p[3])epsilon=dq[1]/amplitud;
+                    raw=q->p[0]+q->p[1]*epsilon+m->memoria[1];
+                    omega=amplitud<q->p[3]?m->memoria[2]:MINIMO(q->p[5],MAXIMO(q->p[4],raw));
+                    m->memoria[2]=omega;
+                    m->retenido=q->p[7]==0?m->memoria[0]:omega;
+                    if(amplitud>=q->p[3]&&(omega==raw||(omega==q->p[5]&&epsilon<0)||(omega==q->p[4]&&epsilon>0)))m->memoria[1]+=q->periodo*q->p[2]*epsilon;
+                    m->memoria[0]=fmod(m->memoria[0]+q->periodo*omega,2*KS_PI_NUM);
+                    if(m->memoria[0]<0)m->memoria[0]+=2*KS_PI_NUM;
+                    m->memoria[2]=omega;
+                    break;
+                }
                 case KS_INTEGRADOR_DISCRETO:
                 /* §IV.4: I0 se publica sin integrar en k=0. */ if(m->muestras) {
                     v=q->p[1]==0?m->entrada_previa:q->p[1]==1?u:.5*(u+m->entrada_previa);

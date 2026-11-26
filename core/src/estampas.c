@@ -208,6 +208,17 @@ void ks_estampar(ks_circuito *c,double t,int lado,double *e,double *k,double *b)
                 poner(k,n,y,entrada,-peso);
             }
             break;
+            case KS_SENSOR_MAQUINA:
+            {
+                Componente *origen=&c->comp[(int)q->p[1]];
+                poner(k,n,y,y,1);
+                poner(k,n,y,origen->estado+origen->externo->base_sensores+(int)q->p[0],-1);
+                break;
+            }
+            case KS_HALL:
+            poner(k,n,y,y,1);
+            b[y]=m->modo;
+            break;
             case KS_PARK:
             case KS_INVERSA_PARK:
             case KS_MODULADOR_TRIFASICO:
@@ -286,7 +297,7 @@ void ks_no_lineal(ks_circuito *c,double t,const double *z,double *r,double *j) {
             res=valores+local;
             jl=res+local;
             for(row=0;row<local;row++)if(ext->mapa[row]>=0)valores[row]=z[ext->mapa[row]];
-            ext->contrato.no_lineal(t,valores,res,jl,ext->contrato.contexto);
+            ext->contrato.no_lineal(t,valores,res,ext->propiedad&&!j?NULL:jl,ext->contrato.contexto);
             for(row=0;row<local;row++) {
                 if(ext->mapa[row]>=0)r[ext->mapa[row]]+=res[row];
                 if(j)for(col=0;col<local;col++)poner(j,n,ext->mapa[row],ext->mapa[col],jl[row*local+col]);

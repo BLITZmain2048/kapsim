@@ -45,6 +45,10 @@ int ks_iniciar(ks_circuito *c,const ks_opciones *p) {
         m->retenido=m->entrada_previa=0;
         if(m->nmem)memset(m->memoria,0,m->nmem*sizeof(double));
         if(m->cfg.tipo==KS_PI)m->memoria[0]=m->cfg.p[5];
+        if(m->cfg.tipo==KS_PLL) {
+            m->memoria[0]=m->cfg.p[6];
+            m->memoria[2]=m->cfg.p[0];
+        }
         if(m->cfg.tipo==KS_INTEGRADOR_DISCRETO)m->retenido=m->cfg.p[0];
         if(m->cfg.tipo==KS_RETARDO) {
             m->retenido=m->cfg.p[1];
@@ -240,6 +244,10 @@ int ks_avanzar(ks_circuito *c,double hasta) {
                 if(m->cfg.tipo==KS_SATURACION) {
                     double u=ks_senal(c,m->cfg.entradas[0],cand);
                     m->modo=antes?0:(u>m->cfg.p[1]?1:-1);
+                }
+                else if(m->cfg.tipo==KS_EXTERNO&&m->externo&&m->externo->eventos_angulares) {
+                    double w=cand[m->estado+m->externo->base_sensores+1];
+                    m->modo=(antes+(w>=0?1:5))%6;
                 }
                 else m->modo=!m->modo;
             }

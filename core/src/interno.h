@@ -21,6 +21,8 @@ typedef struct {
     ks_modelo_dinamico contrato;
     int *nodos,*mapa;
     double *E,*K,*b;
+    void *propiedad;
+    int tipo_maquina,base_sensores,eventos_angulares;
 }
 ModeloExterno;
 typedef struct {
@@ -139,6 +141,7 @@ int ks_anotar(ks_circuito *c,int id,int antes,int despues,int tipo);
 void ks_limpiar_resultado(ks_resultado *r);
 int ks_preparar_resultado(ks_circuito *c);
 int ks_registrar(ks_circuito *c,int lado);
+int ks_proyectar_medidas(ks_circuito *c,double *candidato);
 double ks_senal(const ks_circuito *c,int id,const double *z);
 int ks_resolver_rango(double *a,double *b,int n,int requeridas,double tol);
 #endif

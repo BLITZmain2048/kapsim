@@ -87,6 +87,8 @@ static const Tipo tipos[]= {
     }, {
         "modulador_trifasico",KS_MODULADOR_TRIFASICO,0
     }, {
+        "pll",KS_PLL,0
+    }, {
         "igbt_canal",KS_CANAL_IGBT,2
     }
 };

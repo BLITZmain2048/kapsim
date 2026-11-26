@@ -30,7 +30,7 @@ extern "C" {
     KS_API void ks_destruir(ks_circuito *c);
     KS_API const char *ks_ultimo_error(const ks_circuito *c);
     typedef enum {
-        KS_R, KS_C, KS_L, KS_V, KS_I, KS_TRANSFORMADOR, KS_INTERRUPTOR, KS_DIODO, KS_SHOCKLEY, KS_SCR, KS_INERCIA, KS_FRICCION, KS_PAR, KS_VELOCIDAD, KS_EJE, KS_AMPERIMETRO, KS_VOLTIMETRO, KS_SENSOR_VELOCIDAD, KS_SENSOR_ANGULO, KS_CONSTANTE, KS_GANANCIA, KS_SUMA, KS_PRODUCTO, KS_INTEGRADOR, KS_TRANSFERENCIA, KS_SATURACION, KS_COMPARADOR, KS_PI, KS_INTEGRADOR_DISCRETO, KS_TRANSFERENCIA_DISCRETA, KS_ZOH, KS_RETARDO, KS_PWM, KS_TIEMPO_MUERTO, KS_CANAL_IGBT, KS_EXTERNO, KS_CLARKE, KS_PARK, KS_INVERSA_PARK, KS_MODULADOR_TRIFASICO
+        KS_R, KS_C, KS_L, KS_V, KS_I, KS_TRANSFORMADOR, KS_INTERRUPTOR, KS_DIODO, KS_SHOCKLEY, KS_SCR, KS_INERCIA, KS_FRICCION, KS_PAR, KS_VELOCIDAD, KS_EJE, KS_AMPERIMETRO, KS_VOLTIMETRO, KS_SENSOR_VELOCIDAD, KS_SENSOR_ANGULO, KS_CONSTANTE, KS_GANANCIA, KS_SUMA, KS_PRODUCTO, KS_INTEGRADOR, KS_TRANSFERENCIA, KS_SATURACION, KS_COMPARADOR, KS_PI, KS_INTEGRADOR_DISCRETO, KS_TRANSFERENCIA_DISCRETA, KS_ZOH, KS_RETARDO, KS_PWM, KS_TIEMPO_MUERTO, KS_CANAL_IGBT, KS_EXTERNO, KS_CLARKE, KS_PARK, KS_INVERSA_PARK, KS_MODULADOR_TRIFASICO, KS_SENSOR_MAQUINA, KS_HALL, KS_PLL
     }
     ks_tipo;
     typedef enum {
@@ -136,6 +136,38 @@ extern "C" {
     KS_API int ks_modular_trifasico_saturado(const double v[3],double vdc,double d[3],int *limitado);
     /* §II.4.3: continuación C1 de exp(x), compartida por residuo y jacobiano. */ KS_API int ks_exponencial_limitada(double x,double *valor,double *derivada);
     KS_API int ks_limites_modos(ks_circuito *c,int iteraciones,int busqueda);
+    /* Máquinas EMT, §III.1–III.12. Convención de motor; SI instantáneo.
+     * Pares de polos, Clarke invariante en amplitud, Park con q=-sin(theta).
+     * Los puertos mecánicos son eje, referencia. J se conecta por separado.
+     * Puertos: DC fija ap,an,eje,ref; DC campo ap,an,fp,fn,eje,ref;
+     * PMSM/BLDC abc,[neutro si accesible],eje,ref;
+     * inducción abc,[abc rotor referido si bobinado],eje,ref;
+     * síncrona abc,fp,fn,eje,ref. Estrellas aisladas: suma iabc=0.
+     * Ld es La en DC, Ls total en inducción; Lr total referido.
+     * Síncrona: matriz L fundamental de orden 5 o 6 y R del mismo orden,
+     * [d,q,f,kd,kq,(kq2)]. Se exige G L simétrica definida positiva.
+     * Los vectores iniciales son corrientes físicas abc; C calcula los flujos.
+     * marco inducción: 0 estacionario, 1 rotor, 2 síncrono (omega_marco).
+     * forma BLDC: 0 trapezoidal, 1 sinusoidal. */
+    typedef enum {
+        KS_DC_FIJA,KS_DC_CAMPO,KS_PMSM,KS_INDUCCION,KS_SINCRONA,KS_BLDC
+    }
+    ks_tipo_maquina;
+    typedef struct {
+        uint32_t tamano;
+        int tipo,pares_polos,marco,forma,neutro,cero,rotor_bobinado,orden;
+        double R,Ld,Lq,L0,psi_m,Rr,Lr,Lm,Rf,Lf,Laf,omega_marco,theta0;
+        double ic_abc[3],ic_rotor[3],ic_campo,ic_amortiguadores[3];
+        const double *inductancias,*resistencias;
+    }
+    ks_maquina_config;
+    KS_API void ks_maquina_defecto(ks_maquina_config *p,int tipo);
+    KS_API int ks_agregar_maquina(ks_circuito *c,const char *nombre,const int *nodos,int cantidad,const ks_maquina_config *p);
+    /* Canales: Te,w,theta_e,id,iq,ia,ib,ic,Wmag,Pcobre,psi_d,psi_q = 0..11;
+     * Hall a,b,c = 12..14, sólo BLDC, con cruces angulares como eventos. */
+    KS_API int ks_sensor_maquina(ks_circuito *c,const char *nombre,int maquina,int canal);
+    /* Cargas pasivas §III.4: tipo 0 k*w*abs(w), tipo 1 k*tanh(w/epsilon). */ KS_API int ks_carga_rotacional(ks_circuito *c,const char *nombre,int eje,int referencia,int tipo,double k,double epsilon);
+    KS_API int ks_reductor(ks_circuito *c,const char *nombre,const int nodos[4],double relacion);
 #ifdef __cplusplus
 }
 #endif

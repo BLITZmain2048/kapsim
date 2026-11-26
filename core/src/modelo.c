@@ -1,6 +1,6 @@
 #include "interno.h"
 const char *ks_version(void) {
-    return "0.1.1";
+    return "0.2.0";
 }
 int ks_error(ks_circuito *c,const char *fmt,...) {
     va_list a;
@@ -35,6 +35,7 @@ int ks_reservar(void **p,size_t *cap,size_t necesidad,size_t ancho) {
 }
 void ks_liberar_modelo(ModeloExterno *m) {
     if(!m)return;
+    free(m->propiedad);
     free(m->E);
     free(m->nodos);
     free(m->mapa);
@@ -159,7 +160,7 @@ int ks_agregar_dinamico(ks_circuito *c,const char *s,const ks_config *p,const do
     if(c->compilado)return ks_error(c,"El modelo ya está compilado");
     if(!s||!*s||strlen(s)>=KS_NOMBRE-16||!p||p->tamano!=sizeof(*p)||na<0||nb<0||(na&&!a)||(nb&&!b))return ks_error(c,"Configuración o vectores inválidos");
     if(ks_buscar_componente(c,s)>=0)return ks_error(c,"Componente duplicado: %s",s);
-    if(p->tipo<0||p->tipo>KS_MODULADOR_TRIFASICO)return ks_error(c,"Tipo desconocido: %s",s);
+    if(p->tipo<0||p->tipo>KS_PLL)return ks_error(c,"Tipo desconocido: %s",s);
     for(i=0;i<16;i++)if(!isfinite(p->p[i]))return ks_error(c,"Parámetro no finito: %s",s);
     for(i=0;i<na;i++)if(!isfinite(a[i]))return ks_error(c,"Coeficiente a no finito: %s",s);
     for(i=0;i<nb;i++)if(!isfinite(b[i]))return ks_error(c,"Coeficiente b no finito: %s",s);
@@ -246,7 +247,7 @@ static int visita(ks_circuito *c,int id,int *marca) {
     if(marca[id]==2)return 0;
     if(marca[id]==1)return ks_error(c,"Lazo algebraico de señales en %s (§IV.2)",c->comp[id].nombre);
     marca[id]=1;
-    /* Salidas sin paso directo rompen el grafo; las entradas sí se validan. */ if(t!=KS_INTEGRADOR&&t!=KS_PI&&t!=KS_ZOH&&t!=KS_RETARDO&&t!=KS_PWM&&t!=KS_TIEMPO_MUERTO&&t!=KS_INTEGRADOR_DISCRETO&&t!=KS_TRANSFERENCIA_DISCRETA&&!(t==KS_TRANSFERENCIA&&(c->comp[id].cfg.nb<c->comp[id].cfg.na||c->comp[id].b[0]==0))) {
+    /* Salidas sin paso directo rompen el grafo; las entradas sí se validan. */ if(t!=KS_INTEGRADOR&&t!=KS_PI&&t!=KS_PLL&&t!=KS_ZOH&&t!=KS_RETARDO&&t!=KS_PWM&&t!=KS_TIEMPO_MUERTO&&t!=KS_INTEGRADOR_DISCRETO&&t!=KS_TRANSFERENCIA_DISCRETA&&!(t==KS_TRANSFERENCIA&&(c->comp[id].cfg.nb<c->comp[id].cfg.na||c->comp[id].b[0]==0))) {
         for(j=0;j<8;j++) {
             int src=c->comp[id].cfg.entradas[j];
             if(src>=0&&visita(c,src,marca))return -1;
@@ -348,7 +349,7 @@ static int compilar_interno(ks_circuito *c,int *pa,int *pc,int *marca,int *li) {
         if((t==KS_INTERRUPTOR||t==KS_DIODO||t==KS_SCR||t==KS_CANAL_IGBT)&&(p->p[0]<0||p->p[1]<0||p->p[2]<0))return ks_error(c,"Ron, Goff y Vf deben ser no negativos en %s",m->nombre);
         if(t==KS_SHOCKLEY&&(p->p[0]<=0||p->p[1]<=0||p->p[2]<=0||p->p[3]<0))return ks_error(c,"Is,n,VT>0 y Rs>=0 requeridos en %s",m->nombre);
         if((t==KS_SATURACION&&p->p[0]>p->p[1])||(t==KS_PI&&(p->p[3]>p->p[4]||p->p[2]<0)))return ks_error(c,"Límites/anti-windup inválidos en %s",m->nombre);
-        if(t>=KS_PI&&t<=KS_PWM&&(!isfinite(p->periodo)||p->periodo<=0||!isfinite(p->origen)||p->origen<0))return ks_error(c,"Periodo Ts/Tsw inválido en %s",m->nombre);
+        if(((t>=KS_PI&&t<=KS_PWM)||t==KS_PLL)&&(!isfinite(p->periodo)||p->periodo<=0||!isfinite(p->origen)||p->origen<0))return ks_error(c,"Periodo Ts/Tsw inválido en %s",m->nombre);
         if(t==KS_TIEMPO_MUERTO&&p->p[0]<0)return ks_error(c,"Tiempo muerto negativo en %s",m->nombre);
         if(t==KS_RETARDO&&(p->p[0]<1||p->p[0]>INT_MAX||p->p[0]!=floor(p->p[0])))return ks_error(c,"Retardo exige un número entero positivo de muestras en %s",m->nombre);
         if(t==KS_INTEGRADOR_DISCRETO&&(p->p[1]<0||p->p[1]>2||p->p[1]!=floor(p->p[1])))return ks_error(c,"Método discreto inválido en %s",m->nombre);
@@ -367,6 +368,13 @@ static int compilar_interno(ks_circuito *c,int *pa,int *pc,int *marca,int *li) {
         }
         if(t>=KS_CLARKE&&t<=KS_MODULADOR_TRIFASICO&&(p->p[0]<0||p->p[0]>2||p->p[0]!=floor(p->p[0])))return ks_error(c,"Índice de terna inválido en %s",m->nombre);
         if(t==KS_MODULADOR_TRIFASICO&&p->entradas[3]<0&&p->p[1]<=0)return ks_error(c,"Vdc positivo requerido en %s",m->nombre);
+        if(t==KS_SENSOR_MAQUINA||t==KS_HALL) {
+            int destino,canal;
+            if(p->p[1]<0||p->p[1]>=c->nc||p->p[1]!=floor(p->p[1])||p->p[0]<0||p->p[0]>14||p->p[0]!=floor(p->p[0]))return ks_error(c,"Índices de sensor inválidos");
+            destino=(int)p->p[1];canal=(int)p->p[0];
+            if(p->p[1]!=destino||destino<0||destino>=c->nc||p->p[0]!=canal||canal<0||canal>(t==KS_HALL?14:11)||!c->comp[destino].externo||c->comp[destino].externo->base_sensores<0||(t==KS_HALL&&(canal<12||c->comp[destino].externo->tipo_maquina!=KS_BLDC)))return ks_error(c,"Sensor de máquina incompatible: %s",m->nombre);
+        }
+        if(t==KS_PLL&&(p->p[1]<0||p->p[2]<0||p->p[3]<=0||p->p[4]>p->p[5]||p->p[0]<p->p[4]||p->p[0]>p->p[5]||p->p[7]<0||p->p[7]>1||p->p[7]!=floor(p->p[7])))return ks_error(c,"PLL: ganancias, umbral, límites o salida inválidos");
         if(t==KS_L) {
             m->rama=nuevo(c,1,p->p[1]);
             li[nl++]=i;
@@ -395,7 +403,7 @@ static int compilar_interno(ks_circuito *c,int *pa,int *pc,int *marca,int *li) {
             for(j=0;j<m->orden;j++)nuevo(c,1,0);
         }
         if(c->fallo_memoria)return ks_error(c,"Sin memoria de incógnitas");
-        m->nmem=(t==KS_RETARDO)?(size_t)p->p[0]:t==KS_TRANSFERENCIA_DISCRETA?(size_t)p->nb+(size_t)p->na:1;
+        m->nmem=(t==KS_RETARDO)?(size_t)p->p[0]:t==KS_TRANSFERENCIA_DISCRETA?(size_t)p->nb+(size_t)p->na:t==KS_PLL?3:1;
         free(m->memoria);
         m->memoria=calloc(m->nmem,sizeof(double));
         if(!m->memoria)return ks_error(c,"Sin memoria de estado discreto");
@@ -411,6 +419,10 @@ static int compilar_interno(ks_circuito *c,int *pa,int *pc,int *marca,int *li) {
         for(j=0;j<c->nc;j++)if(j!=i) {
             ks_config *q=&c->comp[j].cfg;
             int t=q->tipo;
+            if(t==KS_EXTERNO) {
+                ModeloExterno *ext=c->comp[j].externo;
+                for(int a=0;a<ext->contrato.puertos;a++)for(int b=0;b<a;b++)if(ext->contrato.dominios[a]==ext->contrato.dominios[b])unir(pa,ext->nodos[a],ext->nodos[b]);
+            }
             if(puertos(t)&&t!=KS_I&&t!=KS_PAR&&t!=KS_VOLTIMETRO&&t!=KS_SENSOR_ANGULO&&t!=KS_SENSOR_VELOCIDAD) {
                 unir(pa,q->nodos[0],q->nodos[1]);
                 if(t==KS_TRANSFORMADOR)unir(pa,q->nodos[2],q->nodos[3]);
@@ -568,6 +580,7 @@ int ks_agregar_modelo_dinamico(ks_circuito *c,const char *nombre,const int *nodo
     }
     ext=calloc(1,sizeof(*ext));
     if(!ext)return ks_error(c,"Sin memoria");
+    ext->base_sensores=-1;
     ext->contrato=*modelo;
     ext->contrato.dominios=NULL;
     ext->contrato.diferenciales=NULL;
