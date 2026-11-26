@@ -20,7 +20,8 @@ Nodo;
 typedef struct {
     ks_modelo_dinamico contrato;
     int *nodos,*mapa;
-    double *E,*K,*b;
+    double *E,*K,*b,*evaluacion;
+    size_t cap_evaluacion;
     void *propiedad;
     int tipo_maquina,base_sensores,eventos_angulares;
 }
@@ -52,10 +53,15 @@ typedef struct {
 }
 Registro;
 typedef struct {
-    double *lu;
-    int *piv;
+    double *lu,*esc;
+    int *piv,capacidad;
 }
 Lineal;
+typedef struct {
+    double *datos;size_t capacidad;
+    int *indices;size_t cap_indices;
+    Lineal lu;
+} Espacio;
 typedef struct {
     uint64_t clave,uso;
     double h;
@@ -83,6 +89,17 @@ struct ks_circuito {
     int fallo_memoria,max_iter_modos,max_busqueda_modos;
     int reinicio,cambio_evento;
     int masa_comprobada,masa_regular;
+    Espacio w_paso,w_alg,w_denso,w_inicio;
+    int *modos_work;size_t cap_modos_work;
+    double *mat_mem;
+    int *modos_lineales;
+    size_t *pos_lineales,n_pos_lineales,*pos_no_lineales,n_pos_no_lineales;
+    unsigned char *mascara_no_lineal;
+    size_t cap_pos_no_lineales,cap_mascara_no_lineal;
+
+    unsigned char *mascara_lineal,*filas_nl;
+    size_t cap_mat,cap_modos_lineales,cap_pos_lineales,cap_mascara_lineal,cap_filas_nl;
+    int mat_n,mat_nc,mat_valida,patron_valido;
     int *complementarios;
     ks_opciones op;
     ks_estadisticas estad;
@@ -130,6 +147,13 @@ SolverLineal;
 extern const SolverLineal ks_lu_densa;
 double ks_onda_valor(const Componente *d,double t,int lado);
 double ks_onda_derivada(const Componente *d,double t,int lado);
+int ks_preparar_espacios(ks_circuito *c);
+void ks_liberar_espacios(ks_circuito *c);
+int ks_lineal_reservar(Lineal *s,int n);
+int ks_matrices(ks_circuito *c,double t,int lado,double **e,double **k,double *b);
+double ks_norma_algebraica(ks_circuito *c,const double *k,const double *b,const double *z,double *r,const double *jac);
+void ks_limpiar_jacobiano(ks_circuito *c,double *j);
+void ks_estampar_directo(ks_circuito *c,double t,int lado,double *E,double *K,double *b);
 void ks_estampar(ks_circuito *c,double t,int lado,double *E,double *K,double *b);
 void ks_no_lineal(ks_circuito *c,double t,const double *z,double *r,double *j);
 int ks_localizar_denso(ks_circuito *c,double t,const double *z,double *fin,int metodo,int *temporal,double *cand,double *tmp,int *activar,int *evento);

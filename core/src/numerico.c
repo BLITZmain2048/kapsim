@@ -27,28 +27,9 @@ static int diagnostico(ks_circuito *c,const char *causa) {
  * satisfaga F=0. Las IC se imponen exactamente; las restricciones derivadas
  * se resuelven en el sistema aumentado con el criterio de rango existente. */
 static double residuo_inicial(ks_circuito *c,double t,const double *e,const double *k,const double *b,const double *z,const double *dz,double *nr,double *jac) {
-    int i,j,n=c->n;
-    double norma=0;
-    memset(nr,0,(size_t)n*sizeof(double));
-    memset(jac,0,(size_t)n*n*sizeof(double));
+    (void)e;(void)dz;
     ks_no_lineal(c,t,z,nr,jac);
-    for(i=0;i<n;i++) {
-        /* Las filas dinámicas definen dz; no son restricciones sobre el punto
-         * impuesto. Las IC se conservan exactamente y el sistema aumentado
-         * resuelve las derivadas de las restricciones algebraicas. */
-        if(c->dinamica[i])continue;
-        double r=nr[i]-b[i],esc=MAXIMO(1e-3,fabs(nr[i])+fabs(b[i]));
-        for(j=0;j<n;j++) {
-            double v=e[(size_t)i*n+j]*dz[j],w=k[(size_t)i*n+j]*z[j];
-            r+=v+w;
-            /* Escala de balance con el jacobiano: incluye términos grandes
-             * que se cancelan dentro de N (p.ej. caída casi nula sobre 48 V). */
-            esc+=fabs(v)+fabs(w)+fabs(jac[(size_t)i*n+j]*z[j]);
-        }
-        if(!isfinite(r)||!isfinite(esc))return INFINITY;
-        norma=MAXIMO(norma,fabs(r)/esc);
-    }
-    return norma;
+    return ks_norma_algebraica(c,k,b,z,nr,jac);
 }
 /* §I.6 y §III.12: F=0, estados impuestos y derivadas de restricciones
  * algebraicas. Sólo se permiten derivadas libres, nunca potenciales libres.
@@ -58,14 +39,10 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
     if(c->iniciado&&c->masa_comprobada&&c->masa_regular&&!c->complementarios&&!ks_algebraico(c,t,lado,z))return 0;
     int n=c->n,nn=2*n,i,j,row,it,nl=no_lineal(c),rc=-1;
     size_t n2=(size_t)n*n;
-    double *buf=(double*)calloc(6*n2+12*(size_t)n,sizeof(double)),*a=(double*)calloc((size_t)nn*nn,sizeof(double)),*rhs=(double*)malloc((size_t)nn*sizeof(double));
+    double *buf=c->w_inicio.datos,*a,*rhs;
     double *e,*k,*jac,*b,*nr,*der,*hold,*zn;
-    if(!buf||!a||!rhs) {
-        free(buf);
-        free(a);
-        free(rhs);
-        return ks_error(c,"Sin memoria en inicialización");
-    }
+    if(!buf)return ks_error(c,"Sin memoria de inicialización");
+    a=buf+6*n2+12*(size_t)n;rhs=a+4*n2;
     e=buf;
     k=e+n2;
     jac=k+n2;
@@ -74,6 +51,7 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
     der=nr+n;
     hold=der+n;
     zn=hold+n;
+    memset(der,0,(size_t)n*sizeof(double));
     memcpy(hold,z,(size_t)n*sizeof(double));
     ks_estampar(c,t,lado,e,k,b);
     /* §I.6 / §III.12: ruta de índice 1. Primero se determina el punto físico
@@ -90,9 +68,6 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
     if(!indices||!masa) {
         free(indices);
         free(masa);
-        free(buf);
-        free(a);
-        free(rhs);
         return ks_error(c,"Sin memoria de masa diferencial");
     }
     for(i=0,j=0;i<n;i++)if(c->dinamica[i])indices[j++]=i;
@@ -204,22 +179,18 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
     }
     if(nl&&it==100)rc=-4;
     if(rc)memcpy(z,hold,(size_t)n*sizeof(double));
-    free(buf);
-    free(a);
-    free(rhs);
     return rc?diagnostico(c,"Inicialización/reinicio inconsistente: isla, corte L/I, lazo ideal o Newton sin convergencia"):0;
 }
 static double residual(ks_circuito *c,double t,const double *a,const double *rhs,const double *z,double *r,double *jac) {
     int i,j,n=c->n;
     double norm=0;
-    memset(r,0,(size_t)n*sizeof(double));
-    if(jac)memset(jac,0,(size_t)n*n*sizeof(double));
     ks_no_lineal(c,t,z,r,jac);
+    size_t pos=0;
     for(i=0;i<n;i++) {
         double esc=MAXIMO(1e-3,fabs(rhs[i]));
-        for(j=0;j<n;j++) {
-            r[i]+=a[i*n+j]*z[j];
-            esc+=fabs(a[i*n+j])*MAXIMO(1e-3,fabs(z[j]));
+        while(pos<c->n_pos_lineales&&c->pos_lineales[pos]/(size_t)n==(size_t)i) {
+            size_t q=c->pos_lineales[pos++];j=(int)(q%n);
+            r[i]+=a[q]*z[j];esc+=fabs(a[q])*MAXIMO(1e-3,fabs(z[j]));
         }
         r[i]-=rhs[i];
         if(!isfinite(r[i])||!isfinite(esc))return INFINITY;
@@ -235,15 +206,11 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
     size_t n2=(size_t)n*n;
     double h=fin-t;
     double alpha=(metodo?1:2)/h;
-    double *buf=(double*)calloc(5*n2+10*(size_t)n,sizeof(double));
+    double *buf=c->w_paso.datos;
     double *e,*k,*a,*jac,*b,*b0,*rhs,*nr,*r,*delta,*trial,*rt;
-    Lineal local= {
-        0
-    };
+    Lineal *local=&c->w_paso.lu;
     if(!buf)return ks_error(c,"Sin memoria en paso");
-    e=buf;
-    k=e+n2;
-    a=k+n2;
+    a=buf;
     jac=a+n2;
     b=jac+n2;
     b0=b+n;
@@ -253,17 +220,16 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
     delta=r+n;
     trial=delta+n;
     rt=trial+n;
-    ks_estampar(c,t,1,e,k,b0);
+    if(ks_matrices(c,t,1,&e,&k,b0))return -1;
     ks_no_lineal(c,t,z,nr,NULL);
-    ks_estampar(c,fin,lado,e,k,b);
-    for(i=0;i<n;i++) {
-        rhs[i]=b[i];
-        for(j=0;j<n;j++) {
-            a[i*n+j]=alpha*e[i*n+j]+k[i*n+j];
-            if(c->dinamica[i])rhs[i]+=alpha*e[i*n+j]*z[j]-(metodo?0:k[i*n+j]*z[j]);
-        }
-        if(c->dinamica[i]&&!metodo)rhs[i]+=b0[i]-nr[i];
+    if(ks_matrices(c,fin,lado,&e,&k,b))return -1;
+    for(i=0;i<n;i++)rhs[i]=b[i];
+    for(size_t p=0;p<c->n_pos_lineales;p++) {
+        size_t q=c->pos_lineales[p];i=(int)(q/n);j=(int)(q%n);
+        a[q]=alpha*e[q]+k[q];
+        if(c->dinamica[i])rhs[i]+=alpha*e[q]*z[j]-(metodo?0:k[q]*z[j]);
     }
+    for(i=0;i<n;i++)if(c->dinamica[i]&&!metodo)rhs[i]+=b0[i]-nr[i];
     if(!nl) {
         Cache *ca=NULL;
         uint64_t key=firma(c);
@@ -292,11 +258,11 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
                 if(ks_factorizar(c,&ca->sistema,a,n))rc=-1;
                 else ca->valido=1;
             }
-            else if(ks_factorizar(c,&local,a,n))rc=-1;
+            else if(ks_factorizar(c,local,a,n))rc=-1;
         }
         if(!rc) {
             memcpy(out,rhs,(size_t)n*sizeof(double));
-            ks_lu_densa.resolver(ca?&ca->sistema:&local,out,n);
+            ks_lu_densa.resolver(ca?&ca->sistema:local,out,n);
             if(ca)ca->uso=++c->uso;
         }
     }
@@ -306,15 +272,13 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
             double norm=residual(c,fin,a,rhs,out,r,jac),lambda=1;
             c->estad.iteraciones_newton++;
             if(norm<1e-11)break;
-            for(i=0;i<n;i++) {
-                delta[i]=-r[i];
-                for(j=0;j<n;j++)jac[i*n+j]+=a[i*n+j];
-            }
-            if(ks_factorizar(c,&local,jac,n)) {
+            for(i=0;i<n;i++)delta[i]=-r[i];
+            for(size_t p=0;p<c->n_pos_lineales;p++){size_t q=c->pos_lineales[p];jac[q]+=a[q];}
+            if(ks_factorizar(c,local,jac,n)) {
                 rc=-1;
                 break;
             }
-            ks_lu_densa.resolver(&local,delta,n);
+            ks_lu_densa.resolver(local,delta,n);
             do {
                 for(i=0;i<n;i++)trial[i]=out[i]+lambda*delta[i];
                 if(ks_proyectar_medidas(c,trial)) {
@@ -334,8 +298,7 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
         if(it==100)rc=-1;
     }
     for(i=0;i<n;i++)if(!isfinite(out[i]))rc=-1;
-    ks_lu_densa.liberar(&local);
-    free(buf);
+
     return rc;
 }
 

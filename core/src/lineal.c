@@ -2,19 +2,13 @@
 /* LU densa con pivoteo parcial escalado por filas. Nunca se forma A^-1 (§I.9). */ static int factorizar(Lineal *s,const double *a,int n) {
     int i,j,k,p;
     double mejor,v,tmp,*esc;
-    if(!s->lu) s->lu=(double*)malloc((size_t)n*n*sizeof(double));
-    if(!s->piv) s->piv=(int*)malloc((size_t)n*sizeof(int));
-    esc=(double*)malloc((size_t)n*sizeof(double));
-    if(!s->lu||!s->piv||!esc) {
-        free(esc);
-        return -1;
-    }
+    if(ks_lineal_reservar(s,n))return -1;
+    esc=s->esc;
     memcpy(s->lu,a,(size_t)n*n*sizeof(double));
     for(i=0;i<n;i++) {
         esc[i]=0;
         for(j=0;j<n;j++)esc[i]=MAXIMO(esc[i],fabs(a[i*n+j]));
         if(esc[i]==0) {
-            free(esc);
             return -1;
         }
     }
@@ -29,7 +23,6 @@
             }
         }
         if(mejor<1e-14) {
-            free(esc);
             return -1;
         }
         s->piv[k]=p;
@@ -49,7 +42,6 @@
             for(j=k+1;j<n;j++)s->lu[i*n+j]-=s->lu[i*n+k]*s->lu[k*n+j];
         }
     }
-    free(esc);
     return 0;
 }
 static void resolver(const Lineal *s,double *b,int n) {
@@ -70,6 +62,8 @@ static void resolver(const Lineal *s,double *b,int n) {
 static void liberar(Lineal *s) {
     free(s->lu);
     free(s->piv);
+    free(s->esc);
+    s->esc=NULL;s->capacidad=0;
     s->lu=NULL;
     s->piv=NULL;
 }
@@ -163,5 +157,20 @@ int ks_resolver_rango(double *entrada,double *salida,int n,int requeridas,double
     for(i=0;i<n;i++)salida[i]=(double)b[i];
     free(piv);
     free(mem);
+    return 0;
+}
+
+/* Espacio propio de cada sistema lineal; no asigna durante una factorización
+ * si ya tiene capacidad. El dimensionamiento se confirma sólo al completarse. */
+int ks_lineal_reservar(Lineal *s,int n) {
+    if(n>s->capacidad) {
+        double *lu=realloc(s->lu,(size_t)n*n*sizeof(double));
+        int *piv;double *esc;
+        if(!lu)return -1;
+        s->lu=lu;
+        piv=realloc(s->piv,(size_t)n*sizeof(int));if(!piv)return -1;s->piv=piv;
+        esc=realloc(s->esc,(size_t)n*sizeof(double));if(!esc)return -1;s->esc=esc;
+        s->capacidad=n;
+    }
     return 0;
 }

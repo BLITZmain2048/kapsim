@@ -66,6 +66,7 @@ typedef struct {
     ks_maquina_config p;
     int n,np,nf,ni,flujo,corriente,theta,chi,salida;
     double *L,*R;
+    Dual *trabajo;
     int carga;
     double k,epsilon;
 }
@@ -254,7 +255,7 @@ static void evaluar(const Contexto *c,const Dual *z,Dual *r) {
 }
 static void residual_maquina(double t,const double *z,double *r,double *jac,const void *contexto) {
     const Contexto *c=contexto;
-    Dual *mem=calloc((size_t)c->n*2,sizeof(Dual)),*x,*y;
+    Dual *mem=c->trabajo,*x,*y;
     int i,j;
     (void)t;
     if(!mem) {
@@ -273,7 +274,6 @@ static void residual_maquina(double t,const double *z,double *r,double *jac,cons
         for(i=0;i<c->n;i++)jac[(size_t)i*c->n+j]+=y[i].d;
     }
     if(jac&&!c->carga)for(j=c->salida;j<c->n;j++)jac[(size_t)j*c->n+j]+=1;
-    free(mem);
 }
 /* §III.12: retracción algebraica de observadores al generar un candidato
  * Newton. No cambia ningún estado físico, reloj, modo ni circuito confirmado.
@@ -298,14 +298,13 @@ int ks_proyectar_medidas(ks_circuito *c,double *z) {
         Dual *buf,*x,*r;
         if(!ext||ext->base_sensores<0||!ext->propiedad)continue;
         ctx=ext->propiedad;
-        buf=calloc((size_t)ctx->n*2,sizeof(Dual));
+        buf=ctx->trabajo+2*ctx->n;
         if(!buf)return ks_error(c,"Sin memoria al proyectar observadores");
         x=buf;
         r=x+ctx->n;
         for(j=0;j<ctx->n;j++)x[j]=dc(ext->mapa[j]<0?0:z[ext->mapa[j]]);
         evaluar(ctx,x,r);
         for(j=ctx->salida;j<ctx->n;j++)z[ext->mapa[j]]-=r[j].v;
-        free(buf);
     }
     for(id=0;id<c->nc;id++)if(c->comp[id].cfg.tipo==KS_SENSOR_MAQUINA) {
         Componente *m=&c->comp[id],*origen=&c->comp[(int)m->cfg.p[1]];
@@ -417,7 +416,7 @@ static int construir_maquina(ks_circuito *c,const char *nombre,const int *nodos,
     if(t==KS_INDUCCION&&!corriente_equilibrada(p->ic_rotor))return ks_error(c,"IC rotor abc no equilibrada");
     ni=t==KS_DC_FIJA?1:t==KS_DC_CAMPO?2:t==KS_PMSM||t==KS_BLDC?3:t==KS_INDUCCION?4:p->orden;
     nf=t==KS_DC_FIJA||t==KS_DC_CAMPO||t==KS_BLDC?0:ni;
-    ctx=calloc(1,sizeof(*ctx)+(size_t)(ni*ni+ni)*sizeof(double));
+    ctx=calloc(1,sizeof(*ctx)+(size_t)(ni*ni+ni)*sizeof(double)+4*(size_t)(np+nf+ni+1+12+(t==KS_INDUCCION&&p->marco==2))*sizeof(Dual));
     if(!ctx)return ks_error(c,"Sin memoria de máquina");
     ctx->p=*p;
     ctx->np=np;
@@ -431,6 +430,7 @@ static int construir_maquina(ks_circuito *c,const char *nombre,const int *nodos,
     ctx->n=n=ctx->salida+12;
     ctx->L=(double*)(ctx+1);
     ctx->R=ctx->L+ni*ni;
+    ctx->trabajo=(Dual*)(ctx->R+ni);
     mem=calloc((size_t)2*n*n+2*n,sizeof(double));
     dom=calloc((size_t)np,sizeof(int));
     dif=calloc((size_t)(n-np),sizeof(int));
@@ -545,7 +545,8 @@ int ks_carga_rotacional(ks_circuito *c,const char *nombre,int eje,int referencia
         0,0
     };
     if(!c||tipo<0||tipo>1||!isfinite(k)||k<0||!isfinite(epsilon)||(tipo==1&&epsilon<=0))return ks_error(c,"Carga rotacional inválida");
-    ctx=calloc(1,sizeof(*ctx));
+    ctx=calloc(1,sizeof(*ctx)+8*sizeof(Dual));
+    if(ctx)ctx->trabajo=(Dual*)(ctx+1);
     if(!ctx)return ks_error(c,"Sin memoria");
     ctx->n=ctx->np=2;
     ctx->carga=tipo+1;

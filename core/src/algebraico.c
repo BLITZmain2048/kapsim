@@ -5,29 +5,16 @@
  * se regulariza ni se permite cambiar un estado físico para cerrar un corte. */
 static double norma(ks_circuito *c,double t,const double *k,const double *b,
                     const double *z,double *r,double *jac) {
-    int n=c->n,i,j;double total=0;
-    memset(r,0,(size_t)n*sizeof(double));
-    memset(jac,0,(size_t)n*n*sizeof(double));
     ks_no_lineal(c,t,z,r,jac);
-    for(i=0;i<n;i++)if(!c->dinamica[i]) {
-        double esc=MAXIMO(1e-3,fabs(r[i])+fabs(b[i]));
-        r[i]-=b[i];
-        for(j=0;j<n;j++) {
-            r[i]+=k[(size_t)i*n+j]*z[j];
-            esc+=fabs(k[(size_t)i*n+j]*z[j])+fabs(jac[(size_t)i*n+j]*z[j]);
-        }
-        if(!isfinite(r[i])||!isfinite(esc))return INFINITY;
-        total=MAXIMO(total,fabs(r[i])/esc);
-    }
-    return total;
+    return ks_norma_algebraica(c,k,b,z,r,jac);
 }
 int ks_algebraico(ks_circuito *c,double t,int lado,double *z) {
-    int n=c->n,m=0,i,j,it,rc=-1,*indices=malloc((size_t)n*sizeof(int));
+    int n=c->n,m=0,i,j,it,rc=-1,*indices=c->w_alg.indices;
     size_t n2=(size_t)n*n;
-    double *mem=calloc(4*n2+6*(size_t)n,sizeof(double));
+    double *mem=c->w_alg.datos;
     double *e,*k,*jac,*a,*b,*r,*rhs,*hold,*trial,*rt;
-    Lineal lu={0};
-    if(!mem||!indices){free(mem);free(indices);return -1;}
+    Lineal *lu=&c->w_alg.lu;
+    if(!mem||!indices)return -1;
     e=mem;k=e+n2;jac=k+n2;a=jac+n2;b=a+n2;r=b+n;
     rhs=r+n;hold=rhs+n;trial=hold+n;rt=trial+n;
     memcpy(hold,z,(size_t)n*sizeof(double));
@@ -41,8 +28,8 @@ int ks_algebraico(ks_circuito *c,double t,int lado,double *z) {
             int row=indices[i];rhs[i]=-r[row];
             for(j=0;j<m;j++)a[(size_t)i*m+j]=k[(size_t)row*n+indices[j]]+jac[(size_t)row*n+indices[j]];
         }
-        if(ks_factorizar(c,&lu,a,m))break;
-        ks_lu_densa.resolver(&lu,rhs,m);
+        if(ks_factorizar(c,lu,a,m))break;
+        ks_lu_densa.resolver(lu,rhs,m);
         for(i=0;i<c->nc;i++)if(c->comp[i].cfg.tipo==KS_SHOCKLEY) {
             int estado=c->comp[i].estado;
             for(j=0;j<m;j++)if(indices[j]==estado&&rhs[j]>.15)lambda=MINIMO(lambda,.15/rhs[j]);
@@ -58,5 +45,5 @@ int ks_algebraico(ks_circuito *c,double t,int lado,double *z) {
         memcpy(z,trial,(size_t)n*sizeof(double));
     }
     if(rc)memcpy(z,hold,(size_t)n*sizeof(double));
-    ks_lu_densa.liberar(&lu);free(mem);free(indices);return rc;
+    return rc;
 }

@@ -57,15 +57,14 @@ int ks_localizar_denso(ks_circuito *c,double t,const double *z,double *fin,
     double H=*fin-t,lo=0,hi=H,fl=INFINITY,fh=INFINITY,tau=H,anterior=0,ga=0;
     double *mem,*full,*mid,*d0,*d1,*q,*esc,*g0,*g1,*e,*k,*b,*nr,*jac,*rhs;
     size_t n2=(size_t)n*n;
-    Lineal lu={0};
+    Lineal *lu=&c->w_denso.lu;
     for(i=0;i<c->nc;i++) {
         activar[i]=0;
         if(ks_superficie(c,i,z)>=-1e-10&&ks_superficie(c,i,cand)<-1e-10)m++;
     }
     if(!m){*evento=-1;return 0;}
-    mem=calloc(3*n2+8*(size_t)n+3*(size_t)m,sizeof(double));
-    ids=malloc((size_t)m*sizeof(int));
-    if(!mem||!ids){free(mem);free(ids);return 1;}
+    mem=c->w_denso.datos;ids=c->w_denso.indices;
+    if(!mem||!ids)return 1;
     full=mem;mid=full+n;d0=mid+n;d1=d0+n;q=d1+n;
     b=q+n;nr=b+n;rhs=nr+n;esc=rhs+n;g0=esc+m;g1=g0+m;
     e=g1+m;k=e+n2;jac=k+n2;
@@ -78,7 +77,7 @@ int ks_localizar_denso(ks_circuito *c,double t,const double *z,double *fin,
         }
     }
     if(metodo==0) {
-        if(derivar(c,t,1,z,d0,e,k,b,nr,jac,rhs,&lu)||derivar(c,*fin,(*temporal?-1:1),full,d1,e,k,b,nr,jac,rhs,&lu))goto fin;
+        if(derivar(c,t,1,z,d0,e,k,b,nr,jac,rhs,lu)||derivar(c,*fin,(*temporal?-1:1),full,d1,e,k,b,nr,jac,rhs,lu))goto fin;
     }
     if(fl<=0)tau=MINIMO(H,1e-13);
     else for(it=0;it<60;it++) {
@@ -125,5 +124,5 @@ int ks_localizar_denso(ks_circuito *c,double t,const double *z,double *fin,
     if(!(*temporal&&H-tau<=c->op.tolerancia_evento)){*fin=t+tau;*temporal=0;}
     fin:
     if(rc){memcpy(cand,full,(size_t)n*sizeof(double));memcpy(tmp,mid,(size_t)n*sizeof(double));}
-    ks_lu_densa.liberar(&lu);free(ids);free(mem);return rc;
+    return rc; /* El circuito conserva el espacio y sus factores. */
 }

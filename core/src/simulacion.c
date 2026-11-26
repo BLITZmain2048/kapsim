@@ -19,6 +19,7 @@ int ks_iniciar(ks_circuito *c,const ks_opciones *p) {
         if(p->adaptativo!=0&&p->adaptativo!=1)return ks_error(c,"adaptativo debe ser 0 o 1");
     }
     c->op=*p;
+    if(ks_preparar_espacios(c))return -1;
     c->t=0;
     c->h=p->paso_max;
     c->reinicio=0;

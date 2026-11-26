@@ -2,7 +2,7 @@
 /* Cada rama respeta v=vp-vn e i de p a n (§I.2, §II.1).
  * E sólo tiene filas de estados explícitos. No se invierte E (§I.4). */
 static void poner(double *a,int n,int i,int j,double v) {
-    if(i>=0&&j>=0)a[i*n+j]+=v;
+    if(a&&i>=0&&j>=0)a[i*n+j]+=v;
 }
 static void incidencia(double *k,int n,int a,int b,int i) {
     poner(k,n,a,i,1);
@@ -47,9 +47,9 @@ double ks_onda_derivada(const Componente *m,double t,int lado) {
     if(q->onda==KS_PWL)for(j=1;j<q->na;j++)if((t<m->a[j]||(t==m->a[j]&&lado<0))&&t>=m->a[j-1])return(m->b[j]-m->b[j-1])/(m->a[j]-m->a[j-1]);
     return 0;
 }
-void ks_estampar(ks_circuito *c,double t,int lado,double *e,double *k,double *b) {
+void ks_estampar_directo(ks_circuito *c,double t,int lado,double *e,double *k,double *b) {
     int n=c->n,id,j;
-    memset(e,0,(size_t)n*n*sizeof(double));
+    if(e)memset(e,0,(size_t)n*n*sizeof(double));
     memset(k,0,(size_t)n*n*sizeof(double));
     memset(b,0,(size_t)n*sizeof(double));
     for(id=0;id<c->nc;id++) {
@@ -281,14 +281,15 @@ int ks_exponencial_limitada(double x,double *valor,double *derivada) {
 void ks_no_lineal(ks_circuito *c,double t,const double *z,double *r,double *j) {
     int id,n=c->n;
     memset(r,0,(size_t)n*sizeof(double));
-    if(j)memset(j,0,(size_t)n*n*sizeof(double));
+    if(j)ks_limpiar_jacobiano(c,j);
     for(id=0;id<c->nc;id++) {
         Componente *m=&c->comp[id];
         ks_config *q=&m->cfg;
         if(q->tipo==KS_EXTERNO&&m->externo->contrato.no_lineal) {
             ModeloExterno *ext=m->externo;
             int row,col,local=ext->contrato.puertos+ext->contrato.internas;
-            double *mem=calloc((size_t)local*local+2*(size_t)local,sizeof(double)),*valores,*res,*jl;
+            double *mem=ext->evaluacion,*valores,*res,*jl;
+            if(!mem){if(ks_reservar((void**)&ext->evaluacion,&ext->cap_evaluacion,(size_t)local*local+2*(size_t)local,sizeof(double)))mem=NULL;else mem=ext->evaluacion;}
             if(!mem) {
                 if(n)r[0]=NAN;
                 ks_error(c,"Sin memoria en callback externo");
@@ -297,13 +298,15 @@ void ks_no_lineal(ks_circuito *c,double t,const double *z,double *r,double *j) {
             valores=mem;
             res=valores+local;
             jl=res+local;
-            for(row=0;row<local;row++)if(ext->mapa[row]>=0)valores[row]=z[ext->mapa[row]];
+            memset(res,0,(size_t)local*sizeof(double));
+            if(j||!ext->propiedad)memset(jl,0,(size_t)local*local*sizeof(double));
+            for(row=0;row<local;row++)valores[row]=ext->mapa[row]<0?0:z[ext->mapa[row]];
             ext->contrato.no_lineal(t,valores,res,ext->propiedad&&!j?NULL:jl,ext->contrato.contexto);
             for(row=0;row<local;row++) {
                 if(ext->mapa[row]>=0)r[ext->mapa[row]]+=res[row];
                 if(j)for(col=0;col<local;col++)poner(j,n,ext->mapa[row],ext->mapa[col],jl[row*local+col]);
             }
-            free(mem);
+
         }
         if(c->complementarios&&c->complementarios[id]) {
             /* §I.9 / §II.4.2: Fischer–Burmeister, respaldo semisuave.

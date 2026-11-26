@@ -300,11 +300,9 @@ int ks_estabilizar(ks_circuito *c,double t,int lado,double *z,int registrar) {
     int it,i,j,rc=-1,cambio,*old,*hist;
     size_t n=(size_t)c->nc;
     if((size_t)c->max_iter_modos>SIZE_MAX/MAXIMO(n,1)/sizeof(int))return ks_error(c,"Historial de modos no representable");
-    old=malloc(n*sizeof(int));
-    hist=malloc((size_t)c->max_iter_modos*n*sizeof(int));
+    if(ks_reservar((void**)&c->modos_work,&c->cap_modos_work,((size_t)c->max_iter_modos+1)*n,sizeof(int)))return ks_error(c,"Sin memoria de modos");
+    old=c->modos_work;hist=old+n;
     if(!old||!hist) {
-        free(old);
-        free(hist);
         return ks_error(c,"Sin memoria de modos");
     }
     /* §I.10: las retenciones confirmadas pertenecen ya a t+. Se siembran
@@ -354,8 +352,7 @@ int ks_estabilizar(ks_circuito *c,double t,int lado,double *z,int registrar) {
         rc=-1;
         break;
     }
-    fin:free(old);
-    free(hist);
+    fin:
     return rc;
 }
 int ks_programar(ks_circuito *c) {

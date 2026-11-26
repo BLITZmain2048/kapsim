@@ -37,6 +37,7 @@ void ks_liberar_modelo(ModeloExterno *m) {
     if(!m)return;
     free(m->propiedad);
     free(m->E);
+    free(m->evaluacion);
     free(m->nodos);
     free(m->mapa);
     free((void*)m->contrato.dominios);
@@ -56,6 +57,7 @@ ks_circuito *ks_crear(void) {
 void ks_destruir(ks_circuito *c) {
     int i;
     if(!c)return;
+    ks_liberar_espacios(c);
     for(i=0;i<c->ncache;i++) {
         ks_lu_densa.liberar(&c->cache[i].sistema);
         free(c->cache[i].modos);
