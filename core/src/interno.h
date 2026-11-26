@@ -1,0 +1,63 @@
+#ifndef KS_INTERNO_H
+#define KS_INTERNO_H
+#include "kapsim.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <float.h>
+#include <stdarg.h>
+#define KS_MAX 192
+#define KS_NOMBRE 80
+#define KS_PI_NUM 3.14159265358979323846264338327950288
+#define MAXIMO(a,b) ((a)>(b)?(a):(b))
+#define MINIMO(a,b) ((a)<(b)?(a):(b))
+typedef struct { char nombre[KS_NOMBRE]; int dominio,ref,z; } Nodo;
+typedef struct {
+ char nombre[KS_NOMBRE]; ks_config cfg;
+ int rama, rama2, estado, salida, orden, modo, muestras, generacion;
+ double memoria[40], retenido, entrada_previa;
+} Componente;
+typedef struct {int a,b; double k;} Acoplamiento;
+typedef struct {double t,valor; int tipo,id,generacion; uint64_t indice,serie;} Evento;
+typedef struct {double t; int id,antes,despues,tipo;} Registro;
+typedef struct { double *lu; int *piv; } Lineal;
+typedef struct {uint64_t clave,uso;double h;int metodo,valido;Lineal sistema;} Cache;
+struct ks_resultado {size_t filas,capacidad;int columnas;char (*nombres)[KS_NOMBRE];double *datos;int seleccion[KS_MAX],ns;};
+struct ks_circuito {
+ Nodo nodos[KS_MAX];Componente comp[KS_MAX];Acoplamiento acop[KS_MAX];
+ int nn,nc,nac,n,compilado,iniciado,nd;
+ int dinamica[KS_MAX*4],orden_senales[KS_MAX],norden;
+ double ic[KS_MAX*4],*z,t,h;int reinicio;
+ ks_opciones op;ks_estadisticas estad;
+ Evento *cola;size_t ncola,capcola;uint64_t serie;
+ Registro *reg;size_t nreg,capreg;
+ Cache *cache;int ncache;uint64_t uso;
+ ks_resultado resultado;
+ char error[2048],seleccion[KS_MAX][KS_NOMBRE];int nseleccion;
+};
+struct ks_estado {const ks_circuito *dueno;int n;double t,h;int reinicio;uint64_t serie;Componente comp[KS_MAX];double *z;Evento *cola;size_t ncola;ks_estadisticas estad;size_t filas,nreg;};
+int ks_error(ks_circuito *c,const char *fmt,...);
+/* Interfaz reemplazable: KLU puede aportar las mismas operaciones (§I.9). */
+typedef struct {int (*factorizar)(Lineal*,const double*,int); void (*resolver)(const Lineal*,double*,int); void (*liberar)(Lineal*);} SolverLineal;
+extern const SolverLineal ks_lu_densa;
+double ks_onda_valor(const Componente *d,double t,int lado);
+double ks_onda_derivada(const Componente *d,double t,int lado);
+void ks_estampar(ks_circuito *c,double t,int lado,double *E,double *K,double *b);
+void ks_no_lineal(ks_circuito *c,const double *z,double *r,double *j);
+int ks_consistente(ks_circuito *c,double t,int lado,double *z);
+int ks_paso(ks_circuito *c,double t,const double *z,double h,int metodo,int lado,double *out);
+int ks_estabilizar(ks_circuito *c,double t,int lado,double *z,int registrar);
+double ks_superficie(ks_circuito *c,int id,const double *z);
+int ks_encolar(ks_circuito *c,Evento e);
+Evento ks_extraer(ks_circuito *c);
+int ks_programar(ks_circuito *c);
+int ks_eventos_tiempo(ks_circuito *c,double *previo);
+int ks_reaccionar_muerto(ks_circuito *c,const double *z);
+int ks_anotar(ks_circuito *c,int id,int antes,int despues,int tipo);
+void ks_limpiar_resultado(ks_resultado *r);
+int ks_preparar_resultado(ks_circuito *c);
+int ks_registrar(ks_circuito *c,int lado);
+double ks_senal(const ks_circuito *c,int id,const double *z);
+int ks_resolver_rango(double *a,double *b,int n,int requeridas,double tol);
+#endif

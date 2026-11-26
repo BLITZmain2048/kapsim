@@ -1,0 +1,42 @@
+#include "interno.h"
+#include <errno.h>
+typedef struct {const char *s;int tipo,np;} Tipo;
+static const Tipo tipos[]={
+ {"R",KS_R,2},{"C",KS_C,2},{"L",KS_L,2},{"V",KS_V,2},{"I",KS_I,2},{"transformador",KS_TRANSFORMADOR,4},
+ {"interruptor",KS_INTERRUPTOR,2},{"diodo",KS_DIODO,2},{"shockley",KS_SHOCKLEY,2},{"scr",KS_SCR,2},
+ {"inercia",KS_INERCIA,2},{"friccion",KS_FRICCION,2},{"par",KS_PAR,2},{"velocidad",KS_VELOCIDAD,2},{"eje",KS_EJE,2},
+ {"amperimetro",KS_AMPERIMETRO,2},{"voltimetro",KS_VOLTIMETRO,2},{"sensor_velocidad",KS_SENSOR_VELOCIDAD,2},{"sensor_angulo",KS_SENSOR_ANGULO,2},
+ {"constante",KS_CONSTANTE,0},{"ganancia",KS_GANANCIA,0},{"suma",KS_SUMA,0},{"producto",KS_PRODUCTO,0},{"integrador",KS_INTEGRADOR,0},{"transferencia",KS_TRANSFERENCIA,0},
+ {"saturacion",KS_SATURACION,0},{"comparador",KS_COMPARADOR,0},{"pi",KS_PI,0},{"integrador_discreto",KS_INTEGRADOR_DISCRETO,0},{"transferencia_discreta",KS_TRANSFERENCIA_DISCRETA,0},
+ {"zoh",KS_ZOH,0},{"retardo",KS_RETARDO,0},{"pwm",KS_PWM,0},{"tiempo_muerto",KS_TIEMPO_MUERTO,0},{"igbt_canal",KS_CANAL_IGBT,2}};
+static int unidad(const char *s){const char *u[]={"V","A","ohm","F","H","s","Hz","rad","rad/s","Nm","kgm2","Nms/rad","Nm/rad","S","K",NULL};int i;for(i=0;u[i];i++)if(!strcmp(s,u[i]))return 1;return 0;}
+static int numero(const char *s,double *v){char *end;double factor=1;errno=0;*v=strtod(s,&end);if(end==s||errno||!isfinite(*v))return -1;if(!*end)return 0;if(!unidad(end)){switch(*end++){case 'p':factor=1e-12;break;case 'n':factor=1e-9;break;case 'u':factor=1e-6;break;case 'm':factor=1e-3;break;case 'k':factor=1e3;break;case 'M':factor=1e6;break;case 'G':factor=1e9;break;default:return -1;}if(!unidad(end))return -1;}*v*=factor;return isfinite(*v)?0:-1;}
+static int lista(char *s,double *v,int *n){char *p=s,*q;*n=0;do{q=strchr(p,',');if(q)*q=0;if(*n>=16||numero(p,&v[(*n)++]))return -1;p=q?q+1:NULL;}while(p);return 0;}
+static int parametro(ks_config *c,char *key,char *val){double v;int p=-1;
+ if(!strcmp(key,"onda")){if(!strcmp(val,"dc"))c->onda=KS_DC;else if(!strcmp(val,"seno_pico"))c->onda=KS_SENO_PICO;else if(!strcmp(val,"seno_rms"))c->onda=KS_SENO_RMS;else if(!strcmp(val,"escalon"))c->onda=KS_ESCALON;else if(!strcmp(val,"pwl"))c->onda=KS_PWL;else return -1;return 0;}
+ if(!strcmp(key,"a"))return lista(val,c->a,&c->na);if(!strcmp(key,"b"))return lista(val,c->b,&c->nb);if(numero(val,&v))return -1;
+ if(!strcmp(key,"ts")){c->periodo=v;return 0;}if(!strcmp(key,"origen")){c->origen=v;return 0;}
+ if(!strcmp(key,"valor")||!strcmp(key,"antes")||!strcmp(key,"amplitud")||!strcmp(key,"ron")||!strcmp(key,"n")||!strcmp(key,"kp")||!strcmp(key,"k")||!strcmp(key,"min")||!strcmp(key,"centrado")||!strcmp(key,"muestras")||!strcmp(key,"is")||!strcmp(key,"tiempo"))p=0;
+ if(!strcmp(key,"ic"))p=c->tipo==KS_INTEGRADOR||c->tipo==KS_INTEGRADOR_DISCRETO||c->tipo==KS_SENSOR_ANGULO?0:1;
+ if(!strcmp(key,"despues")||!strcmp(key,"frecuencia")||!strcmp(key,"goff")||!strcmp(key,"ki")||!strcmp(key,"max")||!strcmp(key,"c")||!strcmp(key,"metodo_discreto"))p=1;
+ if(!strcmp(key,"t0")||!strcmp(key,"fase")||!strcmp(key,"vf")||!strcmp(key,"kaw")||!strcmp(key,"vt")||!strcmp(key,"theta0"))p=2;
+ if(!strcmp(key,"offset")||!strcmp(key,"rs"))p=3;if(!strcmp(key,"min")&&c->tipo==KS_PI)p=3;if(!strcmp(key,"max")&&c->tipo==KS_PI)p=4;if(!strcmp(key,"ic")&&c->tipo==KS_PI)p=5;
+ if(key[0]=='p'&&key[1]>='0'&&key[1]<='9'){char *end;long k=strtol(key+1,&end,10);if(!*end&&k<16)p=(int)k;}if(p<0)return -1;c->p[p]=v;return 0;
+}
+static int opcion(ks_opciones *p,char *k,char *s){double v;if(!strcmp(k,"metodo")){if(!strcmp(s,"trapezoidal"))p->metodo=0;else if(!strcmp(s,"euler"))p->metodo=1;else return -1;return 0;}if(numero(s,&v))return -1;
+ if(!strcmp(k,"adaptativo"))p->adaptativo=(int)v;else if(!strcmp(k,"rtol"))p->rtol=v;else if(!strcmp(k,"atol_v"))p->atol_potencial=v;else if(!strcmp(k,"atol_i"))p->atol_flujo=v;else if(!strcmp(k,"atol_x"))p->atol_estado=v;else if(!strcmp(k,"paso_max"))p->paso_max=v;else if(!strcmp(k,"paso_min"))p->paso_min=v;else if(!strcmp(k,"final"))p->tiempo_final=v;else if(!strcmp(k,"evento_tol"))p->tolerancia_evento=v;else if(!strcmp(k,"cache"))p->cache_max=(int)v;else return -1;return 0;}
+int ks_leer(ks_circuito *c,const char *ruta,ks_opciones *op){FILE *f=fopen(ruta,"r");char linea[4096],*tok[128];int ln=0,nt,i,j,version=0,rc=0;struct {char src[KS_NOMBRE],dst[KS_NOMBRE];int puerto;} enlaces[KS_MAX];int ne=0;if(!f)return ks_error(c,"No se puede abrir %s",ruta);ks_opciones_defecto(op);
+ while(fgets(linea,sizeof(linea),f)){char *p,*coment;ln++;if(!strchr(linea,'\n')&&!feof(f)){rc=-1;break;}coment=strchr(linea,'#');if(coment)*coment=0;nt=0;p=strtok(linea," \t\r\n");while(p&&nt<128){tok[nt++]=p;p=strtok(NULL," \t\r\n");}if(!nt)continue;
+  if(!version){if(nt!=2||strcmp(tok[0],"ksim")||strcmp(tok[1],"1")){rc=-1;break;}version=1;continue;}
+  if(!strcmp(tok[0],"nodo")){int dom;if(nt<3||nt>4){rc=-1;break;}dom=!strcmp(tok[2],"electrico")?0:!strcmp(tok[2],"rotacional")?1:2;if(nt==4&&strcmp(tok[3],"referencia")){rc=-1;break;}if(ks_nodo(c,tok[1],dom,nt==4)<0){rc=-2;break;}continue;}
+  if(!strcmp(tok[0],"solver")){for(i=1;i<nt;i++){p=strchr(tok[i],'=');if(!p){rc=-1;break;}*p++=0;if(opcion(op,tok[i],p)){rc=-1;break;}}if(rc)break;continue;}
+  if(!strcmp(tok[0],"salida")){for(i=1;i<nt;i++)if(ks_salida(c,tok[i]))rc=-2;if(rc)break;continue;}
+  if(!strcmp(tok[0],"conectar")){double v;if(nt!=4||ne>=KS_MAX||strlen(tok[1])>=KS_NOMBRE||strlen(tok[2])>=KS_NOMBRE||numero(tok[3],&v)||v<0||v>7||floor(v)!=v){rc=-1;break;}strcpy(enlaces[ne].src,tok[1]);strcpy(enlaces[ne].dst,tok[2]);enlaces[ne++].puerto=(int)v;continue;}
+  if(!strcmp(tok[0],"acoplar")){double v;if(nt!=4||numero(tok[3],&v)||ks_acoplar(c,ks_buscar_componente(c,tok[1]),ks_buscar_componente(c,tok[2]),v)){rc=-2;break;}continue;}
+  for(j=0;j<(int)(sizeof(tipos)/sizeof(tipos[0]));j++)if(!strcmp(tok[0],tipos[j].s))break;
+  if(j==(int)(sizeof(tipos)/sizeof(tipos[0]))||nt<2+tipos[j].np){rc=-1;break;}
+  {ks_config q;ks_configurar(&q,tipos[j].tipo);for(i=0;i<tipos[j].np;i++)q.nodos[i]=ks_buscar_nodo(c,tok[i+2]);for(i=2+tipos[j].np;i<nt;i++){p=strchr(tok[i],'=');if(!p){rc=-1;break;}*p++=0;if(parametro(&q,tok[i],p)){rc=-1;break;}}if(rc)break;if(ks_agregar(c,tok[1],&q)<0){rc=-2;break;}}
+ }
+ if(ferror(f)||!version)rc=-1;fclose(f);if(rc){char detalle[2048];strcpy(detalle,c->error);return ks_error(c,"%s:%d: %s",ruta,ln,rc==-2?detalle:"Sintaxis, parámetro o unidad desconocidos");}
+ for(i=0;i<ne;i++)if(ks_conectar(c,ks_buscar_componente(c,enlaces[i].dst),enlaces[i].puerto,ks_buscar_componente(c,enlaces[i].src)))return -1;return 0;
+}
