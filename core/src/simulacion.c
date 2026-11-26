@@ -355,6 +355,12 @@ ks_estado *ks_guardar(const ks_circuito *c) {
     s->filas=c->resultado.filas;
     s->op=c->op;
     s->nc=c->nc;
+    s->ncache=c->ncache;s->uso=c->uso;
+    s->nr_valido=c->nr_valido;s->nr_metodo=c->nr_metodo;s->nr_h=c->nr_h;s->nr_firma=c->nr_firma;
+    s->nr_modos=calloc(MAXIMO((size_t)c->nc,1),sizeof(int));
+    if(!s->nr_modos||ks_copiar_cache(&s->cache,c->cache,c->ncache,c->nc)||
+       (s->nr_valido&&ks_copiar_lineal(&s->nr,&c->w_paso.lu))){ks_liberar_estado(s);return NULL;}
+    if(s->nr_valido)memcpy(s->nr_modos,c->w_paso.indices,(size_t)c->nc*sizeof(int));
     s->comp=calloc(MAXIMO((size_t)c->nc,1),sizeof(Componente));
     if(!s->comp) {
         ks_liberar_estado(s);
@@ -388,6 +394,7 @@ ks_estado *ks_guardar(const ks_circuito *c) {
 }
 int ks_restaurar(ks_circuito *c,const ks_estado *s) {
     int i;
+    Cache *cache=NULL;Lineal nr={0};
     if(!c||!s||s->dueno!=c||s->n!=c->n||s->nc!=c->nc)return ks_error(c,"Estado de otro circuito o historial incompatible");
     if(c->resultado.capacidad<s->filas) {
         double *v=realloc(c->resultado.datos,s->filas*(size_t)c->resultado.columnas*sizeof(double));
@@ -407,11 +414,15 @@ int ks_restaurar(ks_circuito *c,const ks_estado *s) {
         c->cola=p;
         c->capcola=s->ncola;
     }
+    if(ks_copiar_cache(&cache,s->cache,s->ncache,s->nc))return ks_error(c,"Sin memoria para restaurar caché");
+    if(s->nr_valido&&ks_copiar_lineal(&nr,&s->nr)){ks_liberar_cache(cache,s->ncache);ks_lu_densa.liberar(&nr);return ks_error(c,"Sin memoria para restaurar Newton");}
+    ks_liberar_cache(c->cache,c->ncache);c->cache=cache;c->ncache=s->ncache;c->uso=s->uso;
+    if(s->nr_valido){ks_lu_densa.liberar(&c->w_paso.lu);c->w_paso.lu=nr;memcpy(c->w_paso.indices,s->nr_modos,(size_t)c->nc*sizeof(int));}
     c->t=s->t;
     c->h=s->h;
     c->reinicio=s->reinicio;
     c->serie=s->serie;
-    c->nr_valido=0;
+    c->nr_valido=s->nr_valido;c->nr_metodo=s->nr_metodo;c->nr_h=s->nr_h;c->nr_firma=s->nr_firma;
     c->estad=s->estad;
     memcpy(c->rendimiento,s->rendimiento,sizeof(c->rendimiento));
     c->ncola=s->ncola;
@@ -430,7 +441,6 @@ int ks_restaurar(ks_circuito *c,const ks_estado *s) {
     memcpy(c->cola,s->cola,s->ncola*sizeof(Evento));
     memcpy(c->resultado.datos,s->historial,s->filas*(size_t)c->resultado.columnas*sizeof(double));
     if(s->nreg)memcpy(c->reg,s->registro,s->nreg*sizeof(Registro));
-    for(i=0;i<c->ncache;i++)c->cache[i].valido=0;
     return 0;
 }
 void ks_liberar_estado(ks_estado *s) {
@@ -441,6 +451,7 @@ void ks_liberar_estado(ks_estado *s) {
         free(s->cola);
         free(s->historial);
         free(s->registro);
+        ks_liberar_cache(s->cache,s->ncache);ks_lu_densa.liberar(&s->nr);free(s->nr_modos);
         free(s);
     }
 }

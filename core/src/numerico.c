@@ -233,7 +233,7 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
     if(!nl) {
         Cache *ca=NULL;
         uint64_t key=firma(c);
-        for(i=0;i<c->ncache;i++)if(c->cache[i].valido&&c->cache[i].clave==key&&c->cache[i].h==h&&c->cache[i].metodo==metodo) {
+        for(i=0;i<c->ncache;i++)if(c->cache[i].valido&&c->cache[i].clave==key&&fabs(c->cache[i].h-h)<=1e-10*MAXIMO(c->cache[i].h,h)&&c->cache[i].metodo==metodo) {
             int igual=1,l;
             for(l=0;l<c->nc;l++)if(c->cache[i].modos[l]!=c->comp[l].modo)igual=0;
             if(!igual)continue;
@@ -263,12 +263,22 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
         if(!rc) {
             memcpy(out,rhs,(size_t)n*sizeof(double));
             ks_lu_densa.resolver(ca?&ca->sistema:local,out,n);
+            /* §I.7–I.9: h sólo difiere por redondeo; una corrección con A(h)
+             * evita introducir deriva de energía al reutilizar A(h_cache). */
+            if(ca&&ca->h!=h) {
+                memcpy(delta,rhs,(size_t)n*sizeof(double));
+                for(size_t p=0;p<c->n_pos_lineales;p++) {
+                    size_t q=c->pos_lineales[p];delta[q/n]-=a[q]*out[q%n];
+                }
+                ks_lu_densa.resolver(&ca->sistema,delta,n);
+                for(i=0;i<n;i++)out[i]+=delta[i];
+            }
             if(ca)ca->uso=++c->uso;
         }
     }
     else {
         uint64_t clave=firma(c);double norma_anterior=INFINITY;
-        int igual=c->nr_valido&&c->nr_firma==clave&&c->nr_h==h&&c->nr_metodo==metodo;
+        int igual=c->nr_valido&&c->nr_firma==clave&&fabs(c->nr_h-h)<=1e-10*MAXIMO(c->nr_h,h)&&c->nr_metodo==metodo;
         if(igual)for(i=0;i<c->nc;i++)if(c->w_paso.indices[i]!=c->comp[i].modo)igual=0;
         if(!igual)c->nr_valido=0;
         memcpy(out,z,(size_t)n*sizeof(double));

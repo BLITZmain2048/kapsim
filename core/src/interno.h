@@ -135,6 +135,8 @@ struct ks_estado {
     ks_opciones op;
     double *historial;
     Registro *registro;
+    Cache *cache;int ncache;uint64_t uso;
+    Lineal nr;int nr_valido,nr_metodo,*nr_modos;double nr_h;uint64_t nr_firma;
 };
 int ks_error(ks_circuito *c,const char *fmt,...);
 int ks_reservar(void **p,size_t *cap,size_t necesidad,size_t ancho);
@@ -151,6 +153,9 @@ double ks_onda_derivada(const Componente *d,double t,int lado);
 int ks_preparar_espacios(ks_circuito *c);
 void ks_liberar_espacios(ks_circuito *c);
 int ks_lineal_reservar(Lineal *s,int n);
+int ks_copiar_lineal(Lineal *destino,const Lineal *origen);
+int ks_copiar_cache(Cache **destino,const Cache *origen,int cantidad,int modos);
+void ks_liberar_cache(Cache *cache,int cantidad);
 int ks_matrices(ks_circuito *c,double t,int lado,double **e,double **k,double *b);
 double ks_norma_algebraica(ks_circuito *c,const double *k,const double *b,const double *z,double *r,const double *jac);
 void ks_limpiar_jacobiano(ks_circuito *c,double *j);

@@ -124,6 +124,30 @@ void ks_liberar_espacios(ks_circuito *c) {
     free(c->mat_mem);free(c->pos_lineales);free(c->mascara_lineal);free(c->filas_nl);
 }
 
+/* §VI.2, save/restore: la reutilización numérica también determina el último
+ * bit. Copia propia, nunca punteros compartidos entre circuito y respaldo. */
+int ks_copiar_lineal(Lineal *d,const Lineal *s) {
+    int n=s->capacidad;
+    if(n&&ks_lineal_reservar(d,n))return -1;
+    if(n){memcpy(d->lu,s->lu,(size_t)n*n*sizeof(double));memcpy(d->piv,s->piv,(size_t)n*sizeof(int));memcpy(d->esc,s->esc,(size_t)n*sizeof(double));}
+    return 0;
+}
+void ks_liberar_cache(Cache *ca,int n) {
+    int i;if(!ca)return;
+    for(i=0;i<n;i++){ks_lu_densa.liberar(&ca[i].sistema);free(ca[i].modos);}free(ca);
+}
+int ks_copiar_cache(Cache **destino,const Cache *origen,int cantidad,int modos) {
+    int i;Cache *ca=calloc(MAXIMO((size_t)cantidad,1),sizeof(Cache));
+    if(!ca)return -1;
+    for(i=0;i<cantidad;i++) {
+        ca[i].clave=origen[i].clave;ca[i].uso=origen[i].uso;ca[i].h=origen[i].h;ca[i].metodo=origen[i].metodo;ca[i].valido=origen[i].valido;
+        ca[i].modos=calloc(MAXIMO((size_t)modos,1),sizeof(int));
+        if(!ca[i].modos||(origen[i].valido&&ks_copiar_lineal(&ca[i].sistema,&origen[i].sistema))){ks_liberar_cache(ca,cantidad);return -1;}
+        if(origen[i].valido)memcpy(ca[i].modos,origen[i].modos,(size_t)modos*sizeof(int));
+    }
+    *destino=ca;return 0;
+}
+
 /* Norma idéntica de restricciones; los ceros estructurales no se multiplican.
  * La escala conserva términos de cancelación del jacobiano, sin relajar 1e-11. */
 double ks_norma_algebraica(ks_circuito *c,const double *k,const double *b,const double *z,double *r,const double *jac) {
