@@ -1,4 +1,5 @@
 """Construcción ctypes de los modelos C EMT; aquí no se integran estados."""
+import numbers
 import ctypes as ct
 import numpy as np
 
@@ -43,6 +44,8 @@ def agregar(c,lib,tipo,nombre,nodos,**parametros):
     if len(nombre.encode('utf-8'))>40:raise ValueError('Nombre de máquina demasiado largo para sus sensores')
     p=ConfigMaquina();lib.ks_maquina_defecto(ct.byref(p),TIPOS[tipo])
     parametros=dict(parametros)
+    ideal=parametros.pop('ideal',False)
+    if type(ideal) is not bool:raise ValueError('ideal debe ser bool explícito')
     for a,b in [('La','Ld'),('Ke','psi_m')]:
         if a in parametros:
             if b in parametros:raise ValueError(f'No combine {a} y {b}')
@@ -68,9 +71,19 @@ def agregar(c,lib,tipo,nombre,nodos,**parametros):
             a=np.asarray(v,dtype=float)
             if a.shape!=(3,):raise ValueError('IC requiere tres corrientes')
             setattr(p,k,(ct.c_double*3)(*a))
-        else:setattr(p,k,v)
+        else:
+            if dict(ConfigMaquina._fields_)[k] is ct.c_int:
+                bits=8*ct.sizeof(ct.c_int)
+                if isinstance(v,(bool,np.bool_)) or not isinstance(v,numbers.Integral) or not -(1<<(bits-1))<=v<(1<<(bits-1)):
+                    raise ValueError('Entero de máquina no representable en la ABI: '+k)
+                v=int(v)
+            setattr(p,k,v)
     ns=(ct.c_int*len(nodos))(*(c._nodo(n) for n in nodos))
-    identificador=c._comprobar(lib.ks_agregar_maquina(c.ptr,nombre.encode('utf-8'),ns,len(nodos),ct.byref(p)))
+    constructor=lib.ks_agregar_maquina
+    if ideal:
+        constructor=lib.ks_agregar_maquina_ideal
+        constructor.argtypes=lib.ks_agregar_maquina.argtypes;constructor.restype=ct.c_int
+    identificador=c._comprobar(constructor(c.ptr,nombre.encode('utf-8'),ns,len(nodos),ct.byref(p)))
     canales={}
     for j,canal in enumerate(CANALES+(['hall_a','hall_b','hall_c'] if tipo=='bldc' else [])):
         canales[canal]=c._comprobar(lib.ks_sensor_maquina(c.ptr,(nombre+'.'+canal).encode('utf-8'),identificador,j))

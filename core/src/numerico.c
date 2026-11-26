@@ -55,6 +55,7 @@ static double residuo_inicial(ks_circuito *c,double t,const double *e,const doub
  * La diferenciación de KCL permite el tercer modo DCM con iL=0, vL=0. */
 int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
     c->rendimiento[4]++;
+    if(c->iniciado&&c->masa_comprobada&&c->masa_regular&&!c->complementarios&&!ks_algebraico(c,t,lado,z))return 0;
     int n=c->n,nn=2*n,i,j,row,it,nl=no_lineal(c),rc=-1;
     size_t n2=(size_t)n*n;
     double *buf=(double*)calloc(6*n2+12*(size_t)n,sizeof(double)),*a=(double*)calloc((size_t)nn*nn,sizeof(double)),*rhs=(double*)malloc((size_t)nn*sizeof(double));
@@ -79,7 +80,9 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
      * con G(z)=0 e IC, sin mezclar derivadas grandes con corrientes nulas.
      * Sólo se usa si el bloque de masa diferencial es no singular. Los modos
      * de índice 2 (por ejemplo DCM) conservan el sistema aumentado. */
-    int masa_regular=1,nd=c->nd,*indices=malloc(MAXIMO((size_t)c->nd,1)*sizeof(int));
+    int masa_regular=1;
+    if(!c->masa_comprobada) {
+    int nd=c->nd,*indices=malloc(MAXIMO((size_t)c->nd,1)*sizeof(int));
     double *masa=malloc(MAXIMO((size_t)c->nd*c->nd,1)*sizeof(double));
     Lineal prueba_masa= {
         0
@@ -99,6 +102,10 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
     ks_lu_densa.liberar(&prueba_masa);
     free(indices);
     free(masa);
+    c->masa_regular=masa_regular;
+    c->masa_comprobada=1;
+    }
+    masa_regular=c->masa_regular;
     for(i=0;i<c->nc;i++) {
         Componente *m=&c->comp[i];
         int tipo=m->cfg.tipo,pa=m->cfg.nodos[0],pb=m->cfg.nodos[1];

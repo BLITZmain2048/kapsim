@@ -166,6 +166,8 @@ extern "C" {
     ks_maquina_config;
     KS_API void ks_maquina_defecto(ks_maquina_config *p,int tipo);
     KS_API int ks_agregar_maquina(ks_circuito *c,const char *nombre,const int *nodos,int cantidad,const ks_maquina_config *p);
+    /* Variante explícita que permite resistencias nulas; conserva R>=0. */
+    KS_API int ks_agregar_maquina_ideal(ks_circuito *c,const char *nombre,const int *nodos,int cantidad,const ks_maquina_config *p);
     /* Canales: Te,w,theta_e,id,iq,ia,ib,ic,Wmag,Pcobre,psi_d,psi_q = 0..11;
      * Hall a,b,c = 12..14, sólo BLDC, con cruces angulares como eventos. */
     KS_API int ks_sensor_maquina(ks_circuito *c,const char *nombre,int maquina,int canal);

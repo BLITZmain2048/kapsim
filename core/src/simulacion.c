@@ -22,6 +22,7 @@ int ks_iniciar(ks_circuito *c,const ks_opciones *p) {
     c->t=0;
     c->h=p->paso_max;
     c->reinicio=0;
+    c->masa_comprobada=0;
     c->ncola=c->nreg=0;
     c->serie=c->uso=0;
     c->error[0]=0;

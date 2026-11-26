@@ -82,6 +82,7 @@ struct ks_circuito {
     size_t cap_nodos,cap_comp,cap_acop,cap_variables,cap_seleccion;
     int fallo_memoria,max_iter_modos,max_busqueda_modos;
     int reinicio,cambio_evento;
+    int masa_comprobada,masa_regular;
     int *complementarios;
     ks_opciones op;
     ks_estadisticas estad;
@@ -131,6 +132,7 @@ double ks_onda_valor(const Componente *d,double t,int lado);
 double ks_onda_derivada(const Componente *d,double t,int lado);
 void ks_estampar(ks_circuito *c,double t,int lado,double *E,double *K,double *b);
 void ks_no_lineal(ks_circuito *c,double t,const double *z,double *r,double *j);
+int ks_algebraico(ks_circuito *c,double t,int lado,double *z);
 int ks_consistente(ks_circuito *c,double t,int lado,double *z);
 int ks_paso(ks_circuito *c,double t,const double *z,double h,int metodo,int lado,double *out);
 int ks_estabilizar(ks_circuito *c,double t,int lado,double *z,int registrar);

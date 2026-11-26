@@ -388,7 +388,7 @@ static int corriente_equilibrada(const double x[3]) {
     fin:free(a);
     return rc;
 }
-int ks_agregar_maquina(ks_circuito *c,const char *nombre,const int *nodos,int cantidad,const ks_maquina_config *p) {
+static int construir_maquina(ks_circuito *c,const char *nombre,const int *nodos,int cantidad,const ks_maquina_config *p,int ideal) {
     Contexto *ctx;
     ks_modelo_dinamico m;
     int np,nf,ni,n,j,k,id,t,*dom=NULL,*dif=NULL;
@@ -403,10 +403,12 @@ int ks_agregar_maquina(ks_circuito *c,const char *nombre,const int *nodos,int ca
         for(j=0;j<(int)(sizeof(v)/sizeof(v[0]));j++)if(!isfinite(v[j]))return ks_error(c,"Parámetro de máquina no finito");
     }
     if(p->R<0||p->Ld<=0||p->Rr<0||p->Rf<0||p->Lf<=0||p->Lq<=0||p->L0<=0)return ks_error(c,"R>=0 y L>0 requeridos");
+    /* M2: pérdidas nulas requieren una elección ideal explícita. §III.5–8. */
+    if(!ideal&&(p->R==0||(t==KS_INDUCCION&&p->Rr==0)||(t==KS_DC_CAMPO&&p->Rf==0)))return ks_error(c,"R debe ser positiva; use la opción ideal explícita");
     if(t==KS_INDUCCION&&(p->Lm<=0||p->Ld<=p->Lm||p->Lr<=p->Lm||p->Ld*p->Lr<=p->Lm*p->Lm))return ks_error(c,"Inductancias de inducción no pasivas: Ls,Lr>Lm>0");
     if(t==KS_SINCRONA) {
         if((p->orden!=5&&p->orden!=6)||!p->inductancias||!p->resistencias||matriz_pasiva(p->inductancias,p->orden))return ks_error(c,"Síncrona exige G*L simétrica definida positiva, orden 5 o 6");
-        for(j=0;j<p->orden;j++)if(!isfinite(p->resistencias[j])||p->resistencias[j]<0)return ks_error(c,"Resistencia de rotor/estator inválida");
+        for(j=0;j<p->orden;j++)if(!isfinite(p->resistencias[j])||p->resistencias[j]<0||(!ideal&&p->resistencias[j]==0))return ks_error(c,"Resistencia de rotor/estator inválida");
         if(p->resistencias[0]!=p->resistencias[1]||p->resistencias[0]!=p->R)return ks_error(c,"Rs de ejes d y q debe coincidir con R");
     }
     np=t==KS_DC_FIJA?4:t==KS_DC_CAMPO?6:t==KS_SINCRONA?7:t==KS_INDUCCION?(p->rotor_bobinado?8:5):5+p->neutro;
@@ -600,4 +602,11 @@ int ks_reductor(ks_circuito *c,const char *nombre,const int nodos[4],double g) {
     m.K=K;
     m.b=b;
     return ks_agregar_modelo_dinamico(c,nombre,nodos,&m);
+}
+
+int ks_agregar_maquina(ks_circuito *c,const char *nombre,const int *nodos,int cantidad,const ks_maquina_config *p) {
+    return construir_maquina(c,nombre,nodos,cantidad,p,0);
+}
+int ks_agregar_maquina_ideal(ks_circuito *c,const char *nombre,const int *nodos,int cantidad,const ks_maquina_config *p) {
+    return construir_maquina(c,nombre,nodos,cantidad,p,1);
 }
