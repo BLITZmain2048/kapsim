@@ -42,3 +42,8 @@ Desde `02_trabajo/kapsim`, con `.venv` activado: `python -B herramientas/compila
 - La última corrida denominada entrega se interrumpió; los resultados citados son las corridas completas anteriores, no el registro parcial. El cambio posterior de conftest afecta únicamente el destino de evidencia, comprobado con pruebas dirigidas: evita sobrescribir históricos.
 
 Los originales de ejemplos y las carpetas de revisiones se conservan. Un agregado legacy actualizado por la primera prueba se recuperó desde la entrega aprobada; trazabilidad en RESTAURACION_AGREGADO.json.
+
+
+## Continuidad verificada al cerrar 4B
+
+La base 4A se repitió dentro de la batería completa de 276 pruebas Python y tres C, sin fallos. El wheel 0.4.0b1 conserva la API Python/REST de 4A; el defecto de finalización Qt y las defensas de los trabajadores están documentados en INFORME_FASE4B.md e INCIDENTE_QT_4B.md. La GUI no inicia simulaciones en esta etapa.
