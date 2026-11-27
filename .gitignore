@@ -4,3 +4,8 @@ _temporales/
 __pycache__/
 .pytest_cache/
 *.egg-info/
+
+.venv/
+
+dist/
+datos_api/
