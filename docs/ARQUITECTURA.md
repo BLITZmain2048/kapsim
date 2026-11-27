@@ -423,8 +423,8 @@ editarse atómicamente; el mismo validador seguro comprueba sus expresiones.
 Se guardan borradores incompletos de forma atómica, con problemas visibles. Las
 preferencias/recuperación son locales al proyecto. La configuración de QSettings
 usa un archivo INI explícito, sin escribir en el registro de Windows. Qt 6 maneja
-HiDPI; SVG propios y fuente del sistema. La integración y los osciloscopios en GUI
-permanecen para 4C.
+HiDPI; SVG propios y fuente del sistema. En el cierre de 4B, la integración y los osciloscopios en GUI
+quedaban para 4C; se describen implementados en la sección siguiente.
 
 El portapapeles usa JSON marcado y un contenedor nativo creado por Qt. Se retiró
 QMimeData Python de esa ruta tras reproducir un fallo de finalización con Qt 6.12
@@ -435,3 +435,14 @@ publican éxito después de liberar el motor.
 En integración adaptativa, si no existe mitad representable del intervalo, se
 compara Euler con trapecio sobre el intervalo completo. Es un estimador conservador
 O(h²) con las mismas normas y tolerancias; no se omite el control de error.
+
+
+## Fase 4C: resultados y coordinación Qt
+
+SimulacionGUI coordina Gestor mediante QTimer; nunca importa el motor ctypes. El documento se copia antes de ejecutar. Cancelar usa un hilo auxiliar para que terminar/join del proceso no bloquee el evento del botón. Los fallos conservan sus nombres y se resaltan sobre ids del documento simulado. El éxito solo llega tras liberar el circuito.
+
+El Scope es un constructor gráfico sin estampa ni incógnitas. Sus entradas se resuelven desde el grafo de señales y se omiten al conectar al C. Los paneles guardan señales, cursores y rangos; las modificaciones son comandos de documento. Resultado conserva los datos completos: min/max se usa solo para dibujo; media y RMS integran la interpolación lineal de las muestras con ponderación temporal y dt=0 para caras coincidentes. Las sondas derivadas de barrido usan el documento de cada trabajador.
+
+El catálogo define nombres, glifos y variantes de fuentes; el mismo pintor produce lienzo y miniaturas. Los textos de nombre/valor son hijos del componente para seguir su arrastre y se colocan evitando símbolos/textos/caminos. Al cambiar tema se invalida cada caché de Qt. La pantalla de inicio conserva PNG de miniaturas como bytes, sin objetos QPixmap globales después de finalizar Qt.
+
+Las curvas completas se muestran al terminar; el progreso actual contiene solo una última fila parcial y no se presenta como historial completo. Los osciloscopios usan pyqtgraph y pueden flotar o acoplarse. No cambia el núcleo numérico ni su ABI.

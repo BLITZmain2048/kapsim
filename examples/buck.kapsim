@@ -165,6 +165,18 @@
       ],
       "rotacion": 90,
       "espejo": false
+    },
+    {
+      "id": "ee228a6483b64400b8180ed231344314",
+      "tipo": "tierra",
+      "nombre": "G_g",
+      "parametros": {},
+      "posicion": [
+        100,
+        430
+      ],
+      "rotacion": 0,
+      "espejo": false
     }
   ],
   "cables": [
@@ -791,6 +803,30 @@
           190
         ]
       ]
+    },
+    {
+      "id": "163e767a927b49b081dbdcb82cfccfe7",
+      "desde": {
+        "componente": "ee228a6483b64400b8180ed231344314",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "f4388ccf6e494d07a4ff313b34c7cfb9"
+      },
+      "puntos": [
+        [
+          100,
+          430
+        ],
+        [
+          100,
+          430
+        ],
+        [
+          100,
+          430
+        ]
+      ]
     }
   ],
   "uniones": [
@@ -1078,12 +1114,6 @@
     "origen": "buck.ksim",
     "disposicion": "manual por topología: potencia y control separados",
     "etiquetas_compactas": true,
-    "referencias_visuales": {
-      "g": [
-        100,
-        430
-      ]
-    },
     "grupos": [
       {
         "texto": "BUCK · etapa de potencia",

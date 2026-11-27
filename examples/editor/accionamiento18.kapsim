@@ -838,6 +838,18 @@
       ],
       "rotacion": 0,
       "espejo": false
+    },
+    {
+      "id": "8519ba885cee4e9c8ce3615c69d608a2",
+      "tipo": "tierra",
+      "nombre": "G_g",
+      "parametros": {},
+      "posicion": [
+        720,
+        790
+      ],
+      "rotacion": 0,
+      "espejo": false
     }
   ],
   "cables": [
@@ -3903,6 +3915,30 @@
           420
         ]
       ]
+    },
+    {
+      "id": "ce3857b4af9c4ccabaee20ccd3be2146",
+      "desde": {
+        "componente": "8519ba885cee4e9c8ce3615c69d608a2",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "dae1aeb1718247ad8fffc1f643216e99"
+      },
+      "puntos": [
+        [
+          720,
+          790
+        ],
+        [
+          720,
+          790
+        ],
+        [
+          720,
+          790
+        ]
+      ]
     }
   ],
   "uniones": [
@@ -5024,12 +5060,6 @@
     "descripcion": "Rectificador trifásico, bus DC e inversor IGBT con diodos, carga RL y tiempo muerto",
     "disposicion": "manual: rectificador → bus CC → inversor → RL, control inferior",
     "etiquetas_compactas": true,
-    "referencias_visuales": {
-      "g": [
-        720,
-        790
-      ]
-    },
     "grupos": [
       {
         "texto": "RECTIFICADOR · BUS CC · INVERSOR TRIFÁSICO · CARGA RL",

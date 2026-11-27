@@ -201,6 +201,18 @@
       ],
       "rotacion": 0,
       "espejo": false
+    },
+    {
+      "id": "688846377f434caaa656acb204e02d68",
+      "tipo": "tierra",
+      "nombre": "G_g",
+      "parametros": {},
+      "posicion": [
+        100,
+        530
+      ],
+      "rotacion": 0,
+      "espejo": false
     }
   ],
   "cables": [
@@ -939,6 +951,30 @@
           270
         ]
       ]
+    },
+    {
+      "id": "32d6bae8818f40a6ad34833823db0bc4",
+      "desde": {
+        "componente": "688846377f434caaa656acb204e02d68",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "c2617f0bb23e4e2ba191871fc024bd98"
+      },
+      "puntos": [
+        [
+          100,
+          530
+        ],
+        [
+          80,
+          530
+        ],
+        [
+          80,
+          530
+        ]
+      ]
     }
   ],
   "uniones": [
@@ -1194,12 +1230,6 @@
     "origen": "puente_h.ksim",
     "disposicion": "manual por topología: potencia y control separados",
     "etiquetas_compactas": true,
-    "referencias_visuales": {
-      "g": [
-        100,
-        530
-      ]
-    },
     "grupos": [
       {
         "texto": "PUENTE H · corriente bidireccional",

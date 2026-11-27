@@ -137,16 +137,16 @@ class Escena(QGraphicsScene):
                     if not any(rect.intersects(o) for o in ocupados) and not any(i.path().intersects(rect) for i in self.cables.values()):break
                 ocupados.append(rect)
                 if id:t.setData(0,id);t.setFlag(QGraphicsItem.ItemIsSelectable)
-                t.setData(2,color or 'auto');t.setCacheMode(QGraphicsItem.DeviceCoordinateCache);t.setZValue(5)
+                t.setData(2,color or 'auto');t.setCacheMode(QGraphicsItem.DeviceCoordinateCache);t.setZValue(5);return t
             for c in self.sesion.doc.componentes:
                 x,y=c.posicion;vertical=c.rotacion in (90,270);base=[x+45,y-28] if vertical else [x-35,y-69]
-                rotulo(c.nombre,base)
+                t=rotulo(c.nombre,base);t.setParentItem(self.componentes[c.id]);t.setPos(t.pos()-QPointF(x,y))
                 d=obtener(c.tipo)
                 if d.parametros:
                     q=d.parametros[0];v=c.parametros.get(q.nombre,q.defecto)
                     if not isinstance(v,(dict,list)):
                         valor=f'{v:g}' if type(v) in (float,int) else str(v)
-                        rotulo(valor+(' '+q.unidad if q.unidad!='1' else ''),[x+45,y+3] if vertical else [x-35,y+45])
+                        t=rotulo(valor+(' '+q.unidad if q.unidad!='1' else ''),[x+45,y+3] if vertical else [x-35,y+45]);t.setParentItem(self.componentes[c.id]);t.setPos(t.pos()-QPointF(x,y))
             if not self.sesion.doc.metadatos.get('etiquetas_compactas'):
                 for j,l in enumerate(self.sesion.doc.etiquetas):
                     try:xy=self.xy(l.extremo)

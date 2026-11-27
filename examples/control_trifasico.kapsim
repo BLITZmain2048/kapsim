@@ -770,12 +770,6 @@
     "origen": "control_trifasico.ksim",
     "disposicion": "manual por topología: potencia y control separados",
     "etiquetas_compactas": true,
-    "referencias_visuales": {
-      "g": [
-        100,
-        530
-      ]
-    },
     "grupos": []
   }
 }

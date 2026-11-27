@@ -15,9 +15,6 @@ for f in (r/'examples').rglob('*.kapsim'):archivos['kapsim/ejemplos/'+f.relative
 for f in (r/'docs').rglob('*'):
     if f.is_file() and f.suffix in ('.md','.png'):archivos['kapsim/docs/'+f.relative_to(r/'docs').as_posix()]=f.read_bytes()
 
-for f in (r/'docs').rglob('*'):
-    if f.is_file() and f.suffix in ('.md','.png'):archivos['kapsim/docs/'+f.relative_to(r/'docs').as_posix()]=f.read_bytes()
-
 dll=next((r/'build').glob('*kapsim_core.*'));archivos['kapsim/bin/'+dll.name]=dll.read_bytes()
 meta=f"Metadata-Version: 2.1\nName: kapsim\nVersion: {v}\nSummary: Simulador local de potencia, máquinas y control\nRequires-Python: >=3.10\n"
 for d in p.get('dependencies',[]):meta+='Requires-Dist: '+d+'\n'

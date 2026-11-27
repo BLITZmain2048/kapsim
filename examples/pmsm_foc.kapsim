@@ -1103,6 +1103,30 @@
       ],
       "rotacion": 270,
       "espejo": false
+    },
+    {
+      "id": "896623d5551042218b14fa8798977ee0",
+      "tipo": "tierra",
+      "nombre": "G_g",
+      "parametros": {},
+      "posicion": [
+        100,
+        530
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "3871ce125d8e481386479c737b1b4849",
+      "tipo": "referencia_rotacional",
+      "nombre": "G_ref",
+      "parametros": {},
+      "posicion": [
+        1450,
+        550
+      ],
+      "rotacion": 0,
+      "espejo": false
     }
   ],
   "cables": [
@@ -5643,6 +5667,54 @@
           20
         ]
       ]
+    },
+    {
+      "id": "ac5d399d0ae34ff4836282339b2c54a2",
+      "desde": {
+        "componente": "896623d5551042218b14fa8798977ee0",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "f6b91f2eb8f447c19e2b61b1d0c92e43"
+      },
+      "puntos": [
+        [
+          100,
+          530
+        ],
+        [
+          80,
+          530
+        ],
+        [
+          80,
+          530
+        ]
+      ]
+    },
+    {
+      "id": "1f220fe8fb3d4852abae07c5711ecf44",
+      "desde": {
+        "componente": "3871ce125d8e481386479c737b1b4849",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "fde96567018a4d89aaabe7ced928f206"
+      },
+      "puntos": [
+        [
+          1450,
+          550
+        ],
+        [
+          1490,
+          550
+        ],
+        [
+          1490,
+          550
+        ]
+      ]
     }
   ],
   "uniones": [
@@ -6336,16 +6408,6 @@
     "origen": "examples/maquinas/accionamientos.py:pmsm_foc",
     "disposicion": "manual por topología: potencia y control separados",
     "etiquetas_compactas": true,
-    "referencias_visuales": {
-      "g": [
-        100,
-        530
-      ],
-      "ref": [
-        1450,
-        550
-      ]
-    },
     "grupos": [
       {
         "texto": "POTENCIA · bus CC, inversor trifásico y PMSM",

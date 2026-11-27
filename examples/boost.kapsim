@@ -118,6 +118,18 @@
       ],
       "rotacion": 90,
       "espejo": false
+    },
+    {
+      "id": "9c13ea0736cf43e5b77305794713a5de",
+      "tipo": "tierra",
+      "nombre": "G_g",
+      "parametros": {},
+      "posicion": [
+        100,
+        430
+      ],
+      "rotacion": 0,
+      "espejo": false
     }
   ],
   "cables": [
@@ -570,6 +582,30 @@
           80
         ]
       ]
+    },
+    {
+      "id": "b76185108925492894645de4c66c8766",
+      "desde": {
+        "componente": "9c13ea0736cf43e5b77305794713a5de",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "c17563539b8140a4b75c3580f6e0b319"
+      },
+      "puntos": [
+        [
+          100,
+          430
+        ],
+        [
+          100,
+          430
+        ],
+        [
+          100,
+          430
+        ]
+      ]
     }
   ],
   "uniones": [
@@ -793,12 +829,6 @@
     "origen": "boost.ksim",
     "disposicion": "manual por topología: potencia y control separados",
     "etiquetas_compactas": true,
-    "referencias_visuales": {
-      "g": [
-        100,
-        430
-      ]
-    },
     "grupos": [
       {
         "texto": "BOOST · etapa de potencia",

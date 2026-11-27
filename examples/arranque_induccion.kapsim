@@ -132,6 +132,30 @@
       ],
       "rotacion": 0,
       "espejo": false
+    },
+    {
+      "id": "2f0f0a334d58480e8851f9d1e2962699",
+      "tipo": "tierra",
+      "nombre": "G_g",
+      "parametros": {},
+      "posicion": [
+        100,
+        530
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "16a5b78a212f4f8b90bcf939c7cfd35b",
+      "tipo": "referencia_rotacional",
+      "nombre": "G_ref",
+      "parametros": {},
+      "posicion": [
+        840,
+        550
+      ],
+      "rotacion": 0,
+      "espejo": false
     }
   ],
   "cables": [
@@ -605,6 +629,54 @@
           340
         ]
       ]
+    },
+    {
+      "id": "dcb3fc913dc248d39e58256a84777a35",
+      "desde": {
+        "componente": "2f0f0a334d58480e8851f9d1e2962699",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "cc2d425db0cd417aa0b0832d14388e88"
+      },
+      "puntos": [
+        [
+          100,
+          530
+        ],
+        [
+          160,
+          530
+        ],
+        [
+          160,
+          530
+        ]
+      ]
+    },
+    {
+      "id": "e56833f9db6d4396abf2401c66f1c9a1",
+      "desde": {
+        "componente": "16a5b78a212f4f8b90bcf939c7cfd35b",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "c8ab1353694d4ed084447f81b2c997d2"
+      },
+      "puntos": [
+        [
+          840,
+          550
+        ],
+        [
+          880,
+          550
+        ],
+        [
+          880,
+          550
+        ]
+      ]
     }
   ],
   "uniones": [
@@ -883,16 +955,6 @@
     "origen": "examples/maquinas/accionamientos.py:arranque_induccion",
     "disposicion": "manual por topología: potencia y control separados",
     "etiquetas_compactas": true,
-    "referencias_visuales": {
-      "g": [
-        100,
-        530
-      ],
-      "ref": [
-        840,
-        550
-      ]
-    },
     "grupos": [
       {
         "texto": "ARRANQUE DIRECTO · red trifásica → motor → carga",

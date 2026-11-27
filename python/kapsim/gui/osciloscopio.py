@@ -23,10 +23,16 @@ def medir(t,y,inicio=None,fin=None):
 
 def senal(res,doc,nombre):
  if nombre in res.nombres:return res[nombre],res.unidades.get(nombre,'SI')
+ if nombre.startswith('v:'):
+  _,nets,_=validar(doc);net=next((x for x in nets if x['nombre']==nombre[2:]),None)
+  if net and net['referencia']:return np.zeros_like(res.t),'rad/s' if net['dominio']=='rotacional' else 'V'
  if nombre.startswith(('v@','i@','w@','T@')):
   pref,n=nombre.split('@',1);c=next(c for c in doc.componentes if c.nombre==n);ps,nets,mapa=validar(doc)
   ports=[q for q in obtener(c.tipo).puertos_activos(ps[c.id]) if q.dominio!='senal']
-  va=res['v:'+mapa[c.id+'.'+ports[0].nombre]['nombre']];vb=res['v:'+mapa[c.id+'.'+ports[1].nombre]['nombre']]
+  def potencial(puerto):
+   net=mapa[c.id+'.'+puerto.nombre]
+   return np.zeros_like(res.t) if net['referencia'] else res['v:'+net['nombre']]
+  va,vb=potencial(ports[0]),potencial(ports[1])
   if pref in ('v','w'):return va-vb,'V' if pref=='v' else 'rad/s'
   if 'i:'+n in res.nombres:return res['i:'+n],'A' if pref=='i' else 'Nm'
   if c.tipo in ('mosfet','igbt'):return res['i:'+n+'.canal']-res['i:'+n+'.diodo'],'A'

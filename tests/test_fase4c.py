@@ -53,6 +53,9 @@ def test_error_motor_senala_componente(ventana,qtbot):
  ventana.sesion.establecer(m.documento);ventana.simulacion.iniciar()
  qtbot.waitUntil(lambda:ventana.problemas.count()>0 and 'Motor:' in ventana.problemas.item(0).text(),timeout=20000)
  assert ventana.problemas.item(0).data(Qt.UserRole) in (a,b);assert ventana.lienzo.escena.errores;assert not ventana.simulacion.resultados
+ qtbot.wait(200);ventana.validar_en_vivo();assert any('Motor:' in ventana.problemas.item(i).text() for i in range(ventana.problemas.count()))
+ ventana.sesion.propiedad(a,'valor',2);assert ventana._error_motor is None
+ otro=Modelo();q=otro.agregar('mosfet','Q1');ventana.sesion.establecer(otro.documento);ventana.simulacion.error('Error en la rama Q1.diodo');assert ventana.problemas.item(0).data(Qt.UserRole)==q
 
 def test_cancelacion_gui_sin_procesos(ventana,qtbot):
  m=abrir(RAIZ/'examples/pmsm_foc.kapsim');m.documento.solver.update(tiempo_final=2,paso_max=1e-6);ventana.sesion.establecer(m.documento);s=ventana.simulacion;s.iniciar()
@@ -61,10 +64,12 @@ def test_cancelacion_gui_sin_procesos(ventana,qtbot):
  assert all(not s.gestor.trabajos[i]['proceso'].is_alive() for i in ids)
 
 def test_barrido_gui_trazas_superpuestas(ventana,qtbot):
- ventana.abrir_archivo(RAIZ/'examples/rectificador.kapsim',confirmar=False);ventana.simulacion.iniciar_barrido('R.R',[20,40])
+ ventana.abrir_archivo(RAIZ/'examples/rectificador.kapsim',confirmar=False);ventana.sesion.editar('Sonda de barrido',lambda d:d.osciloscopios.append({'nombre':'Corriente derivada','senales':['i@R']}));ventana.simulacion.iniciar_barrido('R.R',[20,40])
  qtbot.waitUntil(lambda:len(ventana.simulacion.resultados)==2,timeout=30000)
  o=ventana.simulacion.ventanas[-1];assert len(o.trazas)>=2 and any('R.R=20' in n for n,*_ in o.trazas) and any('R.R=40' in n for n,*_ in o.trazas)
 
+ for etiqueta,res in ventana.simulacion.resultados:
+  valor=float(etiqueta.split('=')[-1]);y,_=senal(res,res.documento,'i@R');np.testing.assert_array_equal(y,res['v:out']/valor)
 
 def test_configuracion_persistente_con_deshacer(ventana,qtbot,tmp_path):
  doc=Modelo().documento;doc.osciloscopios=[{'nombre':'Rampa','senales':['y:rampa']}];ventana.sesion.establecer(doc)
@@ -116,3 +121,11 @@ def test_cache_de_simbolo_se_invalida_al_cambiar_tema(ventana,qtbot):
   ventana.tema(oscuro);qtbot.wait(30);p=ventana.lienzo.mapFromScene(QPointF(-25,0));imagen=ventana.lienzo.viewport().grab().toImage()
   luces.append(imagen.pixelColor(p).lightness())
  assert luces[0]>150 and luces[1]<120 and luces[2]>150,luces
+
+
+def test_rotulos_siguen_arrastre_y_deshacer(ventana):
+ from PySide6.QtCore import QPointF
+ id=ventana.sesion.insertar('R',(0,0));item=ventana.lienzo.escena.componentes[id];textos=[i for i in item.childItems() if hasattr(i,'text')];assert len(textos)==2
+ antes=[i.scenePos() for i in textos];item.setPos(100,60)
+ assert all(i.scenePos()==p+QPointF(100,60) for i,p in zip(textos,antes))
+ ventana.lienzo.escena.confirmar_movimiento();ventana.sesion.pila.undo();actual=[i.scenePos() for i in ventana.lienzo.escena.componentes[id].childItems() if hasattr(i,'text')];assert actual==antes

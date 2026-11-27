@@ -108,6 +108,7 @@ class Ventana(QMainWindow):
     def titulo(self):
         nombre=self.sesion.archivo.name if self.sesion.archivo else 'Sin título';self.setWindowTitle(nombre+(' *' if not self.sesion.pila.isClean() else '')+' — KAPSIM · Editor')
     def actualizar(self):
+        self._error_motor=None
         if hasattr(self,'central') and self.sesion.doc.componentes:self.central.setCurrentIndex(0)
         self.titulo();self.estado_numero.setText(f'{len(self.sesion.doc.componentes)} componentes');self.inspeccionar();self.timer_problemas.start()
     def insertar(self,tipo):
@@ -204,10 +205,14 @@ class Ventana(QMainWindow):
 
     def validar_en_vivo(self):
         self.problemas.clear();errores=self.sesion.problemas()
+        motor=getattr(self,'_error_motor',None)
+        if motor:errores.append(('Motor: '+motor[0],motor[1][0] if motor[1] else None))
         for texto,id in errores:i=QListWidgetItem('⚠ '+texto);i.setData(Qt.UserRole,id);self.problemas.addItem(i)
         if not errores:self.problemas.addItem('Sin problemas de documento. La topología se comprueba al compilar en el motor.')
         self.dock_problemas.setWindowTitle(f'Problemas ({len(errores)})')
-        if errores:self.dock_problemas.show()
+        if errores:
+            estaba_visible=self.dock_problemas.isVisible();self.dock_problemas.show()
+            if not estaba_visible:self.resizeDocks([self.dock_problemas],[120],Qt.Vertical)
         else:self.dock_problemas.hide()
     def seleccionar_problema(self,item):
         id=item.data(Qt.UserRole)

@@ -78,6 +78,18 @@
       ],
       "rotacion": 90,
       "espejo": false
+    },
+    {
+      "id": "42965c89a243420dbb13c5fe6c99c2c6",
+      "tipo": "tierra",
+      "nombre": "G_g",
+      "parametros": {},
+      "posicion": [
+        100,
+        430
+      ],
+      "rotacion": 0,
+      "espejo": false
     }
   ],
   "cables": [
@@ -394,6 +406,30 @@
           80
         ]
       ]
+    },
+    {
+      "id": "abc4bde0c5bd41649409cbd63ac73da5",
+      "desde": {
+        "componente": "42965c89a243420dbb13c5fe6c99c2c6",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "d12fccc86d8f4fc1b636f3f6ca254271"
+      },
+      "puntos": [
+        [
+          100,
+          430
+        ],
+        [
+          100,
+          430
+        ],
+        [
+          100,
+          430
+        ]
+      ]
     }
   ],
   "uniones": [
@@ -585,12 +621,6 @@
     "origen": "rectificador.ksim",
     "disposicion": "manual por topología: potencia y control separados",
     "etiquetas_compactas": true,
-    "referencias_visuales": {
-      "g": [
-        100,
-        430
-      ]
-    },
     "grupos": [
       {
         "texto": "RECTIFICADOR · media onda",

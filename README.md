@@ -1,4 +1,4 @@
-# KAPSIM — fases 1, 1.1 y 2
+# KAPSIM 0.4.0 — esquemas, potencia, máquinas y control
 
 Simulador de circuitos conmutados y control, núcleo C99 compartido sin dependencias
 externas numéricas, consola y envoltorio ctypes. SI instantáneo, MNA descriptor,
@@ -213,3 +213,8 @@ inspector con expresiones, variables, solver, deshacer/rehacer, recuperación y 
 claro/oscuro. Véase [el manual del editor](docs/EDITOR.md). La simulación dentro de
 la ventana y los osciloscopios corresponden a 4C; el servicio Python/REST de 4A sigue
 operativo. La corrección del reinicio a un ULP permite buck/boost exactamente a 40 ms.
+
+
+## Escritorio — fase 4C, versión 0.4.0
+
+Abra `KAPSIM.lnk` o `KAPSIM.bat`; `kapsim gui examples/buck.kapsim` abre un ejemplo. Símbolos de convención IEC, ejemplos dispuestos por topología, biblioteca con miniaturas, Simular/Detener, osciloscopios con cursores/medidas y barridos. El motor corre en trabajadores. Consulte [la guía con capturas](docs/GUIA_USUARIO.md) y [el contrato de símbolos](docs/SIMBOLOS.md). `python -B herramientas/compilar.py --probar` ejecuta C y Python/Qt offscreen. Las curvas completas se muestran al terminar; durante el cálculo se informa progreso y una última muestra.

@@ -17,7 +17,8 @@ class SimulacionGUI(QObject):
   barra=QToolBar('Simulación',ventana);barra.setObjectName('Simulación');barra.setToolButtonStyle(Qt.ToolButtonTextBesideIcon);ventana.addToolBar(barra)
   self.ejecutar=barra.addAction(icono('simular'),'Simular');self.ejecutar.setShortcut('F5');self.ejecutar.setToolTip('Simular (F5) · proceso aislado');self.ejecutar.triggered.connect(self.iniciar);barra.widgetForAction(self.ejecutar).setObjectName('SimularDestacado')
   self.detener=barra.addAction(icono('detener'),'Detener');self.detener.setShortcut('Shift+F5');self.detener.setToolTip('Detener (Shift+F5)');self.detener.setEnabled(False);self.detener.triggered.connect(self.cancelar)
-  self.barrido=barra.addAction('Barrido…');self.barrido.triggered.connect(self.dialogo_barrido);self.abrir=barra.addAction('Osciloscopio');self.abrir.triggered.connect(self.mostrar)
+  self.barrido=barra.addAction(icono('barrido'),'Barrido…');self.barrido.triggered.connect(self.dialogo_barrido);self.abrir=barra.addAction(icono('osciloscopio'),'Osciloscopio');self.abrir.triggered.connect(self.mostrar)
+  for accion in (self.barrido,self.abrir):barra.widgetForAction(accion).setToolButtonStyle(Qt.ToolButtonIconOnly);accion.setToolTip(accion.text())
   self.progreso=QProgressBar();self.progreso.setRange(0,1000);self.progreso.setMaximumWidth(180);self.reloj=QLabel('Listo');ventana.statusBar().addPermanentWidget(self.reloj);ventana.statusBar().addPermanentWidget(self.progreso);self.progreso.hide();self.muestra=QLabel();self.muestra.setToolTip('Última muestra de progreso; las curvas completas se presentan al terminar.');ventana.statusBar().addWidget(self.muestra)
   menu=ventana.menuBar().addMenu('Simulación');menu.addActions([self.ejecutar,self.detener,self.barrido,self.abrir])
   ayuda=ventana.menuBar().addMenu('Documentación');docs=next((p/'docs' for p in Path(__file__).resolve().parents if (p/'docs/GUIA_USUARIO.md').exists()),Path(__file__).resolve().parents[1]/'docs');a=ayuda.addAction('Guía de usuario');a.triggered.connect(lambda:QDesktopServices.openUrl(QUrl.fromLocalFile(str(docs/'GUIA_USUARIO.md'))))
@@ -28,6 +29,7 @@ class SimulacionGUI(QObject):
  def iniciar(self,marcado=False,documentos=None,etiquetas=None):
   if self.ids:return
   try:
+   self.w._error_motor=None;self.w.validar_en_vivo()
    self.resultados=[];self.documento=Documento.desde_dict(self.w.sesion.doc.a_dict());validar(self.documento)
    docs=documentos or [self.documento]
    if self.gestor is None:self.gestor=Gestor(self.w.ruta_config/'simulaciones',simultaneas=2,max_duracion=300)
@@ -61,8 +63,9 @@ class SimulacionGUI(QObject):
   ids_simulados={c.id for c in self.documento.componentes} if del_motor and self.documento else None
   for c in w.sesion.doc.componentes:
    if ids_simulados is not None and c.id not in ids_simulados:continue
-   if re.search(r'(?<![\w.])'+re.escape(c.nombre)+r'(?![\w.])',texto):ids.append(c.id)
-  item=QListWidgetItem('Motor: '+texto);item.setData(Qt.UserRole,ids[0] if ids else None);w.problemas.addItem(item);w.dock_problemas.show();w.dock_problemas.setWindowTitle('Problemas del motor');w.lienzo.escena.errores=set(ids)
+   if re.search(r'(?<![\w.])'+re.escape(c.nombre)+r'(?:\.(?:canal|diodo))?(?![\w.])',texto):ids.append(c.id)
+  w._error_motor=(texto,ids)
+  item=QListWidgetItem('Motor: '+texto);item.setData(Qt.UserRole,ids[0] if ids else None);w.problemas.addItem(item);w.dock_problemas.show();w.resizeDocks([w.dock_problemas],[120],Qt.Vertical);w.dock_problemas.setWindowTitle('Problemas del motor');w.lienzo.escena.errores=set(ids)
   for id in ids:w.lienzo.escena.componentes[id].update()
   if ids:w.lienzo.seleccionar(ids);w.lienzo.ensureVisible(w.lienzo.escena.componentes[ids[0]])
  def mostrar(self):
@@ -88,7 +91,7 @@ class SimulacionGUI(QObject):
     d=obtener(c.tipo)
     if d.constructor=='referencia':opciones=['v:'+mapa[c.id+'.p']['nombre']]
     elif d.constructor=='maquina':opciones=['y:'+c.nombre+'.'+x for x in ('par','velocidad','id','iq')]
-    elif any(q.dominio=='rotacional' for q in d.puertos):opciones=['w@'+c.nombre,'T@'+c.nombre]
+    elif any(q.dominio=='rotacional' for q in d.puertos):opciones=['w@'+c.nombre]+(['T@'+c.nombre] if c.tipo in ('friccion','velocidad') else [])
     elif any(q.dominio=='electrico' for q in d.puertos):opciones=['v@'+c.nombre]+(['i@'+c.nombre] if c.tipo in ('R','L','V','interruptor','diodo','shockley','scr','mosfet','igbt','igbt_canal','amperimetro') else [])
     else:opciones=['y:'+c.nombre]
    else:

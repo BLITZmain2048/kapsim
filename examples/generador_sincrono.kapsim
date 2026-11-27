@@ -165,6 +165,30 @@
       ],
       "rotacion": 0,
       "espejo": false
+    },
+    {
+      "id": "815b7811f7384fcb9bd0ff30b9ab74a2",
+      "tipo": "tierra",
+      "nombre": "G_g",
+      "parametros": {},
+      "posicion": [
+        100,
+        530
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "47d59d0ba80b48d3a5312f5dd7b14493",
+      "tipo": "referencia_rotacional",
+      "nombre": "G_ref",
+      "parametros": {},
+      "posicion": [
+        840,
+        550
+      ],
+      "rotacion": 0,
+      "espejo": false
     }
   ],
   "cables": [
@@ -697,6 +721,54 @@
           80
         ]
       ]
+    },
+    {
+      "id": "916b9a687f524cef8e9de9cb94001078",
+      "desde": {
+        "componente": "815b7811f7384fcb9bd0ff30b9ab74a2",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "4bd67171847b4bfdbe31271c53faf2c4"
+      },
+      "puntos": [
+        [
+          100,
+          530
+        ],
+        [
+          150,
+          530
+        ],
+        [
+          150,
+          530
+        ]
+      ]
+    },
+    {
+      "id": "e50640ff2fd349a9887270d1b89f9afd",
+      "desde": {
+        "componente": "47d59d0ba80b48d3a5312f5dd7b14493",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "9ed565fde1d94ea890b7dfebeea7e384"
+      },
+      "puntos": [
+        [
+          840,
+          550
+        ],
+        [
+          500,
+          550
+        ],
+        [
+          500,
+          550
+        ]
+      ]
     }
   ],
   "uniones": [
@@ -1007,16 +1079,6 @@
     "origen": "examples/maquinas/accionamientos.py:generador_sincrono",
     "disposicion": "manual por topología: potencia y control separados",
     "etiquetas_compactas": true,
-    "referencias_visuales": {
-      "g": [
-        100,
-        530
-      ],
-      "ref": [
-        840,
-        550
-      ]
-    },
     "glifos": {
       "M": "G 3~"
     },

@@ -152,6 +152,18 @@
       ],
       "rotacion": 90,
       "espejo": false
+    },
+    {
+      "id": "ca37772af7be4c42bcf0d33b242fe356",
+      "tipo": "tierra",
+      "nombre": "G_g",
+      "parametros": {},
+      "posicion": [
+        100,
+        430
+      ],
+      "rotacion": 0,
+      "espejo": false
     }
   ],
   "cables": [
@@ -839,6 +851,30 @@
           240
         ]
       ]
+    },
+    {
+      "id": "b666b08c92954457aae5b711ab7654b8",
+      "desde": {
+        "componente": "ca37772af7be4c42bcf0d33b242fe356",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "0c3d5b52d5bb4eca9311f80ac71ecb5c"
+      },
+      "puntos": [
+        [
+          100,
+          430
+        ],
+        [
+          80,
+          430
+        ],
+        [
+          80,
+          430
+        ]
+      ]
     }
   ],
   "uniones": [
@@ -1191,12 +1227,6 @@
     "origen": "rectificador_puente.ksim",
     "disposicion": "manual por topología: potencia y control separados",
     "etiquetas_compactas": true,
-    "referencias_visuales": {
-      "g": [
-        100,
-        430
-      ]
-    },
     "grupos": [
       {
         "texto": "RECTIFICADOR · puente monofásico",
