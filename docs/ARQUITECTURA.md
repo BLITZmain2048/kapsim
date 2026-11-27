@@ -274,3 +274,12 @@ Newton modificado y cachés se describen en [RENDIMIENTO.md](RENDIMIENTO.md).
 Conservan el descriptor, los estados físicos y la semántica de eventos. Los
 factores numéricos también se respaldan para reproducir exactamente una
 continuación después de reinicializar.
+
+La LU con h cercano exige corrección con A(h) real en la ruta lineal. Newton
+modificado acepta sólo el residual verdadero con el mismo umbral y refresca
+por tasa >0,3 o fallo de Armijo. LC 500 períodos, orden RC/RL, raíces canónicas
+y simultáneas, save/restore y 33 canales contra h/h2 cubren estas rutas. Las
+topologías inválidas conservan el error y la consistencia completa de respaldo.
+El FOC puede elegir modos distintos a corriente cero por redondeo (§II.5.2):
+conserva flancos y relojes, pero no promete identidad literal de la bitácora.
+El informe de fase 3 cuantifica la excepción y mantiene visibles los conteos.

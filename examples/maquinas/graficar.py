@@ -72,7 +72,7 @@ def simular(nombre,destino):
  print(json.dumps(metadatos,ensure_ascii=False),flush=True)
 
 
-def dibujar(nombre,destino):
+def dibujar(nombre,destino,copiar_al_codigo=True):
  with np.load(destino/(nombre+'.npz')) as z:
   d=dict(zip(z['nombres'].tolist(),z['datos'].T))
  t=d['t'];M=lambda n:d['y:M.'+n]
@@ -108,17 +108,21 @@ def dibujar(nombre,destino):
   ax[3].legend(loc='best',ncol=3)
   for eje in ax:eje.set_xlabel('Tiempo [s]');eje.grid(alpha=.25)
   png=destino/(nombre+'.png');fig.savefig(png,dpi=160);plt.close(fig)
-  shutil.copy2(png,Path(__file__).parent/png.name)
+  if copiar_al_codigo:shutil.copy2(png,Path(__file__).parent/png.name)
 
 
 def main():
  parser=argparse.ArgumentParser(description=__doc__)
  parser.add_argument('--caso',choices=['todos']+list(CASOS),default='todos')
  parser.add_argument('--solo-graficos',action='store_true',help='Usa las trayectorias ya conservadas; no vuelve a simular')
- args=parser.parse_args();destino=PROYECTO/'03_entregables/ejemplos_fase2';destino.mkdir(parents=True,exist_ok=True)
+ parser.add_argument('--destino',type=Path,help='Carpeta nueva dentro del proyecto para conservar otra versión')
+ args=parser.parse_args();destino=(args.destino or PROYECTO/'03_entregables/ejemplos_fase2').resolve()
+ if not destino.is_relative_to(PROYECTO.resolve()):parser.error('El destino debe permanecer dentro del proyecto')
+ if args.destino and not args.solo_graficos and destino.exists() and any(destino.iterdir()):parser.error('El destino contiene evidencia; elija otra carpeta')
+ destino.mkdir(parents=True,exist_ok=True)
  for nombre in CASOS if args.caso=='todos' else [args.caso]:
   if not args.solo_graficos:simular(nombre,destino)
-  dibujar(nombre,destino)
+  dibujar(nombre,destino,copiar_al_codigo=args.destino is None)
  archivos={p.name:huella(p) for p in destino.iterdir() if p.is_file() and p.name!='SHA256.json'}
  (destino/'SHA256.json').write_text(json.dumps(archivos,indent=2),'utf-8')
 

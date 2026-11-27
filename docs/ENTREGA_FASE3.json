@@ -1,0 +1,11 @@
+{
+  "version": "0.3.0",
+  "compilacion_y_pruebas": "148 Python + 3 C; 22 adversos",
+  "archivos_externos_sha256": {
+    "03_entregables/INFORME_FASE3.md": "409081c1195479c98b64969a29862fb1384815dd5907666ed0453af117fc4f69",
+    "04_notas/FASE3_BITACORA.md": "1659b95b90e0467afc589312eb73079f5f5a3b0b5b797dfecb82723f9e9e83cf",
+    "02_trabajo/fase1_1/ejecutar_revision.py": "2db039d8c04778a29fb834313df3802fcd538613fe3f31a9116db809b28d4331",
+    "03_entregables/kapsim_fase3/SHA256.json": "f31459610678a71d9564726b8a82150150a38e53e198eadc636dbbcbc93d8adc",
+    "03_entregables/ejemplos_fase3/SHA256.json": "a4dbd55942f6f8f6e7bf2db1f4609699df25248f103d83001c301a79d21639d4"
+  }
+}

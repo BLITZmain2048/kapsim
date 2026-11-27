@@ -124,3 +124,15 @@ Consulte [rutas y contratos numéricos](docs/RENDIMIENTO.md) y el
 [informe de fase 3](../../03_entregables/INFORME_FASE3.md) para tiempos,
 fidelidad y límites. Se mantienen los mismos ejemplos y opciones de paso.
 Las resistencias de máquina nulas requieren ahora `ideal=True` explícito.
+
+Los ejemplos regenerados de v0.3.0 quedan en `examples/maquinas/fase3/` y
+`03_entregables/ejemplos_fase3/`. Con PYTHONPATH y KAPSIM_LIB configuradas:
+
+```powershell
+python -B examples/maquinas/graficar.py --destino ../../03_entregables/ejemplos_fase3_otra
+```
+
+Use un destino nuevo para conservar las entregas anteriores. La batería de
+cierre contiene 148 pruebas Python y tres ejecutables C; el revisor añade 22
+casos adversos. El informe cuantifica las diferencias de eventos a corriente
+cero y el rendimiento, sin afirmar igualdad literal de bitácoras.
