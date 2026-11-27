@@ -78,6 +78,12 @@ para esa petición.
 | `Planta/Carga.mascara.r_carga` | Variable existente `r_carga` de la máscara de `Carga`. |
 | `variables.k` | Variable existente `k` del documento raíz. |
 
+Una referencia corta como `K.K` requiere que el componente `K` sea único
+en todo el árbol. Ante varias coincidencias, el error 422 incluye
+`candidatas` con rutas como `A/A1/K.K`, `A/A2/K.K` y `B/K.K`. Las rutas
+explícitas siguen exactamente sus niveles. Usa `./K.K` para elegir la
+instancia del nivel raíz cuando su nombre también aparece en un subsistema.
+
 Para un barrido, añade `"barrido":{"L.L":[0.0005,0.001,0.002]}`. Todas las
 combinaciones se validan antes de encolar los trabajos. Los estados terminales
 son `completada`, `error`, `cancelada` y `tiempo_agotado`.

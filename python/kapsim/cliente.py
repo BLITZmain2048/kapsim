@@ -21,8 +21,9 @@ from .sesion_api import descubrir_sesion, leer_sesion, normalizar_url
 class ErrorAPI(Exception):
     """Error de KAPSIM con atributos status, campo y causa."""
 
-    def __init__(self, causa, *, status=None, campo=None):
+    def __init__(self, causa, *, status=None, campo=None, candidatas=()):
         self.status, self.campo, self.causa = status, campo, causa
+        self.candidatas = tuple(candidatas)
         super().__init__(f'{campo}: {causa}' if campo else causa)
 
 
@@ -153,7 +154,8 @@ class Cliente:
                 problema = {}
             causa = problema.get('causa') or problema.get('detail') or res.reason_phrase
             clase = _HTTP_ERRORES.get(res.status_code, ErrorAPI)
-            raise clase(causa, status=res.status_code, campo=problema.get('campo'))
+            raise clase(causa, status=res.status_code, campo=problema.get('campo'),
+                        candidatas=problema.get('candidatas', ()))
         return res
 
     @staticmethod

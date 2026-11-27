@@ -1,5 +1,8 @@
 """Regresiones originales del revisor: extremos y fuzz semilla417."""
 import json
+import os
+import subprocess
+from types import SimpleNamespace
 from .config import B, save
 from . import extremos,ataques
 
@@ -18,7 +21,13 @@ def test_fuzz_417_del_revisor(monkeypatch):
  ataques.fuzz();a=evidencia['FUZZ.json'];save('FUZZ.json',a);assert len(a)==650
  assert all(x['resultado'] in ('ValueError','aceptado') for x in a),[(x['i'],x['resultado'],x.get('error')) for x in a if x['resultado'] not in ('ValueError','aceptado')]
 
-def test_loopback_del_revisor():
+def test_loopback_del_revisor(monkeypatch):
+ if os.name=='nt':
+  # netstat e icacls emiten texto en la página OEM de Windows.
+  # Se adapta el registro del arnés y se ejecutan los casos originales.
+  def salida(args,**opciones):
+   return subprocess.check_output(args,encoding='oem',errors='replace',**opciones)
+  monkeypatch.setattr(ataques,'subprocess',SimpleNamespace(Popen=subprocess.Popen,check_output=salida))
  ataques.ataques()
  casos=json.loads((B/'ATAQUES.json').read_text('utf-8'))
  codigos={x['caso']:x['status'] for x in casos if 'status' in x}
@@ -32,3 +41,5 @@ def test_loopback_del_revisor():
  assert all(not x.get('aceptado') for x in casos if 'ws' in x)
  assert all(not x.get('cors') for x in casos)
  assert all(str(B).casefold() not in x.get('texto','').casefold() for x in casos)
+ escucha=(B/'netstat.txt').read_text()
+ assert '127.0.0.1:18764' in escucha and '0.0.0.0:18764' not in escucha

@@ -78,26 +78,19 @@ class Modelo:
         c=next((c for c in self.documento.componentes if c.id==nombre or c.nombre==nombre),None)
         if c is None:raise ValueError('Subsistema inexistente: '+str(nombre))
         desagrupar(self.documento,c.id);return self
-    def _componente_recursivo(self,nombre):
-        if not isinstance(nombre,str):raise ValueError('Referencia de componente: requiere texto')
-        if '/' in nombre:
-            ruta,hoja=nombre.split('/',1);return self.subsistema(ruta)._componente_recursivo(hoja)
-        directos=[c for c in self.documento.componentes if c.nombre==nombre]
-        if directos:return directos[0]
-        encontrados=[]
-        for c in self.documento.componentes:
-            if c.tipo=='subsistema':
-                try:encontrados.append(self.subsistema(c.nombre)._componente_recursivo(nombre))
-                except ValueError:pass
-        if len(encontrados)!=1:raise ValueError('Componente inexistente o ambiguo; utilice ruta/contenido: '+nombre)
-        return encontrados[0]
+    # --- mejora/api ---
+    def _componente_recursivo(self,nombre,*,sufijo=''):
+        from .referencias import resolver_componente
+
+        return resolver_componente(self,nombre,sufijo)
     def parametro(self,referencia,valor):
-        """Asigna un parámetro, por ejemplo ``parametro('L1.L','1e-3*k')``."""
+        """Asigna por ruta exacta o por un nombre único en todo el árbol."""
         if not isinstance(referencia,str):raise ValueError('parametro: se requiere referencia de texto')
         nombre,_,p=referencia.rpartition('.')
-        c=self._componente_recursivo(nombre)
+        c=self._componente_recursivo(nombre,sufijo='.'+p)
         if p not in {q.nombre for q in obtener(c.tipo).parametros}:raise ValueError('Parámetro inexistente: '+referencia)
         c.parametros[p]=valor;return self
+    # --- mejora/api ---
     def validar(self):
         """Valida geometría, parámetros, conectividad, dominios y dependencias."""
         validar(self.documento);return self

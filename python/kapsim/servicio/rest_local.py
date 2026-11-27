@@ -164,7 +164,8 @@ def crear_app(directorio, *, token=None, simultaneas=2, max_cola=32,
     async def error_http(request, exc):
         if exc.status_code == 400 and exc.detail == 'There was an error parsing the body':
             return respuesta(400, 'cuerpo', 'JSON inválido o demasiado anidado')
-        return respuesta(exc.status_code, getattr(exc, 'campo', 'ruta'), exc.detail, exc.headers)
+        return respuesta(exc.status_code, getattr(exc, 'campo', 'ruta'), exc.detail, exc.headers,
+                         candidatas=getattr(exc, 'candidatas', ()))
 
     @app.exception_handler(RequestValidationError)
     async def error_peticion(request, exc):

@@ -43,6 +43,12 @@ Los tipos, parámetros, unidades, puertos y símbolos se consultan en `kapsim.ca
 
 Formato v2: `modelo.agrupar(['R1','C1'], 'Carga')` devuelve el id de subsistema. `modelo.subsistema('Carga')` ofrece una vista enlazada de su contenido; `modelo.parametro('Carga/R1.R', '100*k')` edita una hoja por ruta. `modelo.desagrupar('Carga')` elimina un nivel. La máscara del padre prevalece sobre valores locales y usa el mismo evaluador seguro; no se ejecuta código. `modelo.etiqueta('red','R1.p',alcance='global')` declara alcance explícito.
 
+`modelo.parametro('K.K', 9)` requiere un componente `K` único en el árbol.
+Con varias coincidencias lanza `ValueError` con las rutas candidatas sin
+modificar el modelo. `B/K.K` apunta solo al componente directo en `B` y
+`./K.K` apunta al nivel raíz. Los barridos y el cliente REST aplican la
+misma resolución.
+
 `gestor.parcial(id, desde=0, max_filas=8192)` devuelve `(Resultado|None, siguiente_fila)`. Repetir con el cursor devuelto reconstruye el historial original, incluidas caras simultáneas. El flujo puede no contener todavía filas; consulte estado antes de considerarlo terminado.
 
 ## Cliente oficial para el servidor local
@@ -111,3 +117,5 @@ problemas de descubrimiento o transporte. `ErrorAutenticacion`,
 y `causa` HTTP. `ErrorSimulacion`, `SimulacionCancelada` y `TiempoAgotado`
 indican el desenlace del trabajador. `ErrorEspera` indica un plazo del
 cliente y conserva el `id` del trabajo.
+En una referencia ambigua, `ErrorPeticion.candidatas` contiene las rutas
+exactas que se pueden usar en la siguiente solicitud.

@@ -21,5 +21,14 @@
   servidor Windows lanza el trabajador existente con un subproceso sin
   consola y usa su salida JSON para entregar progreso y desenlace a
   `Gestor`. Las llamadas directas a `Gestor` conservan su inicio habitual.
+- Los ensayos de equivalencia detectaron una carrera de cierre en Windows.
+  `Gestor` espera la salida natural de los procesos que ya publicaron su
+  estado terminal y vuelve a comprobar su estado tras un fallo de
+  `TerminateProcess`.
+- El ítem 01 de la auditoría reprodujo `[1,1,9]` con `K.K`. La nueva
+  búsqueda devuelve todas las coincidencias antes de tocar el modelo.
+  El mismo `contratos.py` verificó el error con tres rutas y `[1,1,1]`.
+  Se añadió una prueba de la ruta exacta y del rechazo antes de encolar
+  por Python, REST y ambos barridos.
 - La evidencia, las verificaciones y los pendientes del cierre se conservan
   en `04_notas/mejoras/api/` del proyecto.

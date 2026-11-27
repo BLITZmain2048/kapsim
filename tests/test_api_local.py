@@ -12,7 +12,7 @@ import httpx
 import numpy as np
 import pytest
 
-from kapsim import abrir
+from kapsim import Modelo, abrir, barrido
 from kapsim.cliente import (
     Cliente, ErrorAutenticacion, ErrorEstado, ErrorPeticion, ErrorRecurso,
     ErrorSesion, SimulacionCancelada,
@@ -159,6 +159,79 @@ def test_sobrescrituras_ruta_y_mascara(servicio):
             api.validar(modelo, parametros={'Carga.mascara.inexistente': 1})
         assert error.value.campo == 'parametros.Carga.mascara.inexistente'
         assert 'inexistente' in error.value.causa
+
+
+def test_parametro_ambiguo_del_auditor_en_python_rest_y_barridos(servicio):
+    # Ítem 01 de contratos.py, con la carga de su auxiliar para poder simular.
+    modelo = Modelo()
+    modelo.documento.solver.update(tiempo_final=0)
+    modelo.agregar('V', 'Bus', valor=12)
+    modelo.agregar('R', 'Carga', R=2)
+    modelo.conectar('Bus.p', 'Carga.p').conectar('Bus.n', 'Carga.n')
+    modelo.etiqueta('g', 'Bus.n', referencia=True)
+    hojas = []
+    for rama in ('A', 'B'):
+        modelo.agregar('subsistema', rama)
+        padre = modelo.subsistema(rama)
+        if rama == 'A':
+            for nombre in ('A1', 'A2'):
+                padre.agregar('subsistema', nombre)
+                hojas.append(padre.subsistema(nombre))
+        else:
+            hojas.append(padre)
+    for hoja in hojas:
+        hoja.agregar('ganancia', 'K', K=1)
+        hoja.agregar('constante', 'Entrada', valor=1)
+        hoja.conectar('Entrada.y', 'K.u0')
+
+    anterior = modelo.documento.a_dict()
+    rutas = ('A/A1/K.K', 'A/A2/K.K', 'B/K.K')
+    with pytest.raises(ValueError) as ambigua:
+        modelo.parametro('K.K', 9)
+    assert all(r in str(ambigua.value) for r in rutas)
+    assert modelo.documento.a_dict() == anterior
+    with pytest.raises(ValueError, match='Componente inexistente'):
+        modelo.parametro('A/K.K', 9)
+    with pytest.raises(ValueError, match='Referencia ambigua'):
+        barrido(modelo, {'K.K': [9]})
+    assert modelo.documento.a_dict() == anterior
+    modelo.parametro('B/K.K', 9)
+    assert [x.documento.componentes[0].parametros['K'] for x in hojas] == [1, 1, 9]
+    modelo.parametro('B/K.K', 1)
+
+    modelo.agregar('ganancia', 'K', K=1)
+    with pytest.raises(ValueError, match=r'\./K\.K'):
+        modelo.parametro('K.K', 9)
+    modelo.parametro('./K.K', 8)
+    raiz = next(c for c in modelo.documento.componentes if c.nombre == 'K')
+    assert raiz.parametros['K'] == 8
+    modelo.documento.componentes.remove(raiz)
+
+    def comprobar(resultado):
+        assert [resultado[n][0] for n in ('y:A.A1.K', 'y:A.A2.K', 'y:B.K')] == [1, 1, 9]
+
+    [resultado] = barrido(modelo, {'B/K.K': [9]})
+    comprobar(resultado)
+    assert modelo.documento.a_dict() == anterior
+
+    with Cliente(directorio=servicio, timeout=30) as api:
+        carpeta = servicio / 'simulaciones'
+        antes = set(carpeta.iterdir())
+        for enviar, campo in [
+            (lambda: api.simular(modelo, parametros={'K.K': 9}), 'parametros.K.K'),
+            (lambda: api.barrido(modelo, {'K.K': [9]}), 'barrido.K.K'),
+        ]:
+            with pytest.raises(ErrorPeticion) as error:
+                enviar()
+            assert error.value.status == 422
+            assert error.value.campo == campo
+            assert error.value.candidatas == rutas
+            assert all(r in error.value.causa for r in rutas)
+        assert set(carpeta.iterdir()) == antes
+        comprobar(api.simular(modelo, parametros={'B/K.K': 9}))
+        [resultado] = api.barrido(modelo, {'B/K.K': [9]})
+        comprobar(resultado)
+    assert modelo.documento.a_dict() == anterior
 
 
 def test_progreso_cancelacion_y_errores(servicio):

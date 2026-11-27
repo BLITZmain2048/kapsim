@@ -165,10 +165,22 @@ class Gestor:
             if 'cancelar' in x:x['cancelar'].set()
             self._terminar(x);x['estado']='cancelada';return self.estado(id)
     def _terminar(self,x):
-        p=x.get('proceso')
-        if p and p.is_alive():
-            p.terminate();p.join(timeout=1)
-            if p.is_alive():p.kill();p.join(timeout=1)
+        # --- mejora/api ---
+        proceso=x.get('proceso')
+        if proceso is None:return
+        if x['estado'] in TERMINALES and proceso.is_alive():
+            proceso.join(timeout=1)
+        for detener in (proceso.terminate,proceso.kill):
+            if not proceso.is_alive():return
+            try:
+                detener()
+            except (PermissionError,ProcessLookupError):
+                # Windows puede rechazar TerminateProcess si el hijo ya está saliendo.
+                proceso.join(timeout=1)
+                if proceso.is_alive():raise
+                return
+            proceso.join(timeout=1)
+        # --- mejora/api ---
     def resultado(self,id):
         with self._lock:
             x=self.trabajos[id]
@@ -256,12 +268,15 @@ def barrido(modelo,parametros,procesos=2,tiempo_limite=120):
     combinaciones=list(itertools.product(*(parametros[k] for k in claves)))
     if not combinaciones or len(combinaciones)>64:raise ValueError('El barrido debe tener entre 1 y 64 combinaciones')
     resultados=[]
+    # --- mejora/api ---
+    documentos=[]
+    for valores in combinaciones:
+        m=Modelo(Documento.desde_dict(modelo.documento.a_dict()))
+        for k,v in zip(claves,valores):m.parametro(k,v)
+        documentos.append(m.documento)
     with Gestor(simultaneas=procesos,max_cola=64,max_duracion=max(300,tiempo_limite)) as g:
-        ids=[]
-        for valores in combinaciones:
-            m=Modelo(Documento.desde_dict(modelo.documento.a_dict()))
-            for k,v in zip(claves,valores):m.parametro(k,v)
-            ids.append(g.crear(m.documento,tiempo_limite))
+        ids=g.crear_lote(documentos,tiempo_limite)
+        # --- mejora/api ---
         for id,valores in zip(ids,combinaciones):
             r=g.esperar(id);r.parametros_barrido=dict(zip(claves,valores));resultados.append(r)
     return resultados

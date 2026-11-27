@@ -82,7 +82,7 @@ def leer_modelo(raiz, nombre, *, codigo_ausente=404):
 def _sobrescribir(modelo, referencia, valor):
     ruta, separador, variable = referencia.rpartition('.mascara.')
     if separador:
-        componente = modelo._componente_recursivo(ruta)
+        componente = modelo._componente_recursivo(ruta, sufijo='.mascara.' + variable)
         if componente.tipo != 'subsistema':
             raise ValueError('La máscara requiere un subsistema')
         mascara = componente.parametros.get('mascara', {})
