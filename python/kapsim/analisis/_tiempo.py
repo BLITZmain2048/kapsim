@@ -16,12 +16,18 @@ def validar(t, *senales):
 
 def recortar(t, xs, inicio, fin):
     """Interpola bordes nuevos. En un evento inicial usa t+ y al final usa t−."""
-    a = max(t[0], float(inicio)) if inicio is not None else t[0]
-    b = min(t[-1], float(fin)) if fin is not None else t[-1]
-    if not np.isfinite(a) or not np.isfinite(b) or b <= a:
+    a = t[0] if inicio is None else float(inicio)
+    b = t[-1] if fin is None else float(fin)
+    if not np.isfinite(a) or not np.isfinite(b):
+        raise ValueError('Los límites de la ventana deben ser finitos.')
+    a,b = max(t[0],a),min(t[-1],b)
+    if b <= a:
         raise ValueError('La ventana debe tener duración positiva dentro de los datos.')
     i = np.searchsorted(t, a, side='right')
     j = np.searchsorted(t, b, side='left')
+    if t[i-1] == a and t[j] == b:
+        s = slice(i-1, j+1)
+        return t[s], tuple(x[s] for x in xs)
 
     def valor(x, k, instante):
         if k == 0:

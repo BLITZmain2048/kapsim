@@ -19,7 +19,7 @@ from ..modelo.documento import validar
 from ..catalogo import obtener
 from .osciloscopio_analisis import PanelEspectro, PanelMediciones, PanelXY, actualizar_selector
 from .osciloscopio_util import (
-    csv_filas, eventos_conmutacion, fondo, indices_minmax, intervalo,
+    csv_filas, eventos_conmutacion, fijar_datos, fondo, indices_minmax, interpolar, intervalo,
     pluma, tema_plot, unidad,
 )
 from .unidades import ingenieria
@@ -164,6 +164,7 @@ class Osciloscopio(QMainWindow):
 
         self._reconstruyendo = False
         self._eventos_originales = None
+        self._medida_visible = None
         self._timer_vista = QTimer(self)
         self._timer_vista.setSingleShot(True)
         self._timer_vista.setInterval(30)
@@ -186,8 +187,9 @@ class Osciloscopio(QMainWindow):
     def _titulo(self, panel):
         titulo = panel['nombre']
         nombres = panel['senales']
-        if len(nombres) == 1 and (titulo == 'Resultados' or titulo == nombres[0] or ' · ' in titulo):
-            return nombre_visible(nombres[0])
+        if nombres and (titulo == 'Resultados' or titulo in nombres or titulo.rpartition(' · ')[2].isdigit()):
+            senales = ' · '.join(nombre_visible(n) for n in nombres[:2])
+            return f'{senales} · +{len(nombres)-2}' if len(nombres)>2 else senales
         return titulo
 
     def pintar_paneles(self, conservar=False, seguir=True):
@@ -338,11 +340,11 @@ class Osciloscopio(QMainWindow):
                 previo = c.blockSignals(True)
                 c.setValue(x)
                 c.blockSignals(previo)
-        self.actualizar_medidas()
+        self.actualizar_medidas(recalcular=False)
         if self.tabs.currentIndex() in (1,3):
             self._programar_vista()
 
-    def actualizar_medidas(self,*_):
+    def actualizar_medidas(self,*_,recalcular=True):
         if self._reconstruyendo:
             return
         entrada = dict(self.entradas()).get(self.seleccion.currentData())
@@ -353,13 +355,17 @@ class Osciloscopio(QMainWindow):
         nombre,t,y,u = entrada
         a,b = (c.value() for c in self.cursores[:2])
         dt = b-a
-        ya,yb = np.interp([a,b],t,y)
+        ya,yb = interpolar(t,y,np.array([a,b]))
         f = 1/abs(dt) if dt else float('inf')
         escala = 1e-3 if 0<max(abs(a),abs(b),abs(dt))<1 else 1.
         tu = 'ms' if escala==1e-3 else 's'
         self.lectura.setText(f'Cursores · t₁={a/escala:.7g} {tu}   t₂={b/escala:.7g} {tu}   Δt={dt/escala:.7g} {tu}   '
                             f'Δy={ingenieria(float(yb-ya),u)}   1/|Δt|={ingenieria(f,"Hz")}')
-        m = medir(t,y,*self.limites())
+        limites = tuple(self.limites())
+        previa = self._medida_visible
+        if recalcular or previa is None or previa[0] is not t or previa[1] is not y or previa[2]!=limites:
+            self._medida_visible = (t,y,limites,medir(t,y,*limites))
+        m = self._medida_visible[3]
         self.ultima_medida,self.delta_t,self.delta_y = m,dt,float(yb-ya)
         resumen = '   '.join(et+' '+ingenieria(m[k],u) for et,k in
                             [('Media','media'),('RMS','rms'),('Mín','min'),('Máx','max'),('Pico','pico')])
@@ -405,7 +411,7 @@ class Osciloscopio(QMainWindow):
             visible = y[np.searchsorted(t,a,'left'):np.searchsorted(t,b,'right')]
             if len(visible):
                 extremos[j].extend([float(np.min(visible)),float(np.max(visible))])
-            extremos[j].extend(np.interp([max(a,t[0]),min(b,t[-1])],t,y))
+            extremos[j].extend(interpolar(t,y,np.array([max(a,t[0]),min(b,t[-1])])))
         for j, valores in enumerate(extremos):
             if valores:
                 menor,mayor = min(valores),max(valores)
@@ -423,7 +429,7 @@ class Osciloscopio(QMainWindow):
             for curva,t,y in series:
                 s = intervalo(t,a,b)
                 idx = indices_minmax(t[s],y[s])
-                curva.setData(t[s][idx],y[s][idx],connect='all')
+                fijar_datos(curva,t[s][idx],y[s][idx])
             self._escalar_paneles(a,b)
             self._dibujar_eventos()
             self.actualizar_medidas()

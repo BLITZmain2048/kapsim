@@ -19,8 +19,10 @@ def frecuencia(t, y, *, inicio=None, fin=None, histeresis=None, nivel=0.):
     h = .05 * np.ptp(z) if histeresis is None else float(histeresis)
     if not np.isfinite(h) or not np.isfinite(nivel) or h < 0:
         raise ValueError('El nivel debe ser finito y la histéresis no negativa.')
-    bajos = np.flatnonzero(z < -h)
-    altos = np.flatnonzero(z > h)
+    bajo = z < -h
+    alto = z > h
+    bajos = np.flatnonzero(bajo & np.r_[True, ~bajo[:-1]])
+    altos = np.flatnonzero(alto & np.r_[True, ~alto[:-1]])
     if not len(bajos) or not len(altos):
         return None
     # Solo el primer alto después de cada rearmado bajo confirma el cruce.
@@ -47,16 +49,26 @@ def medir(t, y, inicio=None, fin=None, *, con_frecuencia=True, histeresis=None):
     """
     t, (y,) = validar(t, y)
     t, (y,) = recortar(t, (y,), inicio, fin)
-    media = float(np.sum(np.diff(t) * (y[:-1]+y[1:])) / (2*(t[-1]-t[0])))
-    rms = float(np.sqrt(max(0., producto(t, y, y))))
+    a, b = y[:-1], y[1:]
+    dt, duracion = np.diff(t), t[-1]-t[0]
+    suma = a+b
+    media = float(np.sum(dt*suma) / (2*duracion))
+    cuadrado = float(np.sum(dt*(suma*suma-a*b)) / (3*duracion))
+    rms = float(np.sqrt(max(0., cuadrado)))
     minimo, maximo = float(y.min()), float(y.max())
     pico, pp = max(abs(minimo), abs(maximo)), maximo - minimo
-    ac = float(np.sqrt(max(0., producto(t, y-media, y-media)))) if media else rms
     referencia = abs(media) > 32 * np.finfo(float).eps * pico
+    rizado, rizado_pp = None, None
+    if referencia:
+        ac2 = cuadrado-media**2
+        if ac2 <= 1e-8*cuadrado:
+            centrada = y-media
+            ac2 = producto(t, centrada, centrada)
+        rizado = 100*float(np.sqrt(max(0., ac2)))/abs(media)
+        rizado_pp = 100*pp/abs(media)
     return dict(media=media, rms=rms, min=minimo, max=maximo, pico=pico, pico_a_pico=pp,
                 cresta=pico/rms if rms else None,
-                rizado_pct=100*ac/abs(media) if referencia else None,
-                rizado_pp_pct=100*pp/abs(media) if referencia else None,
+                rizado_pct=rizado, rizado_pp_pct=rizado_pp,
                 frecuencia=frecuencia(t, y, histeresis=histeresis) if con_frecuencia else None)
 
 

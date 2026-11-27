@@ -26,6 +26,10 @@ def test_medidas_rampa_y_salto_con_dos_caras():
     assert medir(t, y, 0, .5)['max'] == 1
     assert medir(t, y, .5, 1)['min'] == 3
     assert medir([0, 1], [0, 0])['cresta'] is None
+    dc = medir([0,.5,1], [1e8+1,1e8-1,1e8+1])
+    assert dc['rizado_pct'] == pytest.approx(1e-6/np.sqrt(3),abs=1e-14)
+    with pytest.raises(ValueError,match='finitos'):
+        medir(t,y,inicio=np.nan)
 
 
 def test_frecuencia_histeresis_con_ruido_determinista():
@@ -75,6 +79,8 @@ def test_iec_grupos_subgrupos_y_mitad_de_borde(f0,ciclos):
     assert g['intergrupo_rms'][1] == pytest.approx(np.linalg.norm([.5,.75,1.25])/np.sqrt(2))
     assert g['intersubgrupo_rms'][1] == pytest.approx(.75/np.sqrt(2))
     assert a['pico'] is None
+    completo = thd(t, y, f0=f0, orden=50, agrupacion='grupo', il=5)
+    assert completo['tdd'] == pytest.approx(100*g['subgrupo_rms'][1]/5)
     with pytest.raises(ValueError, match='rectangular'):
         thd(t, y, f0=f0, agrupacion='subgrupo', ventana='hann')
 
@@ -85,14 +91,15 @@ def test_limites_ieee_editables_incluyen_paridad_y_bandas():
     v = dict(magnitud='tension', kv_max=1, orden_min=2, orden_max=50, limite_pct=8)
     i = dict(magnitud='corriente', isc_il_min=20, isc_il_max=50, kv_max=69,
              orden_min=2, orden_max=5, paridad='impar', limite_pct=4)
-    v_res = comparar_ieee519(a, [i,v], nivel_kv=1)
+    v_res = comparar_ieee519(a, [i,v], nivel_kv=1, v_ref=1/np.sqrt(2))
     i_res = comparar_ieee519(a, [i,v], nivel_kv=13.2, relacion_isc_il=20)
     assert [x['estado'] for x in v_res] == ['cumple','no cumple','cumple']
     assert [x['estado'] for x in i_res] == ['sin evaluación','cumple','sin evaluación']
     assert i_res[1]['valor_pct'] == pytest.approx(5/np.sqrt(2))
     assert comparar_ieee519(a, [i], nivel_kv=13.2, relacion_isc_il=50)[1]['limite_pct'] is None
+    assert comparar_ieee519(a, [v], nivel_kv=1, v_ref=1)[1]['estado'] == 'cumple'
     with pytest.raises(ValueError, match='superpuestas'):
-        comparar_ieee519(a, [v,v], nivel_kv=1)
+        comparar_ieee519(a, [v,v], nivel_kv=1, v_ref=1)
 
 
 @pytest.mark.parametrize('fase', [-.37,.82])

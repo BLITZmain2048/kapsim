@@ -175,10 +175,12 @@ def _banda(fila, inferior, superior):
     return a,b
 
 
-def comparar_ieee519(armonicos, limites, *, nivel_kv, relacion_isc_il=None):
+def comparar_ieee519(armonicos, limites, *, nivel_kv, relacion_isc_il=None, v_ref=None):
     """Compara órdenes individuales con filas editables de IEEE 519-2022.
 
-    Para tensión, 'relacion_isc_il' se omite y se usa el % de la fundamental.
+    Para tensión, omita 'relacion_isc_il' e indique 'v_ref' en V RMS de la
+    misma conexión que la traza. Use la referencia indicada en la tabla, por
+    ejemplo la tensión nominal fase-neutro en una traza fase-neutro.
     Para corriente, se indica I_SC/I_L y se usa 100·I_h/I_L. Cada fila declara
     magnitud ('tension' o 'corriente'), bandas de kV y, en corriente, de
     I_SC/I_L, orden inicial/final, paridad opcional y límite %. Devuelve
@@ -191,10 +193,12 @@ def comparar_ieee519(armonicos, limites, *, nivel_kv, relacion_isc_il=None):
     corriente = relacion_isc_il is not None
     if corriente and (not np.isfinite(relacion_isc_il) or relacion_isc_il <= 0 or not armonicos['il']):
         raise ValueError('Para corriente indique I_SC/I_L e I_L positivos.')
+    if not corriente and (v_ref is None or not np.isfinite(v_ref) or v_ref<=0):
+        raise ValueError('Para tensión indique V_ref positiva, en V RMS referidos a la traza.')
     magnitud = 'corriente' if corriente else 'tension'
     rms = armonicos['rms_ieee']
-    denominador = armonicos['il'] if corriente else _referencia(rms[0],armonicos['espectro']['rms'])
-    porcentajes = 100*rms/denominador if denominador else None
+    denominador = armonicos['il'] if corriente else v_ref
+    porcentajes = 100*rms/denominador
     candidatas = []
     for fila in limites:
         if fila['magnitud'] != magnitud:
@@ -221,8 +225,7 @@ def comparar_ieee519(armonicos, limites, *, nivel_kv, relacion_isc_il=None):
         if len(coincidencias) > 1:
             raise ValueError(f'La tabla de límites tiene filas superpuestas en h={h}.')
         limite = coincidencias[0] if coincidencias else None
-        valor = float(porcentajes[i]) if porcentajes is not None else None
-        evaluado = limite is not None and valor is not None
-        estado = ('cumple' if valor <= limite else 'no cumple') if evaluado else 'sin evaluación'
+        valor = float(porcentajes[i])
+        estado = ('cumple' if valor <= limite else 'no cumple') if limite is not None else 'sin evaluación'
         resultado.append(dict(orden=int(h), valor_pct=valor, limite_pct=limite, estado=estado))
     return resultado

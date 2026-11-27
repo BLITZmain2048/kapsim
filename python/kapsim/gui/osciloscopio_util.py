@@ -49,6 +49,16 @@ def intervalo(t, a, b):
     return slice(i, j)
 
 
+def interpolar(t,y,instantes):
+    """Interpola pocos puntos sin copiar las columnas completas del resultado."""
+    k = np.searchsorted(t,instantes,side='right')
+    i = (k-1).clip(0,len(t)-1)
+    j = k.clip(0,len(t)-1)
+    dt = t[j]-t[i]
+    f = np.divide(instantes-t[i],dt,out=np.zeros_like(dt),where=dt!=0)
+    return y[i]+f*(y[j]-y[i])
+
+
 def indices_minmax(t, *canales, presupuesto=2400):
     """Min/max en cubetas consecutivas y unión ordenada de caras coincidentes."""
     n = len(t)
@@ -68,6 +78,17 @@ def indices_minmax(t, *canales, presupuesto=2400):
     caras = np.flatnonzero(t[1:] == t[:-1])
     indices.extend((caras, caras+1))
     return np.unique(np.concatenate(indices))
+
+
+def fijar_datos(curva,x,y):
+    """Rasteriza los recorridos largos con segmentos contiguos de Qt."""
+    # Trazos muy plegados encarecen el contorno de un QPainterPath con pluma
+    # gruesa. drawLines conserva los mismos vértices y solapa sus extremos.
+    denso = len(x)>=256 and any(np.sum(abs(np.diff(z)))>64*np.ptp(z) for z in (x,y))
+    modo = 'on' if denso else 'off'
+    if curva.curve.opts['segmentedLineMode'] != modo:
+        curva.curve.setSegmentedLineMode(modo)
+    curva.setData(x,y,connect='all',antialias=not denso)
 
 
 def crear_tabla():

@@ -49,6 +49,18 @@ def test_leyenda_fuera_del_trazado_eventos_y_fantasma(qtbot,scope):
     assert 'Q1: 0 → 1' in tip and 'PWM: 0 → 1' in tip
     qtbot.mouseClick(osc.comparar,Qt.LeftButton)
     assert not osc._fantasmas
+    t = np.linspace(0,1,40_001)
+    y = np.sin(2*np.pi*400*t)
+    y[1351],y[9871] = 4.,-3.
+    denso = Resultado(datos=np.column_stack((t,y,y)),nombres=['t','i:alfa','i:beta'])
+    osc.actualizar_resultados([('Simulación',denso)])
+    curva = osc.curvas[0][0]
+    assert curva.curve.opts['segmentedLineMode']=='on'
+    assert curva.opts['connect']=='all'
+    assert (curva.getData()[1].min(),curva.getData()[1].max())==(-3.,4.)
+    osc.plots[0].setXRange(.1,.105,padding=0)
+    osc._actualizar_vista()
+    assert curva.curve.opts['segmentedLineMode']=='off'
 
 
 def test_mediciones_por_traza_con_cursores_y_csv(scope,tmp_path):
@@ -79,7 +91,7 @@ def test_espectro_ieee_interarmonic_export_and_xy(qapp,scope,tmp_path):
     e.grupo.setCurrentIndex(1)
     e.il.setText('2')
     e.limites = ([dict(magnitud='corriente',kv_max=69,isc_il_max=20,
-                      orden_min=2,orden_max=50,limite_pct=5)],.4,15)
+                      orden_min=2,orden_max=50,limite_pct=5)],.4,15,None)
     e.calcular()
     assert e.resultado is not None, e.resumen.text()
     assert e.resultado['thd_f']==pytest.approx(25,abs=1e-8)

@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
 
 from ..analisis import comparar_ieee519, medir, thd
 from .osciloscopio_util import (
-    crear_tabla, csv_filas, escribir_tabla, fondo, indices_minmax,
+    crear_tabla, csv_filas, escribir_tabla, fijar_datos, fondo, indices_minmax,
     intervalo, numero, pluma, tema_plot, tema_tabla, unidad,
 )
 
@@ -162,7 +162,7 @@ class PanelMediciones(QWidget):
             return
         s = intervalo(t,a,b)
         idx = indices_minmax(t[s],y[s])
-        self.curva.setData(t[s][idx],y[s][idx],connect='all')
+        fijar_datos(self.curva,t[s][idx],y[s][idx])
         self.plot.setXRange(a,b,padding=0)
         self.plot.setLabel('left',units=unidad(u))
         tema_plot(self.plot,self.scope.oscuro,nombre.rsplit(' [',1)[0])
@@ -184,7 +184,7 @@ class PanelEspectro(QWidget):
         super().__init__()
         self.scope = scope
         self.resultado = None
-        self.limites = ([], None, None)
+        self.limites = ([], None, None, None)
         layout = QVBoxLayout(self)
         campos = QGridLayout()
         layout.addLayout(campos)
@@ -279,6 +279,7 @@ class PanelEspectro(QWidget):
         except (KeyError, ValueError, OverflowError) as error:
             self.resultado = None
             self.plot.clear()
+            self.plot.setTitle(None)
             escribir_tabla(self.tabla, [], [])
             self.resumen.setText('Seleccione una traza disponible.' if isinstance(error, KeyError) else str(error))
             self.aviso.hide()
@@ -290,16 +291,17 @@ class PanelEspectro(QWidget):
         dialogo.setWindowTitle('Tabla editable · IEEE 519-2022')
         dialogo.resize(690,420)
         v = QVBoxLayout(dialogo)
-        etiqueta = QLabel('Ingrese el nivel del PCC en kV y opcionalmente I_SC/I_L para corriente. '
+        etiqueta = QLabel('Ingrese el nivel del PCC en kV y V_ref para tensión o I_SC/I_L para corriente. '
                            'Use filas verificadas de IEEE 519-2022, secciones 5.2 y 5.3. '
                            'El formato está descrito en docs/ANALISIS.md.')
         etiqueta.setWordWrap(True)
         v.addWidget(etiqueta)
-        filas,kv,relacion = self.limites
+        filas,kv,relacion,v_ref = self.limites
         nivel = QLineEdit('' if kv is None else str(kv))
         ratio = QLineEdit('' if relacion is None else str(relacion))
+        referencia = QLineEdit('' if v_ref is None else str(v_ref))
         entradas = QHBoxLayout()
-        for texto,campo in [('PCC [kV]',nivel),('I_SC/I_L',ratio)]:
+        for texto,campo in [('PCC [kV]',nivel),('V_ref [V RMS]',referencia),('I_SC/I_L',ratio)]:
             entradas.addWidget(QLabel(texto))
             entradas.addWidget(campo)
         v.addLayout(entradas)
@@ -328,14 +330,17 @@ class PanelEspectro(QWidget):
                     raise ValueError('Use una lista JSON de filas.')
                 tension = float(nivel.text().replace(',','.')) if nivel.text().strip() else None
                 razon = float(ratio.text().replace(',','.')) if ratio.text().strip() else None
+                v_nominal = float(referencia.text().replace(',','.')) if referencia.text().strip() else None
                 if tabla and (tension is None or not np.isfinite(tension) or tension <= 0):
                     raise ValueError('Indique el nivel positivo del PCC.')
                 if razon is not None and (not np.isfinite(razon) or razon <= 0):
                     raise ValueError('I_SC/I_L debe ser positiva.')
+                if tabla and razon is None and (v_nominal is None or not np.isfinite(v_nominal) or v_nominal <= 0):
+                    raise ValueError('Para tensión indique V_ref positiva en V RMS.')
             except (ValueError, TypeError) as exc:
                 error.setText(str(exc))
                 return
-            self.limites = tabla,tension,razon
+            self.limites = tabla,tension,razon,v_nominal
             dialogo.accept()
             self._presentar()
 
@@ -346,7 +351,7 @@ class PanelEspectro(QWidget):
 
     def _filas(self):
         r = self.resultado
-        tabla,kv,relacion = self.limites
+        tabla,kv,relacion,v_ref = self.limites
         u = self.fuente[1]
         modo = self.unidad.currentData()
         if modo in ('intergrupo_rms', 'intersubgrupo_rms') and r['iec'] is not None:
@@ -359,12 +364,13 @@ class PanelEspectro(QWidget):
             try:
                 if (relacion is None and u != 'V') or (relacion is not None and u != 'A'):
                     raise ValueError('La tabla requiere una traza en V para tensión o en A para corriente.')
-                evaluacion = {x['orden']:x for x in comparar_ieee519(r,tabla,nivel_kv=kv,relacion_isc_il=relacion)}
+                valores = comparar_ieee519(r,tabla,nivel_kv=kv,relacion_isc_il=relacion,v_ref=v_ref)
+                evaluacion = {x['orden']:x for x in valores}
             except (KeyError, ValueError, TypeError) as exc:
                 error = f'Límites IEEE: {exc}'
         columnas = ['Orden','Frecuencia [Hz]',f'RMS [{unidad(u)}]',f'Pico [{unidad(u)}]','% fundamental']
         if tabla:
-            columnas += ['% I_L' if relacion is not None else '% evaluado','Límite [%]','Evaluación']
+            columnas += ['% I_L' if relacion is not None else '% V_ref','Límite [%]','Evaluación']
         filas = []
         for j,(h,hz,rms) in enumerate(zip(r['orden'],r['hz'],r['rms'])):
             pct = r['pct_fundamental']
@@ -431,10 +437,12 @@ class PanelEspectro(QWidget):
                 r = self.resultado
                 e = r['espectro']
                 cols,filas,_ = self._filas()
+                _,kv,relacion,v_ref = self.limites
                 meta = [self.fuente[0],e['inicio'],e['fin'],e['f0'],e['ventana'],r['agrupacion'],
-                        r['thd_f'],r['thd_r'],r['tdd'],r['il']]
+                        r['thd_f'],r['thd_r'],r['tdd'],r['il'],kv,v_ref,relacion]
                 csv_filas(ruta,['Traza','Inicio [s]','Fin [s]','f0 [Hz]','Ventana','Agrupación',
-                              'THD_F [%]','THD_R [%]','TDD [%]','I_L [A RMS]',*cols],
+                              'THD_F [%]','THD_R [%]','TDD [%]','I_L [A RMS]',
+                              'PCC [kV]','V_ref [V RMS]','I_SC/I_L',*cols],
                           ([*meta,*fila] for fila in filas))
 
     def tema(self, oscuro):
@@ -484,7 +492,7 @@ class PanelXY(QWidget):
         a,b = (t[0],t[-1]) if self.ventana.currentData() == 'todo' else self.scope.limites(self.ventana.currentData())
         s = slice(np.searchsorted(t,a,'left'),np.searchsorted(t,b,'right'))
         idx = indices_minmax(t[s],x[s],y[s],presupuesto=4000)
-        self.curva.setData(np.ascontiguousarray(x[s][idx]),np.ascontiguousarray(y[s][idx]),connect='all')
+        fijar_datos(self.curva,x[s][idx],y[s][idx])
         self.plot.setLabel('bottom', nx.rsplit(' [',1)[0], units=unidad(ux))
         self.plot.setLabel('left', ny.rsplit(' [',1)[0], units=unidad(uy))
         self.ayuda.setText(f'{numero(a)} a {numero(b)} s · trayectoria en orden temporal')
