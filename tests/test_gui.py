@@ -1,6 +1,7 @@
 """Pruebas del editor con eventos Qt reales y documentos persistentes."""
 from pathlib import Path
-import copy,json
+import copy,json,os
+os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
 import pytest
 from PySide6.QtCore import Qt,QPoint,QPointF
 from PySide6.QtGui import QWheelEvent
@@ -186,3 +187,158 @@ w._cerrar_sin_preguntar=True;w.close()
     for i in range(3):
         p=subprocess.run([sys.executable,'-B','-c',programa,str(tmp_path/('fallo'+str(i)+'.log')),str(tmp_path/('perfil'+str(i)))],capture_output=True,text=True)
         assert p.returncode==0,(p.returncode,p.stdout,p.stderr)
+
+
+def test_flechas_desde_receptor_y_a_traves_de_union(editor):
+    from kapsim.gui.lienzo import direccion_cable
+    w=editor;a=insertar(w,'ganancia',(0,0));b=insertar(w,'ganancia',(240,0));k=insertar(w,'constante',(120,160))
+    w.sesion.conectar(ext(a,'u0'),ext(b,'u0'),[[-40,0],[200,0]])
+    original=w.sesion.doc.cables[0].id;w.sesion.derivar(ext(k,'y'),original,[100,0],[[160,160],[100,0]])
+    for cable in w.sesion.doc.cables:
+        if cable.desde==ext(a,'u0'):assert direccion_cable(w.sesion.doc,cable)==-1
+        elif cable.desde==ext(k,'y'):assert direccion_cable(w.sesion.doc,cable)==1
+    cable=next(c for c in w.sesion.doc.cables if c.desde==ext(k,'y'))
+    cable.desde,cable.hasta=cable.hasta,cable.desde
+    assert direccion_cable(w.sesion.doc,cable)==-1
+
+def test_ruteo_ortogonal_tras_movimientos_y_giros(editor):
+    from kapsim.gui.documento import ruteo_extremos
+    rutas=[[[40,0],[40,0],[40,80],[160,80],[160,0]],[[40,0],[100,0],[100,0],[160,0],[160,0]],[[40,0],[40,80],[160,80]],[[40,0],[100,0],[100,80],[160,80]]]
+    for ruta in rutas:
+        for a,b in [([20,30],[210,90]),([160,80],[160,80]),([-80,120],[50,-40])]:
+            ps=ruteo_extremos(ruta,a,b)
+            assert ps[0]==a and ps[-1]==b and all(x[0]==y[0] or x[1]==y[1] for x,y in zip(ps,ps[1:]))
+
+def test_portapapeles_geometria_invalida_no_modifica(editor):
+    w=editor;a=insertar(w,'R',(0,0));datos=w.sesion.copiar({a});datos['componentes'][0]['posicion']=[float('nan'),0]
+    QApplication.clipboard().setText('KAPSIM/1\n'+json.dumps(datos));w.pegar();assert len(w.sesion.doc.componentes)==1 and 'geometría' in w.statusBar().currentMessage()
+
+
+def test_atajos_estandar_y_puerto_condicional(editor,qtbot):
+    w=editor;a=insertar(w,'R',(0,0));w.lienzo.seleccionar([a]);w.lienzo.setFocus()
+    qtbot.keyClick(w.lienzo,Qt.Key_C,Qt.ControlModifier);qtbot.keyClick(w.lienzo,Qt.Key_V,Qt.ControlModifier);assert len(w.sesion.doc.componentes)==2
+    qtbot.keyClick(w.lienzo,Qt.Key_Z,Qt.ControlModifier);assert len(w.sesion.doc.componentes)==1
+    qtbot.keyClick(w.lienzo,Qt.Key_Y,Qt.ControlModifier);assert len(w.sesion.doc.componentes)==2
+    m=insertar(w,'pmsm',(200,0));w.sesion.propiedad(m,'neutro',1);w.sesion.conectar(ext(a,'n'),ext(m,'n'),[[40,0],[240,-40]])
+    cable=w.sesion.doc.cables[-1].id;w.sesion.propiedad(m,'neutro',0);item=w.lienzo.escena.cables[cable]
+    assert not item.path().isEmpty() and any('pmsm1.n' in t for t,_ in w.sesion.problemas())
+
+def test_todo_catalogo_se_dibuja(editor):
+    from kapsim.catalogo import CATALOGO
+    from kapsim.modelo.documento import Componente
+    import uuid
+    d=Documento(componentes=[Componente(uuid.uuid4().hex,tipo,'C'+str(j),posicion=[160*(j%8),180*(j//8)]) for j,tipo in enumerate(CATALOGO)])
+    editor.sesion.establecer(d);editor.lienzo.ajustar();QApplication.processEvents();assert len(editor.lienzo.escena.componentes)==len(CATALOGO)
+
+
+def test_hidpi_proceso_separado(tmp_path):
+    import subprocess,sys,os
+    programa="""import sys
+from PySide6.QtWidgets import QApplication
+app=QApplication([])
+from kapsim.gui.ventana import Ventana
+w=Ventana(directorio=sys.argv[1],recuperar=False);w.show();w.resize(900,600);app.processEvents()
+assert w.devicePixelRatioF()>=1.9
+w.sesion.insertar('R',(20,30));assert w.sesion.doc.componentes[0].posicion==[20,30]
+assert not w.grab().isNull()
+w._cerrar_sin_preguntar=True;w.close()
+"""
+    env=os.environ.copy();env['QT_SCALE_FACTOR']='2';env['QT_QPA_PLATFORM']='offscreen'
+    p=subprocess.run([sys.executable,'-B','-c',programa,str(tmp_path)],env=env,capture_output=True,text=True)
+    assert p.returncode==0,(p.returncode,p.stderr)
+
+
+def test_hidpi_en_proceso_aislado(tmp_path):
+    import subprocess,sys,os
+    env=os.environ.copy();env['QT_SCALE_FACTOR']='2';env['QT_QPA_PLATFORM']='offscreen'
+    programa="""import sys
+from PySide6.QtWidgets import QApplication
+app=QApplication([])
+from kapsim.gui.ventana import Ventana
+w=Ventana(directorio=sys.argv[1],recuperar=False);w.resize(800,600)
+a=w.sesion.insertar('R',(20,30));w.lienzo.seleccionar([a])
+p=w.grab();assert p.devicePixelRatio()>=1.9
+assert w.sesion.doc.componentes[0].posicion==[20,30]
+assert p.save(sys.argv[2])
+w._cerrar_sin_preguntar=True;w.close()
+"""
+    p=subprocess.run([sys.executable,'-B','-c',programa,str(tmp_path/'perfil'),str(tmp_path/'hidpi.png')],env=env,capture_output=True,text=True)
+    assert p.returncode==0,(p.returncode,p.stderr)
+
+def test_lienzo_crece_para_documentos_grandes(editor):
+    id=editor.sesion.insertar('R',(30000,20000));r=editor.lienzo.escena.sceneRect();assert r.contains(QPointF(30000,20000))
+    editor.lienzo.ajustar();assert abs(editor.lienzo.centro()[0]-30000)<1000
+
+
+def test_parametros_acoplados_en_transaccion(editor,qtbot):
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QPlainTextEdit,QDialogButtonBox
+    from kapsim.gui.documento import puertos
+    w=editor;id=insertar(w,'externo',(0,0));antes=w.sesion.pila.count()
+    def escribir():
+        d=QApplication.activeModalWidget();e=d.findChild(QPlainTextEdit);valores=json.loads(e.toPlainText());valores.update(dominios=['electrico']*3,E=[[0]*3 for _ in range(3)],K=[[1,0,0],[0,1,0],[0,0,1]],b=[0,0,0]);e.setPlainText(json.dumps(valores));b=d.findChild(QDialogButtonBox);assert b.button(QDialogButtonBox.Ok).isEnabled();b.accepted.emit()
+    QTimer.singleShot(30,escribir);w.parametros_conjuntos(id);assert len(puertos(doc_comp(w,id),w.sesion.doc))==3 and w.sesion.pila.count()==antes+1
+    w.sesion.pila.undo();assert len(puertos(doc_comp(w,id),w.sesion.doc))==2
+
+
+@pytest.mark.parametrize('archivo',sorted((Path(__file__).resolve().parents[1]/'examples').glob('*.kapsim')),ids=lambda p:p.stem)
+def test_abrir_diez_ejemplos_sin_problemas(editor,archivo):
+    assert editor.abrir_archivo(archivo,confirmar=False)
+    editor.validar_en_vivo()
+    assert not editor.sesion.problemas(),[editor.problemas.item(i).text() for i in range(editor.problemas.count())]
+
+
+def test_circuito_por_gestos_historial_y_equivalencia(editor,qtbot,tmp_path):
+    """Del lienzo al motor, con historial íntegro y documento equivalente por API."""
+    from kapsim import Modelo,abrir
+    from kapsim.gui.documento import extremo_xy
+    import numpy as np
+    w=editor;inicial=copy.deepcopy(w.sesion.doc.a_dict());ids={}
+    for tipo,pos in [('V',(0,0)),('R',(180,0)),('C',(360,0)),('tierra',(360,160))]:
+        w.insertar(tipo);c=w.sesion.doc.componentes[-1];ids[tipo]=c.id;w.sesion.mover({c.id:pos})
+    w.lienzo.seleccionar([ids['R']]);w.lienzo.setFocus();qtbot.keyClick(w.lienzo,Qt.Key_R)
+    w.campos['R'].setText('200');w.campos['R'].editingFinished.emit()
+    w.lienzo.seleccionar([ids['V']]);w.campos['valor'].setText('1');w.campos['valor'].editingFinished.emit()
+    w.lienzo.centerOn(180,80)
+    for a,pa,b,pb in [('V','p','R','p'),('R','n','C','p'),('V','n','C','n'),('C','n','tierra','p')]:
+        clic(qtbot,w,extremo_xy(w.sesion.doc,ext(ids[a],pa)))
+        clic(qtbot,w,extremo_xy(w.sesion.doc,ext(ids[b],pb)))
+    w.sesion.etiquetar(ext(ids['tierra'],'p'),'g','electrico',True)
+    w.sesion.etiquetar(ext(ids['C'],'p'),'out','electrico')
+    w.sesion.editar('Solver de prueba',lambda d:d.solver.update(tiempo_final=.001,paso_max=1e-5,adaptativo=0))
+    assert not w.sesion.problemas()
+    terminado=copy.deepcopy(w.sesion.doc.a_dict())
+    while w.sesion.pila.canUndo():w.sesion.pila.undo()
+    assert w.sesion.doc.a_dict()==inicial
+    while w.sesion.pila.canRedo():w.sesion.pila.redo()
+    assert w.sesion.doc.a_dict()==terminado
+    ruta=tmp_path/'rc_gui.kapsim';assert w.guardar_en(ruta);assert w.abrir_archivo(ruta,confirmar=False)
+    assert w.sesion.doc.a_dict()==terminado
+    api=Modelo();api.agregar('V','V1',valor=1);api.agregar('R','R1',R=200);api.agregar('C','C1');api.agregar('tierra','G1')
+    api.conectar('V1.p','R1.p').conectar('R1.n','C1.p').conectar('V1.n','C1.n').conectar('C1.n','G1.p')
+    api.etiqueta('g','G1.p',referencia=True).etiqueta('out','C1.p');api.documento.solver.update(w.sesion.doc.solver)
+    with abrir(ruta).compilar() as a,api.compilar() as b:
+        x=a.simular(**w.sesion.doc.solver);y=b.simular(**api.documento.solver)
+        assert x.nombres==y.nombres;np.testing.assert_array_equal(x.datos,y.datos)
+
+
+def test_cuadricula_en_ajuste_extremo_y_pmsm(editor,qtbot):
+    from kapsim.gui.lienzo import paso_cuadricula
+    for zoom in (1,.1,.001,1e-7):
+        paso=paso_cuadricula(zoom)
+        assert 8<=paso*zoom<=100
+        assert (1600/zoom/paso+3)*(1000/zoom/paso+3)<30000
+    ruta=Path(__file__).resolve().parents[1]/'examples/pmsm_foc.kapsim'
+    assert editor.abrir_archivo(ruta,confirmar=False)
+    editor.lienzo.ajustar();qtbot.wait(30)
+    assert not editor.grab().isNull()
+
+
+def test_ayuda_cli_gui_en_espanol(monkeypatch,capsys):
+    import sys
+    from kapsim.cli import principal
+    monkeypatch.setattr(sys,'argv',['kapsim','gui','--help'])
+    with pytest.raises(SystemExit) as salida:principal()
+    assert salida.value.code==0
+    texto=capsys.readouterr().out
+    assert texto.startswith('uso: kapsim gui ') and 'argumentos posicionales' in texto and 'uso: uso:' not in texto

@@ -1,7 +1,7 @@
 """Construye un wheel local con la DLL sin descargar herramientas de empaquetado.
 
 Formato wheel estándar (PEP 427); los metadatos provienen de pyproject.toml.
-Uso: python herramientas/empaquetar.py. Instalar el wheel resultante con pip.
+Uso: python herramientas/crear_wheel.py. Instalar el wheel resultante con pip.
 """
 from pathlib import Path
 import sys,zipfile,hashlib,base64,csv,io
@@ -11,7 +11,7 @@ r=Path(__file__).resolve().parents[1];p=tomllib.loads((r/'pyproject.toml').read_
 dist=r/'dist';dist.mkdir(exist_ok=True);dest=dist/f'kapsim-{v}-{tag}.whl';info=f'kapsim-{v}.dist-info';archivos={}
 for f in (r/'python/kapsim').rglob('*'):
     if f.is_file() and f.suffix in ('.py','.json','.svg'):archivos[f.relative_to(r/'python').as_posix()]=f.read_bytes()
-for f in (r/'examples').glob('*.kapsim'):archivos['kapsim/ejemplos/'+f.name]=f.read_bytes()
+for f in (r/'examples').rglob('*.kapsim'):archivos['kapsim/ejemplos/'+f.relative_to(r/'examples').as_posix()]=f.read_bytes()
 dll=next((r/'build').glob('*kapsim_core.*'));archivos['kapsim/bin/'+dll.name]=dll.read_bytes()
 meta=f"Metadata-Version: 2.1\nName: kapsim\nVersion: {v}\nSummary: Simulador local de potencia, máquinas y control\nRequires-Python: >=3.10\n"
 for d in p.get('dependencies',[]):meta+='Requires-Dist: '+d+'\n'

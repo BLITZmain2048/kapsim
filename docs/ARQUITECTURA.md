@@ -408,3 +408,30 @@ Si los dos medios Euler requieren un punto medio igual a un extremo por redondeo
 se ejecuta un único Euler hasta el extremo canónico. No se omite el intervalo ni
 se desplaza el evento o el horizonte. Las regresiones buck/boost alcanzan 40 ms
 sin rechazos y conservan bit a bit el prefijo de la trayectoria.
+
+
+## Editor Qt — etapa 4B
+
+El editor importa catálogo/documento, nunca el adaptador ctypes. Sesion agrupa cada
+edición en un comando QUndoStack con antes/después; la escena es una proyección
+reconstruible y los ids no cambian al mover, rotar, guardar o deshacer. El movimiento
+se confirma fuera del evento del item para no destruir su emisor. Cablear hacia un
+cable crea la unión y divide la polilínea dentro de una sola transacción. Los puertos
+condicionales y los símbolos proceden del catálogo. Parámetros acoplados pueden
+editarse atómicamente; el mismo validador seguro comprueba sus expresiones.
+
+Se guardan borradores incompletos de forma atómica, con problemas visibles. Las
+preferencias/recuperación son locales al proyecto. La configuración de QSettings
+usa un archivo INI explícito, sin escribir en el registro de Windows. Qt 6 maneja
+HiDPI; SVG propios y fuente del sistema. La integración y los osciloscopios en GUI
+permanecen para 4C.
+
+El portapapeles usa JSON marcado y un contenedor nativo creado por Qt. Se retiró
+QMimeData Python de esa ruta tras reproducir un fallo de finalización con Qt 6.12
+(descrito en el informe). Los trabajadores desactivan cuadros de error de Windows
+antes de cargar la DLL y habilitan faulthandler en un archivo del trabajo; solo
+publican éxito después de liberar el motor.
+
+En integración adaptativa, si no existe mitad representable del intervalo, se
+compara Euler con trapecio sobre el intervalo completo. Es un estimador conservador
+O(h²) con las mismas normas y tolerancias; no se omite el control de error.

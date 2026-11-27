@@ -5,7 +5,7 @@ from PySide6.QtGui import QColor,QPen,QBrush,QPainter,QPainterPath,QPainterPathS
 from PySide6.QtWidgets import QGraphicsView,QGraphicsScene,QGraphicsItem,QGraphicsPathItem,QGraphicsEllipseItem
 from ..catalogo import obtener
 from ..modelo.documento import posicion_puerto
-from .documento import puertos,extremo_xy,dominio_extremo
+from .documento import puertos,extremo_xy,dominio_extremo,ruteo_extremos
 
 COLORES={'electrico':'#22b8a8','rotacional':'#f5a742','senal':'#7e9df5'}
 MIME='application/x-kapsim-componente'
@@ -18,6 +18,10 @@ def camino(puntos):
         for xy in puntos[1:]:p.lineTo(*xy)
     return p
 
+def paso_cuadricula(zoom):
+    """Distancia gráfica visible; el ajuste de edición permanece en 10 unidades."""
+    return 10*10**max(0,math.ceil(math.log10(8/(10*max(abs(zoom),1e-12)))))
+
 def puerto_local(c,q):
     x,y=q.posicion
     if c.espejo:x=-x
@@ -27,6 +31,7 @@ def puerto_local(c,q):
 class ComponenteItem(QGraphicsItem):
     def __init__(self,c,doc):
         super().__init__();self.c=c;self.puertos=puertos(c,doc);self.id=c.id;self.setData(0,c.id);self.setData(1,'componente')
+        self.setCacheMode(QGraphicsItem.DeviceCoordinateCache)
         self.setFlags(QGraphicsItem.ItemIsSelectable|QGraphicsItem.ItemIsMovable|QGraphicsItem.ItemSendsGeometryChanges)
         self.setPos(*c.posicion);self.setZValue(2);self.setToolTip(c.nombre+' · '+obtener(c.tipo).nombre)
     def boundingRect(self):
@@ -55,6 +60,9 @@ class ComponenteItem(QGraphicsItem):
         f.setBold(False);f.setPointSizeF(8);p.setFont(f);p.drawText(QPointF(-35,64),valor[:34])
         for q in self.puertos:
             xy=puerto_local(self.c,q);p.setPen(QPen(QColor(COLORES[q.dominio]),1.5));p.setBrush(QBrush(QColor(escena.fondo)));p.drawEllipse(xy,3.5,3.5)
+            if self.isSelected():
+                fuente=p.font();fuente.setPointSizeF(7);p.setFont(fuente);ancho=p.fontMetrics().horizontalAdvance(q.nombre)
+                p.drawText(QPointF(xy.x()-ancho-7 if xy.x()<0 else xy.x()+7,xy.y()+4),q.nombre)
         p.setPen(texto)
     def itemChange(self,cambio,valor):
         if cambio==QGraphicsItem.ItemPositionChange and self.scene() and not self.scene().reconstruyendo:return QPointF(round(valor.x()/10)*10,round(valor.y()/10)*10)
@@ -77,9 +85,28 @@ class UnionItem(QGraphicsEllipseItem):
         super().mouseReleaseEvent(e)
         if self.scene():QTimer.singleShot(0,self.scene().confirmar_movimiento)
 
+def direccion_cable(doc,w):
+    def llega_salida(inicio):
+        pendientes=[inicio];visitados=set()
+        while pendientes:
+            e=pendientes.pop()
+            if 'componente' in e:
+                c=next((c for c in doc.componentes if c.id==e['componente']),None)
+                if c and next((q.direccion for q in puertos(c,doc) if q.nombre==e['puerto']),None)=='salida':return True
+            else:
+                u=e['union']
+                if u in visitados:continue
+                visitados.add(u)
+                for otro in doc.cables:
+                    if otro.id==w.id:continue
+                    for a,b in ((otro.desde,otro.hasta),(otro.hasta,otro.desde)):
+                        if a.get('union')==u:pendientes.append(b)
+        return False
+    return 1 if llega_salida(w.desde) else -1 if llega_salida(w.hasta) else 1
+
 class CableItem(QGraphicsPathItem):
     def __init__(self,w,dominio):
-        super().__init__();self.w=w;self.id=w.id;self.dominio=dominio;self.setData(0,w.id);self.setData(1,'cable');self.setFlag(QGraphicsItem.ItemIsSelectable);self.setZValue(0)
+        super().__init__();self.w=w;self.id=w.id;self.dominio=dominio;self.signo=1;self.setData(0,w.id);self.setData(1,'cable');self.setFlag(QGraphicsItem.ItemIsSelectable);self.setZValue(0)
         self.setPen(QPen(QColor(COLORES.get(dominio,COLORES['electrico'])),2));self.setToolTip('Cable · '+str(dominio))
     def shape(self):
         s=QPainterPathStroker();s.setWidth(12);return s.createStroke(self.path())
@@ -87,10 +114,7 @@ class CableItem(QGraphicsPathItem):
         if self.isSelected():p.setPen(QPen(QColor('#60a5fa'),4));p.drawPath(self.path())
         else:super().paint(p,opcion,widget)
         if self.dominio=='senal' and not self.path().isEmpty():
-            signo=1
-            if 'componente' in self.w.desde:
-                c=next((c for c in self.scene().sesion.doc.componentes if c.id==self.w.desde['componente']),None)
-                if c and next((q.direccion for q in puertos(c,self.scene().sesion.doc) if q.nombre==self.w.desde['puerto']),None)=='entrada':signo=-1
+            signo=self.signo
             a=self.path().pointAtPercent(.48 if signo==1 else .52);b=self.path().pointAtPercent(.52 if signo==1 else .48);v=b-a;l=math.hypot(v.x(),v.y())
             if l:
                 u=QPointF(v.x()/l,v.y()/l);n=QPointF(-u.y(),u.x());p.setPen(Qt.NoPen);p.setBrush(QColor(COLORES['senal']));p.drawPolygon(QPolygonF([b,b-u*9+n*4,b-u*9-n*4]))
@@ -98,7 +122,7 @@ class CableItem(QGraphicsPathItem):
 class Escena(QGraphicsScene):
     def __init__(self,sesion,parent=None):
         super().__init__(parent);self.sesion=sesion;self.componentes={};self.uniones={};self.cables={};self.oscuro=True;self.fondo='#111827';self.reconstruyendo=False
-        self.setSceneRect(-10000,-10000,20000,20000);sesion.cambiado.connect(self.reconstruir);self.reconstruir()
+        self.setSceneRect(-2000,-2000,4000,4000);sesion.cambiado.connect(self.reconstruir);self.reconstruir()
     def reconstruir(self):
         for v in self.views():
             if hasattr(v,'inicio'):v.cancelar_cable()
@@ -109,14 +133,23 @@ class Escena(QGraphicsScene):
             for w in self.sesion.doc.cables:
                 try:dom=dominio_extremo(self.sesion.doc,w.desde) or dominio_extremo(self.sesion.doc,w.hasta)
                 except StopIteration:dom='electrico'
-                i=CableItem(w,dom);self.addItem(i);self.cables[w.id]=i
+                i=CableItem(w,dom);i.signo=direccion_cable(self.sesion.doc,w) if dom=='senal' else 1;self.addItem(i);self.cables[w.id]=i
             self.actualizar_cables()
             for l in self.sesion.doc.etiquetas:
                 try:xy=self.xy(l.extremo)
                 except (KeyError,StopIteration):continue
-                t=self.addSimpleText(('ref · ' if l.referencia else '')+l.nombre);t.setData(0,'etiqueta:'+str(self.sesion.doc.etiquetas.index(l)));t.setData(1,'etiqueta');t.setFlag(QGraphicsItem.ItemIsSelectable);t.setBrush(QColor(COLORES[l.dominio]));t.setPos(xy[0]+7,xy[1]-22);t.setZValue(5)
+                t=self.addSimpleText(('ref · ' if l.referencia else '')+l.nombre);t.setData(0,'etiqueta:'+str(self.sesion.doc.etiquetas.index(l)));t.setData(1,'etiqueta');t.setFlag(QGraphicsItem.ItemIsSelectable);t.setBrush(QColor(COLORES[l.dominio]));izquierda=False
+                if 'componente' in l.extremo:
+                    ci=self.componentes[l.extremo['componente']];qi=next(q for q in ci.puertos if q.nombre==l.extremo['puerto']);izquierda=puerto_local(ci.c,qi).x()<0
+                t.setPos(xy[0]-t.boundingRect().width()-7 if izquierda else xy[0]+7,xy[1]-22);t.setZValue(5)
             for i in list(self.componentes.values())+list(self.uniones.values())+list(self.cables.values()):i.setSelected(i.id in seleccion)
+            self.setSceneRect(self.itemsBoundingRect().adjusted(-1000,-1000,1000,1000).united(QRectF(-2000,-2000,4000,4000)))
         finally:self.reconstruyendo=False
+        self.ampliar_lienzo()
+    def ampliar_lienzo(self):
+        r=QRectF(-2000,-2000,4000,4000)
+        for item in self.componentes.values():r=r.united(item.sceneBoundingRect().adjusted(-1000,-1000,1000,1000))
+        self.setSceneRect(r)
     def xy(self,e):
         if 'union' in e:p=self.uniones[e['union']].pos()
         else:
@@ -126,23 +159,17 @@ class Escena(QGraphicsScene):
         for i in self.cables.values():
             w=i.w
             try:a,b=self.xy(w.desde),self.xy(w.hasta)
-            except (KeyError,StopIteration):continue
-            ps=copy.deepcopy(w.puntos)
-            if len(ps)<3:ps=ruta_ortogonal(a,b)
-            else:
-                ini,fin=ps[0],ps[-1]
-                if ini[0]==ps[1][0]:ps[1][0]=a[0]
-                else:ps[1][1]=a[1]
-                if fin[0]==ps[-2][0]:ps[-2][0]=b[0]
-                else:ps[-2][1]=b[1]
-                ps[0],ps[-1]=a,b
+            except (KeyError,StopIteration):
+                i.setPath(camino(w.puntos));i.setPen(QPen(QColor('#ef6464'),2,Qt.DashLine));continue
+            ps=ruteo_extremos(w.puntos,a,b)
             i.setPath(camino(ps))
         self.update()
     def confirmar_movimiento(self):
         posiciones={i.id:[i.pos().x(),i.pos().y()] for i in list(self.componentes.values())+list(self.uniones.values()) if [i.pos().x(),i.pos().y()]!=(i.c.posicion if isinstance(i,ComponenteItem) else next(u.posicion for u in self.sesion.doc.uniones if u.id==i.id))}
         if posiciones:self.sesion.mover(posiciones)
     def drawBackground(self,p,rect):
-        p.fillRect(rect,QColor(self.fondo));p.setPen(QPen(QColor('#243047' if self.oscuro else '#dce3ed'),0));zoom=self.views()[0].transform().m11() if self.views() else 1;paso=10 if zoom>.65 else 50
+        p.fillRect(rect,QColor(self.fondo));p.setPen(QPen(QColor('#243047' if self.oscuro else '#dce3ed'),0));vista=self.views()[0] if self.views() else None;zoom=vista.transform().m11() if vista else 1;paso=paso_cuadricula(zoom)
+        if vista:rect=rect.intersected(vista.mapToScene(vista.viewport().rect()).boundingRect().adjusted(-paso,-paso,paso,paso))
         x=math.floor(rect.left()/paso)*paso;y=math.floor(rect.top()/paso)*paso
         puntos=[QPointF(xx,yy) for xx in range(int(x),int(rect.right())+paso,paso) for yy in range(int(y),int(rect.bottom())+paso,paso)]
         if puntos:p.drawPoints(puntos)
@@ -207,6 +234,11 @@ class Lienzo(QGraphicsView):
         super().mousePressEvent(e)
     def mouseMoveEvent(self,e):
         p=self.mapToScene(e.position().toPoint());self.coordenadas.emit(p.x(),p.y())
+        cercano=self.puerto_en(p)
+        if cercano and 'componente' in cercano:
+            item=self.escena.componentes[cercano['componente']];q=next(q for q in item.puertos if q.nombre==cercano['puerto'])
+            self.viewport().setToolTip(item.c.nombre+'.'+q.nombre+' · '+q.dominio+' · '+q.direccion)
+        else:self.viewport().setToolTip('')
         if self.paneo is not None:
             delta=e.position().toPoint()-self.paneo;self.paneo=e.position().toPoint();self.horizontalScrollBar().setValue(self.horizontalScrollBar().value()-delta.x());self.verticalScrollBar().setValue(self.verticalScrollBar().value()-delta.y());e.accept();return
         if self.inicio and self.previa:self.previa.setPath(camino(self.quiebres+ruta_ortogonal(self.quiebres[-1],[round(p.x()/10)*10,round(p.y()/10)*10])[1:]))

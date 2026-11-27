@@ -37,6 +37,8 @@ for nombre in pruebas_internas:
     adicionales=['core/src/lineal.c','core/src/rango.c'] if nombre=='pruebas_lu' else fuentes
     ejecutar([gcc,*opciones,'-Icore/src','-DKS_ESTATICO','tests/'+nombre+'.c',*adicionales,'-o',salida/(nombre+('.exe' if os.name=='nt' else '')),'-lm'])
 if '--probar' in sys.argv:
+    os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
+    os.environ.setdefault('PYTEST_QT_API','pyside6')
     os.environ['PYTHONPATH'] = str(raiz / 'python')
     os.environ['KAPSIM_LIB'] = str(dll)
     os.environ['KAPSIM_CLI'] = str(salida / ('kapsim.exe' if os.name == 'nt' else 'kapsim'))

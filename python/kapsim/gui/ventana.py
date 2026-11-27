@@ -4,12 +4,12 @@ import copy,json,re,uuid,math
 from datetime import datetime,timezone
 from PySide6.QtCore import Qt,QTimer,QSettings,QMimeData,QSize
 from PySide6.QtGui import QAction,QKeySequence,QDrag,QShortcut
-from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QDockWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QLineEdit,QLabel,QTreeWidget,QTreeWidgetItem,QListWidget,QListWidgetItem,QScrollArea,QFileDialog,QMessageBox,QInputDialog,QDialog,QDialogButtonBox,QPlainTextEdit,QComboBox,QCheckBox,QSpinBox,QToolBar)
+from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QDockWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QLineEdit,QLabel,QTreeWidget,QTreeWidgetItem,QListWidget,QListWidgetItem,QScrollArea,QFileDialog,QMessageBox,QInputDialog,QDialog,QDialogButtonBox,QPlainTextEdit,QComboBox,QCheckBox,QSpinBox,QToolBar,QPushButton)
 from ..catalogo import CATALOGO,obtener
 from ..modelo.documento import Documento,parametros,validar
 from ..modelo.expresiones import Expresiones
 from ..modelo.netlist import importar
-from .documento import Sesion,guardar_borrador,carpeta_local,dominio_extremo
+from .documento import Sesion,guardar_borrador,carpeta_local,dominio_extremo,validar_para_editor
 from .lienzo import Lienzo,MIME
 from .tema import icono,aplicar_tema
 
@@ -30,7 +30,7 @@ class Biblioteca(QTreeWidget):
     def startDrag(self,acciones):
         i=self.currentItem();tipo=i.data(0,Qt.UserRole) if i else None
         if not tipo:return
-        mime=QMimeData();mime.setData(MIME,tipo.encode());drag=QDrag(self);drag.setMimeData(mime);drag.exec(Qt.CopyAction)
+        mime=QMimeData();mime.setData(MIME,tipo.encode());drag=QDrag(self);drag.setMimeData(mime);drag.exec(Qt.CopyAction);drag.deleteLater()
 
 class Ventana(QMainWindow):
     def __init__(self,archivo=None,*,directorio=None,recuperar=True):
@@ -47,6 +47,8 @@ class Ventana(QMainWindow):
         self.tema(self.oscuro);self.actualizar();self.cargar_recientes()
         geometria=self.preferencias.value('geometria')
         if geometria:self.restoreGeometry(geometria)
+        estado=self.preferencias.value('estado_docks')
+        if estado:self.restoreState(estado)
         if archivo:self.abrir_archivo(archivo,confirmar=False)
         elif recuperar:QTimer.singleShot(0,self.ofrecer_recuperacion)
     def dock(self,titulo,widget,area):
@@ -113,6 +115,7 @@ class Ventana(QMainWindow):
         texto=QApplication.clipboard().text()
         if texto.startswith('KAPSIM/1\n'):
             try:
+                if len(texto)>4*1024*1024:raise ValueError('La selección supera 4 MiB')
                 self.lienzo.cancelar_cable();ids=self.sesion.pegar(json.loads(texto.split('\n',1)[1]));self.lienzo.seleccionar(ids)
             except (ValueError,TypeError,KeyError) as e:self.aviso(str(e))
         else:self.aviso('El portapapeles no contiene una selección KAPSIM')
@@ -141,7 +144,14 @@ class Ventana(QMainWindow):
                     campo=QLineEdit(json.dumps(valor,ensure_ascii=False) if isinstance(valor,(list,dict)) else str(valor));campo.editingFinished.connect(lambda id=c.id,param=q,linea=campo:self.cambiar_parametro(id,param,linea))
                 campo.setObjectName(q.nombre);campo.setToolTip(q.descripcion+(' · admite expresiones' if q.expresion else ''));self.campos[q.nombre]=campo
                 self.formulario.addRow(q.nombre+(' ['+q.unidad+']' if q.unidad!='1' else ''),campo)
+            conjunto=QPushButton('Editar parámetros en conjunto…');conjunto.clicked.connect(lambda marcado=False,id=c.id:self.parametros_conjuntos(id));self.formulario.addRow(conjunto)
             self.error_inspector=QLabel();self.error_inspector.setWordWrap(True);self.error_inspector.setStyleSheet('color:#ef6464');self.formulario.addRow(self.error_inspector)
+            try:parametros(c,Expresiones(self.sesion.doc.variables))
+            except ValueError as e:
+                texto=str(e)
+                for n,w in self.campos.items():
+                    if texto.startswith(c.nombre+'.'+n+':'):self.error_campo(w,texto);break
+
         finally:self._actualizando=False
     def error_campo(self,campo,mensaje):
         campo.setProperty('invalido',bool(mensaje));campo.style().unpolish(campo);campo.style().polish(campo);campo.setToolTip(mensaje or campo.toolTip());self.error_inspector.setText(mensaje)
@@ -161,6 +171,27 @@ class Ventana(QMainWindow):
                 except ValueError:valor=texto
             self.sesion.propiedad(id,q.nombre,valor)
         except (ValueError,TypeError) as e:self.error_campo(campo,str(e))
+    def parametros_conjuntos(self,id):
+        """Permite cambios acoplados de dimensiones/límites en una transacción."""
+        c=next(c for c in self.sesion.doc.componentes if c.id==id);d=obtener(c.tipo)
+        dialogo=QDialog(self);dialogo.setWindowTitle('Parámetros · '+c.nombre);dialogo.resize(620,520);v=QVBoxLayout(dialogo)
+        v.addWidget(QLabel('Objeto JSON de parámetros; los textos numéricos pueden ser expresiones.'))
+        valores={p.nombre:copy.deepcopy(c.parametros.get(p.nombre,p.defecto)) for p in d.parametros};editor=QPlainTextEdit(json.dumps(valores,ensure_ascii=False,indent=2));v.addWidget(editor)
+        error=QLabel();error.setWordWrap(True);error.setStyleSheet('color:#ef6464');v.addWidget(error);botones=QDialogButtonBox(QDialogButtonBox.Ok|QDialogButtonBox.Cancel);v.addWidget(botones)
+        def leer():
+            if len(editor.toPlainText())>4*1024*1024:raise ValueError('Parámetros demasiado grandes')
+            datos=json.loads(editor.toPlainText());candidato=copy.deepcopy(c);candidato.parametros=datos;parametros(candidato,Expresiones(self.sesion.doc.variables));return datos
+        def comprobar():
+            try:leer();error.setText('');botones.button(QDialogButtonBox.Ok).setEnabled(True)
+            except (ValueError,TypeError) as e:error.setText(str(e));botones.button(QDialogButtonBox.Ok).setEnabled(False)
+        editor.textChanged.connect(comprobar);botones.accepted.connect(dialogo.accept);botones.rejected.connect(dialogo.reject);comprobar()
+        if dialogo.exec()==QDialog.Accepted:
+            datos=leer()
+            def cambiar(doc):
+                from .documento import reparar_cables
+                next(x for x in doc.componentes if x.id==id).parametros=datos;reparar_cables(doc)
+            self.sesion.editar('Cambiar parámetros en conjunto',cambiar)
+
     def validar_en_vivo(self):
         self.problemas.clear();errores=self.sesion.problemas()
         for texto,id in errores:i=QListWidgetItem('⚠ '+texto);i.setData(Qt.UserRole,id);self.problemas.addItem(i)
@@ -203,19 +234,7 @@ class Ventana(QMainWindow):
             if m:self.sesion.pila.resetClean()
             return True
         except (ValueError,KeyError,TypeError,OSError) as e:QMessageBox.critical(self,'No se pudo abrir',str(e));return False
-    def validar_geometria(self,doc):
-        if len(doc.componentes)>512 or len(doc.cables)>8192:raise ValueError('Documento demasiado grande para el editor')
-        ids=[]
-        for c in doc.componentes:
-            obtener(c.tipo);ids.append(c.id)
-            if c.rotacion not in (0,90,180,270) or len(c.posicion)!=2 or any(type(x) not in (int,float) or not math.isfinite(x) or abs(x)>1e7 for x in c.posicion):raise ValueError(c.nombre+': geometría inválida')
-        for u in doc.uniones:
-            ids.append(u.id)
-            if len(u.posicion)!=2 or any(not math.isfinite(x) for x in u.posicion):raise ValueError('Unión inválida')
-        for w in doc.cables:
-            ids.append(w.id)
-            if any(len(p)!=2 or any(not math.isfinite(x) for x in p) for p in w.puntos):raise ValueError('Cable inválido')
-        if len(ids)!=len(set(ids)):raise ValueError('Identificadores duplicados')
+    def validar_geometria(self,doc):validar_para_editor(doc)
     def guardar(self,como=False):
         p=self.sesion.archivo
         if como or p is None:
@@ -285,6 +304,6 @@ class Ventana(QMainWindow):
         self.oscuro=oscuro;aplicar_tema(QApplication.instance(),oscuro);self.lienzo.escena.oscuro=oscuro;self.lienzo.escena.fondo='#111827' if oscuro else '#f3f6fa';self.lienzo.escena.update();self.preferencias.setValue('oscuro',oscuro)
     def closeEvent(self,e):
         if not self._cerrar_sin_preguntar and not self.confirmar_cambios():e.ignore();return
-        self.preferencias.setValue('geometria',self.saveGeometry());self.preferencias.sync()
+        self.preferencias.setValue('geometria',self.saveGeometry());self.preferencias.setValue('estado_docks',self.saveState());self.preferencias.sync()
         if self.archivo_recuperacion.exists():self.archivo_recuperacion.unlink()
         e.accept()

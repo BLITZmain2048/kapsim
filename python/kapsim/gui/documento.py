@@ -1,6 +1,6 @@
 """Edición transaccional del documento: cada gesto produce un comando deshacible."""
 from pathlib import Path
-import copy,json,uuid,re,os
+import copy,json,uuid,re,os,math
 from PySide6.QtCore import QObject,Signal,QSaveFile,QIODevice
 from PySide6.QtGui import QUndoCommand,QUndoStack
 from ..modelo import Modelo
@@ -14,7 +14,7 @@ def ajustar(x):return round(x/PASO)*PASO
 
 def carpeta_local():
     actual=Path.cwd().resolve()
-    for p in (actual,*actual.parents):
+    for p in (actual,*actual.parents,*Path(__file__).resolve().parents):
         if (p/'02_trabajo/kapsim').is_dir():return p/'02_trabajo/fase4b'
     return actual/'datos_kapsim_gui'
 
@@ -42,18 +42,50 @@ def dominio_extremo(doc,e):
                 if b['union'] not in vistos:vistos.add(b['union']);pendientes.append(b['union'])
     return None
 
+def ruteo_extremos(puntos,a,b):
+    """Mantiene la orientación y los quiebres, incluso tras colapsar un segmento."""
+    ps=[]
+    for p in puntos:
+        p=list(p)
+        if not ps or p!=ps[-1]:ps.append(p)
+    j=1
+    while j<len(ps)-1:
+        x,y,z=ps[j-1:j+2]
+        if x[0]==y[0]==z[0] or x[1]==y[1]==z[1]:ps.pop(j)
+        else:j+=1
+    if len(ps)<3:return [list(a),[b[0],a[1]],list(b)]
+    if len(ps)==3:
+        medio=[a[0],b[1]] if ps[0][0]==ps[1][0] else [b[0],a[1]]
+        return [list(a),medio,list(b)]
+    if ps[0][0]==ps[1][0]:ps[1][0]=a[0]
+    else:ps[1][1]=a[1]
+    if ps[-1][0]==ps[-2][0]:ps[-2][0]=b[0]
+    else:ps[-2][1]=b[1]
+    ps[0],ps[-1]=list(a),list(b);return ps
+
 def reparar_cables(doc):
-    """Ajusta extremos y primeros/últimos segmentos, conservando quiebres interiores."""
     for w in doc.cables:
         try:a,b=extremo_xy(doc,w.desde),extremo_xy(doc,w.hasta)
         except (StopIteration,KeyError):continue
-        if len(w.puntos)<4:w.puntos=[a,[b[0],a[1]],b];continue
-        ps=copy.deepcopy(w.puntos);viejo_a,viejo_b=ps[0],ps[-1]
-        if ps[1][0]==viejo_a[0]:ps[1][0]=a[0]
-        else:ps[1][1]=a[1]
-        if ps[-2][0]==viejo_b[0]:ps[-2][0]=b[0]
-        else:ps[-2][1]=b[1]
-        ps[0],ps[-1]=a,b;w.puntos=ps
+        w.puntos=ruteo_extremos(w.puntos,a,b)
+
+def validar_para_editor(doc):
+    """Rechaza geometría insegura; permite borradores con parámetros por corregir."""
+    if len(doc.componentes)>512 or len(doc.cables)>8192 or len(doc.uniones)>8192:raise ValueError('Documento demasiado grande para el editor')
+    def punto(p):return isinstance(p,(list,tuple)) and len(p)==2 and all(type(x) in (int,float) and math.isfinite(x) and abs(x)<=1e7 for x in p)
+    ids=[]
+    for c in doc.componentes:
+        obtener(c.tipo);ids.append(c.id)
+        if not isinstance(c.nombre,str):raise ValueError('Nombre de componente inválido')
+        if type(c.rotacion) is not int or c.rotacion not in (0,90,180,270) or type(c.espejo) is not bool or not punto(c.posicion):raise ValueError(c.nombre+': geometría inválida')
+    for u in doc.uniones:
+        ids.append(u.id)
+        if not punto(u.posicion):raise ValueError('Unión inválida')
+    for w in doc.cables:
+        ids.append(w.id)
+        if not isinstance(w.puntos,list) or any(not punto(p) for p in w.puntos):raise ValueError('Cable inválido')
+    if len(ids)!=len(set(ids)) or any(not isinstance(id,str) for id in ids):raise ValueError('Identificadores inválidos o duplicados')
+    if any(e.dominio not in ('electrico','rotacional','senal') or not isinstance(e.nombre,str) for e in doc.etiquetas):raise ValueError('Dominio de etiqueta inválido')
 
 def guardar_borrador(doc,ruta):
     """Guardado atómico, también de esquemas incompletos; nunca ejecuta el modelo."""
@@ -75,9 +107,10 @@ class Sesion(QObject):
     def __init__(self,parent=None):
         super().__init__(parent);self.doc=Documento();self.pila=QUndoStack(self);self.archivo=None
     def editar(self,texto,funcion):
-        antes=self.doc.a_dict();candidato=Documento.desde_dict(copy.deepcopy(antes));funcion(candidato);despues=candidato.a_dict()
+        antes=self.doc.a_dict();candidato=Documento.desde_dict(copy.deepcopy(antes));funcion(candidato);validar_para_editor(candidato);despues=candidato.a_dict()
         if antes!=despues:self.pila.push(Cambio(self,texto,antes,despues))
     def establecer(self,doc,archivo=None):
+        validar_para_editor(doc)
         self.doc=doc;self.archivo=Path(archivo) if archivo else None;self.pila.clear();self.pila.setClean();self.cambiado.emit()
     def nombre_unico(self,tipo,existentes=None):
         nombres=set(existentes or [c.nombre for c in self.doc.componentes]);prefijo=re.sub(r'[^A-Za-z0-9_]','',tipo) or 'C'
@@ -162,6 +195,7 @@ class Sesion(QObject):
         return {'componentes':cs,'uniones':[u for u in d['uniones'] if u['id'] in us],'cables':[w for w in d['cables'] if dentro(w['desde']) and dentro(w['hasta'])],'etiquetas':[e for e in d['etiquetas'] if dentro(e['extremo'])]}
     def pegar(self,datos,desplazamiento=(30,30)):
         if not isinstance(datos,dict) or len(datos.get('componentes',[]))>512:raise ValueError('Portapapeles de esquema inválido')
+        validar_para_editor(Documento.desde_dict({'formato':'kapsim','version':1,**copy.deepcopy(datos)}))
         nuevos=[]
         def cambio(d):
             nombres={c.nombre for c in d.componentes};remap={};renombres={}
@@ -196,8 +230,17 @@ class Sesion(QObject):
         for c in self.doc.componentes:
             try:parametros(c,Expresiones(self.doc.variables))
             except (ValueError,TypeError) as e:errores.append((str(e),c.id))
+        usados=[]
+        for w in self.doc.cables:usados.extend([w.desde,w.hasta])
+        usados.extend(e.extremo for e in self.doc.etiquetas)
+        for c in self.doc.componentes:
+            if obtener(c.tipo).constructor=='referencia':continue
+            for q in puertos(c,self.doc):
+                if q.obligatorio and {'componente':c.id,'puerto':q.nombre} not in usados:
+                    errores.append((c.nombre+'.'+q.nombre+': puerto sin conectar',c.id))
         try:validar(self.doc)
         except (ValueError,TypeError,KeyError) as e:
-            texto=str(e);c=next((c for c in self.doc.componentes if c.nombre+'.' in texto or c.nombre+':' in texto),None)
+            texto=str(e);c=next((c for c in self.doc.componentes if c.nombre+'.' in texto or c.nombre+':' in texto or c.id+'.' in texto),None)
+            if c:texto=texto.replace(c.id+'.',c.nombre+'.')
             if texto not in [x[0] for x in errores]:errores.append((texto,c.id if c else None))
         return errores

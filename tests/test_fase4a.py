@@ -268,3 +268,31 @@ faulthandler.disable();f.close()
 """
     subprocess.run([sys.executable,'-B','-c',programa,str(tmp_path)],check=True)
     assert (tmp_path/'fallo_nativo.log').exists()
+
+
+def test_cierre_trabajador_no_publica_exito_antes_de_liberar(tmp_path):
+    programa="""from pathlib import Path
+import sys,numpy as np
+from kapsim.modelo import Modelo
+from kapsim.resultado import Resultado
+from kapsim.servicio import _trabajador
+class Cola:
+ def __init__(self):self.m=[]
+ def put(self,m,**kw):self.m.append(m)
+class Cancelar:
+ def is_set(self):return False
+class Motor:
+ def __enter__(self):return self
+ def __exit__(self,*a):raise RuntimeError('Fallo simulado durante el cierre')
+ def observar_progreso(self,*a,**kw):pass
+ def simular(self,**kw):return Resultado(datos=np.array([[0.,0.],[.001,0.]]),nombres=['t','lado'])
+ def eventos(self,ruta):Path(ruta).write_text('t,componente,tipo,anterior,confirmado,paso,error\\n')
+ @property
+ def estadisticas(self):return {}
+Modelo.compilar=lambda self:Motor()
+q=Cola();_trabajador(Modelo().documento.a_dict(),sys.argv[1],q,Cancelar())
+assert q.m[-1]['tipo']=='error' and not any(m['tipo']=='fin' for m in q.m)
+assert 'cierre' in q.m[-1]['error']
+"""
+    p=subprocess.run([sys.executable,'-B','-c',programa,str(tmp_path)],capture_output=True,text=True)
+    assert p.returncode==0,(p.returncode,p.stdout,p.stderr)

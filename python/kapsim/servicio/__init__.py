@@ -87,7 +87,8 @@ def _trabajador(documento,ruta,cola,cancelar,fallo_prueba=False):
             for label in doc.etiquetas:
                 if label.dominio=='rotacional':res.unidades['v:'+label.nombre]='rad/s'
             res.exportar(carpeta/'resultado.npz')
-            cola.put({'tipo':'fin','estadisticas':c.estadisticas},timeout=5)
+            estadisticas=c.estadisticas
+        cola.put({'tipo':'fin','estadisticas':estadisticas},timeout=5)
     except BaseException as e:
         try:cola.put({'tipo':'error','error':str(e)},timeout=2)
         except Exception:pass
