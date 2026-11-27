@@ -51,11 +51,11 @@ int ks_algebraico(ks_circuito *c,double t,int lado,double *z) {
         if(!ks_proyectar_medidas(c,z)&&ks_norma_algebraica(c,k,b,z,r,NULL)<1e-11)return 0;
         memcpy(z,hold,(size_t)n*sizeof(double));if(ca)ca->valido=0;return -1;
     }
-    for(it=0;it<30;it++) {
+    for(it=0;it<(c->en_homotopia?c->newton_limites[3]:c->newton_limites[1]);it++) {
         double error=norma(c,t,k,b,z,r,jac,1),lambda=1;
         int refrescar=c->newton_sin_reuso||!disponible||(isfinite(anterior)&&error>.3*anterior);
         c->estad.iteraciones_newton++;
-        if(error<1e-11){rc=0;break;}
+        if(error<1e-11){c->ultimo_residuo=error;rc=0;break;}
         if(refrescar) {
             if(!ca&&c->ncache&&!c->newton_sin_reuso) {
                 int lru=0;
@@ -79,10 +79,9 @@ int ks_algebraico(ks_circuito *c,double t,int lado,double *z) {
         for(i=0;i<m;i++)rhs[i]=-r[indices[i]];
         ks_lu_densa.resolver(lu,rhs,m);
         if(ca)ca->uso=++c->uso;
-        for(i=0;i<c->nc;i++)if(c->comp[i].cfg.tipo==KS_SHOCKLEY) {
-            int estado=c->comp[i].estado;
-            for(j=0;j<m;j++)if(indices[j]==estado&&rhs[j]>.15)lambda=MINIMO(lambda,.15/rhs[j]);
-        }
+        memset(trial,0,(size_t)n*sizeof(double));
+        for(i=0;i<m;i++)trial[indices[i]]=rhs[i];
+        lambda=ks_amortiguar_union(c,z,trial);
         do {
             memcpy(trial,z,(size_t)n*sizeof(double));
             for(i=0;i<m;i++)trial[indices[i]]+=lambda*rhs[i];

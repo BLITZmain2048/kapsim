@@ -1,6 +1,6 @@
 #include "interno.h"
 const char *ks_version(void) {
-    return "0.3.2";
+    return "0.3.3";
 }
 int ks_error(ks_circuito *c,const char *fmt,...) {
     va_list a;
@@ -48,6 +48,7 @@ void ks_liberar_modelo(ModeloExterno *m) {
 ks_circuito *ks_crear(void) {
     ks_circuito *c=calloc(1,sizeof(*c));
     if(c) {
+        c->newton_limites[0]=100;c->newton_limites[1]=30;c->newton_limites[2]=100;c->newton_limites[3]=150;
         c->max_iter_modos=256;
         c->max_busqueda_modos=4096;
         c->resultado.dueno=c;

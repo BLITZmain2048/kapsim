@@ -20,9 +20,13 @@ int ks_iniciar(ks_circuito *c,const ks_opciones *p) {
     }
     c->op=*p;
     if(ks_preparar_espacios(c))return -1;
+    c->etapas_homotopia=0;c->gmin_homotopia=0;c->en_homotopia=0;c->ultimo_residuo=0;
     c->t=0;c->limite_anotado=0;c->aviso_interior=0;c->reusos_newton=0;
     c->h=p->paso_max;
-    c->reinicio=0;
+    /* §I.7–I.8: al arrancar con IC impuestas y uniones rígidas, dos medios
+     * Euler evitan el modo alternante de trapezoidal (L/Roff puede ser ns).
+     * No se cambian estados, modelo ni tolerancias; Euler ya es estable. */
+    c->reinicio=c->nshockley&&p->metodo==0;
     c->masa_comprobada=0;
     c->ncola=c->nreg=0;
     c->serie=c->uso=0;
@@ -370,6 +374,7 @@ ks_estado *ks_guardar(const ks_circuito *c) {
     s->filas=c->resultado.filas;
     s->op=c->op;
     s->nc=c->nc;
+    memcpy(s->newton_limites,c->newton_limites,sizeof(s->newton_limites));s->ultimo_residuo=c->ultimo_residuo;s->etapas_homotopia=c->etapas_homotopia;
     s->aviso_interior=c->aviso_interior;s->limite_anotado=c->limite_anotado;s->newton_sin_reuso=c->newton_sin_reuso;s->reusos_newton=c->reusos_newton;
     s->ncache=c->ncache;s->uso=c->uso;
     s->nr_valido=c->nr_valido;s->nr_metodo=c->nr_metodo;s->nr_h=c->nr_h;s->nr_firma=c->nr_firma;
@@ -434,6 +439,7 @@ int ks_restaurar(ks_circuito *c,const ks_estado *s) {
     if(s->nr_valido&&ks_copiar_lineal(&nr,&s->nr)){ks_liberar_cache(cache,s->ncache);ks_lu_densa.liberar(&nr);return ks_error(c,"Sin memoria para restaurar Newton");}
     ks_liberar_cache(c->cache,c->ncache);c->cache=cache;c->ncache=s->ncache;c->uso=s->uso;
     if(s->nr_valido){ks_lu_densa.liberar(&c->w_paso.lu);c->w_paso.lu=nr;memcpy(c->w_paso.indices,s->nr_modos,(size_t)c->nc*sizeof(int));}
+    memcpy(c->newton_limites,s->newton_limites,sizeof(c->newton_limites));c->ultimo_residuo=s->ultimo_residuo;c->etapas_homotopia=s->etapas_homotopia;c->en_homotopia=0;c->gmin_homotopia=0;
     c->aviso_interior=s->aviso_interior;c->limite_anotado=s->limite_anotado;c->newton_sin_reuso=s->newton_sin_reuso;c->reusos_newton=s->reusos_newton;
     c->t=s->t;
     c->h=s->h;
@@ -487,4 +493,14 @@ int ks_newton_sin_reuso(ks_circuito *c,int activo) {
 int ks_reutilizaciones_newton(const ks_circuito *c,uint64_t *cantidad) {
     if(!c||!cantidad)return -1;
     *cantidad=c->reusos_newton;return 0;
+}
+
+int ks_limites_newton(ks_circuito *c,int paso,int algebraico,int consistencia,int continuacion) {
+    if(!c)return -1;
+    if(paso<1||paso>1000000||algebraico<1||algebraico>1000000||consistencia<1||consistencia>1000000||continuacion<0||continuacion>1000000)return ks_error(c,"Límites Newton inválidos");
+    c->newton_limites[0]=paso;c->newton_limites[1]=algebraico;c->newton_limites[2]=consistencia;c->newton_limites[3]=continuacion;c->nr_valido=0;return 0;
+}
+int ks_diagnostico_newton(const ks_circuito *c,uint64_t *etapas,double *gmin,double *residuo) {
+    if(!c||!etapas||!gmin||!residuo)return -1;
+    *etapas=c->etapas_homotopia;*gmin=c->gmin_homotopia;*residuo=c->ultimo_residuo;return 0;
 }

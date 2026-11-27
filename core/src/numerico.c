@@ -34,7 +34,7 @@ static double residuo_inicial(ks_circuito *c,double t,const double *e,const doub
 /* §I.6 y §III.12: F=0, estados impuestos y derivadas de restricciones
  * algebraicas. Sólo se permiten derivadas libres, nunca potenciales libres.
  * La diferenciación de KCL permite el tercer modo DCM con iL=0, vL=0. */
-int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
+static int consistente_directo(ks_circuito *c,double t,int lado,double *z) {
     c->rendimiento[4]++;
     int punto_singular=0;
     if(c->iniciado&&c->masa_comprobada&&c->masa_regular&&!c->complementarios) {
@@ -98,7 +98,8 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
             if(c->nodos[pb].z>=0)der[c->nodos[pb].z]+=v;
         }
     }
-    for(it=0;it<(nl?100:1);it++) {
+    int maximo=c->en_homotopia?c->newton_limites[3]:c->newton_limites[2];
+    for(it=0;it<(nl?maximo:1);it++) {
         memset(a,0,(size_t)nn*nn*sizeof(double));
         memset(rhs,0,(size_t)nn*sizeof(double));
         memset(nr,0,(size_t)n*sizeof(double));
@@ -118,14 +119,17 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
             row=0;
             for(i=0;i<n;i++)if(c->dinamica[i]) {
                 a[(size_t)row*n+i]=1;
-                rhs[row++]=hold[i];
+                rhs[row++]=c->nshockley?hold[i]-z[i]:hold[i];
             }
             for(i=0;i<n;i++)if(!c->dinamica[i]) {
+                long double v=(long double)b[i]-nr[i];
                 rhs[row]=b[i]-nr[i];
                 for(j=0;j<n;j++) {
                     a[(size_t)row*n+j]=k[(size_t)i*n+j]+jac[(size_t)i*n+j];
-                    rhs[row]+=jac[(size_t)i*n+j]*z[j];
+                    if(c->nshockley)v-=(long double)k[(size_t)i*n+j]*z[j];
+                    else rhs[row]+=jac[(size_t)i*n+j]*z[j];
                 }
+                if(c->nshockley)rhs[row]=(double)v;
                 row++;
             }
             if(!ks_rango(c,a,rhs,n,n,1e-13)) {
@@ -138,16 +142,19 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
             memset(rhs,0,(size_t)nn*sizeof(double));
             for(i=0;i<n;i++) {
                 rhs[i]=b[i]-nr[i];
+                long double v=(long double)b[i]-nr[i];
                 for(j=0;j<n;j++) {
                     a[i*nn+j]=k[i*n+j]+jac[i*n+j];
                     a[i*nn+n+j]=e[i*n+j];
-                    rhs[i]+=jac[i*n+j]*z[j];
+                    if(c->nshockley)v-=(long double)k[i*n+j]*z[j];
+                    else rhs[i]+=jac[i*n+j]*z[j];
                 }
+                if(c->nshockley)rhs[i]=(double)v;
             }
             row=n;
             for(i=0;i<n;i++)if(c->dinamica[i]) {
                 a[row*nn+i]=1;
-                rhs[row++]=hold[i];
+                rhs[row++]=c->nshockley?hold[i]-z[i]:hold[i];
             }
             for(i=0;i<n;i++)if(!c->dinamica[i]) {
                 for(j=0;j<n;j++)a[row*nn+n+j]=k[i*n+j]+jac[i*n+j];
@@ -158,7 +165,10 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
         if(rc)break;
         for(i=0;i<n;i++)if(!isfinite(rhs[i]))rc=-4;
         if(rc)break;
-        memcpy(zn,rhs,(size_t)n*sizeof(double));
+        /* §I.9 / §II.4.3: corrección Newton, no resta de dos soluciones
+         * absolutas grandes; evita estancamiento de restricciones C/V a cero. */
+        if(c->nshockley)for(i=0;i<n;i++)zn[i]=z[i]+rhs[i];
+        else memcpy(zn,rhs,(size_t)n*sizeof(double));
         /* §III.12: IC impuestas preservadas exactamente durante la proyección. */ for(i=0;i<n;i++)if(c->dinamica[i])zn[i]=hold[i];
         if(ks_proyectar_medidas(c,zn)) {
             rc=-1;
@@ -169,22 +179,45 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
             break;
         }
         {
-            double alpha=1;
-            for(i=0;i<c->nc;i++)if(c->comp[i].cfg.tipo==KS_SHOCKLEY) {
-                j=c->comp[i].estado;
-                if(zn[j]-z[j]>.15)alpha=MINIMO(alpha,.15/(zn[j]-z[j]));
-            }
+            for(i=0;i<n;i++)nr[i]=zn[i]-z[i];
+            double alpha=ks_amortiguar_union(c,z,nr);
             for(i=0;i<n;i++) {
                 double dz=alpha*(zn[i]-z[i]);
                 z[i]+=dz;
             }
             c->estad.iteraciones_newton++;
-            if(residuo_inicial(c,t,e,k,b,z,rhs+n,nr,jac)<1e-11)break;
+            c->ultimo_residuo=residuo_inicial(c,t,e,k,b,z,rhs+n,nr,jac);
+            if(c->ultimo_residuo<1e-11)break;
         }
     }
-    if(nl&&it==100)rc=-4;
+    if(nl&&it==maximo)rc=-4;
     if(rc)memcpy(z,hold,(size_t)n*sizeof(double));
     return rc?diagnostico(c,"Inicialización/reinicio inconsistente: isla, corte L/I, lazo ideal o Newton sin convergencia"):0;
+}
+/* §I.6 / §I.9 y §II.4.3: respaldo gmin sobre las uniones, no sobre
+ * nodos físicos. Mantiene IC y tiempo; no confirma eventos. Cada etapa termina
+ * con el mismo residual escalado <1e-11. La última etapa exige gmin=0. */
+int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
+    int rc=consistente_directo(c,t,lado,z),i,etapa;
+    double *original;char causa[2048];
+    if(!rc||!c->nshockley||!c->newton_limites[3])return rc;
+    original=malloc((size_t)c->n*sizeof(double));
+    if(!original)return ks_error(c,"Sin memoria de continuación Shockley");
+    memcpy(original,z,(size_t)c->n*sizeof(double));memcpy(causa,c->error,sizeof(causa));
+    c->en_homotopia=1;
+    for(etapa=0;etapa<14;etapa++) {
+        c->gmin_homotopia=etapa==13?0:pow(10.0,-etapa);
+        c->nr_valido=0;
+        for(i=0;i<c->ncache;i++)c->cache[i].valido=0;
+        c->etapas_homotopia++;
+        if(consistente_directo(c,t,lado,z))break;
+    }
+    c->en_homotopia=0;c->gmin_homotopia=0;c->nr_valido=0;
+    if(etapa==14&&c->ultimo_residuo<1e-11){c->error[0]=0;free(original);return 0;}
+    memcpy(z,original,(size_t)c->n*sizeof(double));free(original);
+    c->ultimo_residuo=INFINITY;
+    for(i=0;i<c->ncache;i++)c->cache[i].valido=0;
+    return ks_error(c,"%.1700s; continuación Shockley falló en etapa %d; gmin final=0",causa,etapa);
 }
 static double residual(ks_circuito *c,double t,const double *a,const double *rhs,const double *z,double *r,double *jac) {
     int i,j,n=c->n;
@@ -277,14 +310,14 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
         if(igual)for(i=0;i<c->nc;i++)if(c->w_paso.indices[i]!=c->comp[i].modo)igual=0;
         if(!igual)c->nr_valido=0;
         memcpy(out,z,(size_t)n*sizeof(double));
-        for(it=0;it<100;it++) {
+        for(it=0;it<c->newton_limites[0];it++) {
             /* §I.9: el candidato aceptado es exactamente el del residual rt.
              * Reutilizarlo evita evaluar N y A*z dos veces en el mismo punto. */
             double norm=residuo_guardado?norma_guardada:residual(c,fin,a,rhs,out,r,NULL),lambda=1,norma_trial=INFINITY;
             residuo_guardado=0;
             int refrescar=c->newton_sin_reuso||!c->nr_valido||(isfinite(norma_anterior)&&norm>.3*norma_anterior);
             c->estad.iteraciones_newton++;
-            if(norm<1e-11)break;
+            if(norm<1e-11){c->ultimo_residuo=norm;break;}
             if(refrescar) {
                 (void)residual(c,fin,a,rhs,out,r,jac);
                 for(size_t p=0;p<c->n_pos_lineales;p++){size_t q=c->pos_lineales[p];jac[q]+=a[q];}
@@ -295,6 +328,7 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
             }else c->reusos_newton++;
             for(i=0;i<n;i++)delta[i]=-r[i];
             ks_lu_densa.resolver(local,delta,n);
+            lambda=ks_amortiguar_union(c,out,delta);
             do {
                 for(i=0;i<n;i++)trial[i]=out[i]+lambda*delta[i];
                 if(ks_proyectar_medidas(c,trial)){rc=-1;break;}
@@ -310,7 +344,7 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
             memcpy(out,trial,(size_t)n*sizeof(double));norma_anterior=norm;
             memcpy(r,rt,(size_t)n*sizeof(double));norma_guardada=norma_trial;residuo_guardado=1;
         }
-        if(it==100)rc=-1;
+        if(it==c->newton_limites[0])rc=-1;
     }
     for(i=0;i<n;i++)if(!isfinite(out[i]))rc=-1;
 

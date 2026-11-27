@@ -70,6 +70,9 @@ extern "C" {
      * Independiente de cache_max. El accesor cuenta sólo reusos privados. */
     KS_API int ks_newton_sin_reuso(ks_circuito *c,int activo);
     KS_API int ks_reutilizaciones_newton(const ks_circuito *c,uint64_t *cantidad);
+    /* Límites por ruta; continuacion=0 desactiva el respaldo gmin. ABI 1 intacta. */
+    KS_API int ks_limites_newton(ks_circuito *c,int paso,int algebraico,int consistencia,int continuacion);
+    KS_API int ks_diagnostico_newton(const ks_circuito *c,uint64_t *etapas,double *gmin,double *residuo);
     KS_API const char *ks_version(void);
     KS_API ks_circuito *ks_crear(void);
     KS_API void ks_destruir(ks_circuito *c);

@@ -54,11 +54,13 @@ _lib = _cargar()
 
 def opciones(**valores):
     valores=dict(valores)
+    limites=tuple(entero_abi(valores.pop(n,d),n,0 if i==3 else 1,1000000) for i,(n,d) in enumerate(zip(['newton_paso','newton_algebraico','newton_consistencia','newton_continuacion'],[100,30,100,150])))
     diagnostico=valores.pop('newton_sin_reuso',False)
     if type(diagnostico) is not bool and (type(diagnostico) is not int or diagnostico not in (0,1)):
         raise ValueError('newton_sin_reuso requiere bool o 0/1')
     op = Opciones()
     op._newton_sin_reuso=bool(diagnostico)
+    op._newton_limites=limites
     _lib.ks_opciones_defecto(ct.byref(op))
     for key, valor in valores.items():
         if key == 'metodo' and isinstance(valor, str):
@@ -233,6 +235,11 @@ class Circuito:
         c._comprobar(_lib.ks_leer(c.ptr, str(ruta).encode('utf-8'), ct.byref(c.op)))
         return c
     def _configurar_newton(self):
+        limites=getattr(self.op,'_newton_limites',(100,30,100,150))
+        if hasattr(_lib,'ks_limites_newton'):
+            fn=_lib.ks_limites_newton;fn.argtypes=[ct.c_void_p]+[ct.c_int]*4;fn.restype=ct.c_int
+            self._comprobar(fn(self.ptr,*limites))
+        elif limites!=(100,30,100,150):raise ValueError('La biblioteca no admite límites Newton')
         activo=getattr(self.op,'_newton_sin_reuso',False)
         if hasattr(_lib,'ks_newton_sin_reuso'):
             fn=_lib.ks_newton_sin_reuso;fn.argtypes=[ct.c_void_p,ct.c_int];fn.restype=ct.c_int
@@ -270,6 +277,11 @@ class Circuito:
         if hasattr(_lib,'ks_reutilizaciones_newton'):
             v=ct.c_uint64();fn=_lib.ks_reutilizaciones_newton;fn.argtypes=[ct.c_void_p,ct.POINTER(ct.c_uint64)];fn.restype=ct.c_int
             self._comprobar(fn(self.ptr,ct.byref(v)));datos['reutilizaciones_newton']=int(v.value)
+        if hasattr(_lib,'ks_diagnostico_newton'):
+            e=ct.c_uint64();g=ct.c_double();r=ct.c_double();fn=_lib.ks_diagnostico_newton
+            fn.argtypes=[ct.c_void_p,ct.POINTER(ct.c_uint64),ct.POINTER(ct.c_double),ct.POINTER(ct.c_double)];fn.restype=ct.c_int
+            self._comprobar(fn(self.ptr,ct.byref(e),ct.byref(g),ct.byref(r)))
+            datos.update(etapas_homotopia=e.value,gmin_homotopia=g.value,residuo_newton=r.value)
         return datos
     def csv(self, ruta):
         self._comprobar(_lib.ks_escribir_csv(_lib.ks_resultados(self.ptr), str(ruta).encode('utf-8')))

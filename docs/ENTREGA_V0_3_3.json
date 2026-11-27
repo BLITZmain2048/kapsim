@@ -1,0 +1,23 @@
+{
+  "version": "0.3.3",
+  "base": "2aff8eb",
+  "python": 186,
+  "C": 3,
+  "adversos": 22,
+  "riesgos": 42,
+  "variantes": 13,
+  "canales": 33,
+  "validacion_externa": 10,
+  "excepcion": "Puente H contra Trap; Gear de ngspice no completa y resumen legado conservado",
+  "sha256_externos": {
+    "03_entregables/INFORME_V0_3_3.md": "5f53c9eaf58c6173573a05744f6d11404a54b4a749c3a5088b96ba4546ca4d36",
+    "03_entregables/kapsim_v0_3_3/SHA256.json": "9db10bd3a5b708b317bef4c9c1562f597f02bd34524795d405c35e19af130bc2",
+    "04_notas/V033_BITACORA.md": "fdac0eecdb7a6ab432598db6b949a5dc993bcbaadc09114c9e879b51fe889535",
+    "02_trabajo/v033/VALIDACION_V033.json": "00d2b9c7111fe4a7056c625cb59401488ddf6b9e5bfd797c5a4441a0e87ea03f",
+    "02_trabajo/v033/complemento_puente_h.py": "7d29e4bb72f813c4e9c89bcfaabb25ca80533ad9544ba517e725339693b63da9",
+    "02_trabajo/v033/cerrar_v033.py": "d050cf906b73b65a9aa803557dc5cbab72fc99554437c1e2b5e92f01b6bb64e5",
+    "02_trabajo/v033/validacion_original_sha256.json": "33ec9f902773b23fd11f3dd357b6847a6b6170da627754fe5aaf8d031ba9e054",
+    "02_trabajo/fase3/v033_cierre_pares/alternado.json": "7c53ef088a195bc184d4507ffe85b211de16dcf7fa72693de5cb64101e1a06b7",
+    "02_trabajo/fase3/v033_cierre_fidelidad/fidelidad.json": "65bcbdf3c2f53dc7d076fa072eb199f4bd5603327d3ab698aeec78f8b18d2069"
+  }
+}

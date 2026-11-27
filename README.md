@@ -161,3 +161,16 @@ independientemente de `cache_max`. `aciertos_cache` mide LRU y
 `reutilizaciones_newton` mide el factor privado. Véase el
 [informe v0.3.2](../../03_entregables/INFORME_V0_3_2.md) para regresiones,
 dos pares alternados FOC/BLDC y 33 canales de fidelidad.
+
+
+## Robustez Shockley — v0.3.3
+
+Limitación logarítmica de unión en todas las rutas Newton, correcciones
+incrementales de consistencia y respaldo por continuación gmin que termina
+en cero. El arranque trapezoidal con Shockley amortigua capas rápidas mediante
+dos medios Euler. Las tolerancias y el modelo físico se conservan.
+
+Los límites se configuran con `newton_paso`, `newton_algebraico`,
+`newton_consistencia` y `newton_continuacion` (100/30/100/150 por defecto).
+Véanse [detalle numérico](docs/SHOCKLEY_Y_NEWTON.md) y
+[validación v0.3.3](../../03_entregables/INFORME_V0_3_3.md).

@@ -347,3 +347,16 @@ La estructura ABI de opciones permanece intacta. `aciertos_cache` cuenta
 ahora sólo aciertos LRU; `ks_reutilizaciones_newton` y la clave Python
 `reutilizaciones_newton` cuentan el factor privado. En v0.3.1 estaban mezclados.
 Save/restore incluye esta configuración, ambos contadores y los factores.
+
+
+## Robustez Shockley, v0.3.3
+
+El limitador pnjlim se comparte en paso, proyección e inicialización. La
+consistencia Shockley usa correcciones incrementales; una homotopía gmin
+opcional sólo acepta la solución final con gmin=0 y el residual verdadero
+<1e-11. No se cambian la exponencial, su Jacobiano ni los parámetros físicos.
+El arranque trapezoidal con Shockley usa dos medios Euler para amortiguar
+capas rápidas de L/Roff sin generar marcadores de conducción artificiales.
+Los demás circuitos conservan su arranque. Los límites Newton son configurables
+sin ampliar estructuras ABI; límites, diagnóstico y contadores forman parte
+del respaldo. Véase [SHOCKLEY_Y_NEWTON.md](SHOCKLEY_Y_NEWTON.md).

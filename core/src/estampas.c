@@ -395,8 +395,9 @@ void ks_no_lineal(ks_circuito *c,double t,const double *z,double *r,double *j) {
         }
         if(q->tipo==KS_SHOCKLEY) {
             double d,vt=q->p[1]*q->p[2],ex=exponencial(z[m->estado]/vt,&d);
-            r[m->estado]-=q->p[0]*(ex-1);
-            if(j)poner(j,n,m->estado,m->estado,-q->p[0]*d/vt);
+            /* §II.4.3: gmin sólo durante homotopía; la aceptación final usa 0. */
+            r[m->estado]-=q->p[0]*(ex-1)+c->gmin_homotopia*z[m->estado];
+            if(j)poner(j,n,m->estado,m->estado,-q->p[0]*d/vt-c->gmin_homotopia);
         }
         if(q->tipo==KS_PRODUCTO) {
             int a=q->entradas[0]<0?-1:c->comp[q->entradas[0]].salida,b=q->entradas[1]<0?-1:c->comp[q->entradas[1]].salida;

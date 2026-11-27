@@ -94,6 +94,8 @@ struct ks_circuito {
     int reinicio,cambio_evento;
     int masa_comprobada,masa_regular;
     int nr_valido,nr_metodo;double nr_h;uint64_t nr_firma;
+    int nshockley,newton_limites[4],en_homotopia;
+    double gmin_homotopia,ultimo_residuo;uint64_t etapas_homotopia;
     int *superficies,nsuperficies,curva_control,hay_seno,limite_anotado,aviso_interior,newton_sin_reuso;
     double limite_periodico;
     uint64_t reusos_newton;
@@ -142,6 +144,7 @@ struct ks_estado {
     ks_opciones op;
     double *historial;
     Registro *registro;
+    int newton_limites[4];double ultimo_residuo;uint64_t etapas_homotopia;
     int limite_anotado,aviso_interior,newton_sin_reuso;uint64_t reusos_newton;
     Cache *cache;int ncache;uint64_t uso;
     Lineal nr;int nr_valido,nr_metodo,*nr_modos;double nr_h;uint64_t nr_firma;
@@ -204,3 +207,6 @@ uint64_t ks_firma_lineal(const ks_circuito *c);
 int ks_preparar_superficies(ks_circuito *c);
 double ks_limite_superficies(ks_circuito *c,const double *z);
 void ks_fuentes_densas(ks_circuito *c,double t,int lado,double *z);
+
+double ks_pnjlim(double nuevo,double previo,double vt,double is);
+double ks_amortiguar_union(const ks_circuito *c,const double *z,const double *delta);

@@ -1,5 +1,10 @@
 #include "interno.h"
 /* §III.12: contraste independiente del ensamblado completo N y dN/dz. */ int main(void) {
+    /* §II.4.3: pnjlim permite abandonar inversa profunda sin 160/4000 pasos.
+     * No limita correcciones locales ya pequeñas ni cambia puntos convergidos. */
+    double vt=.0388,limitado=ks_pnjlim(600,-600,.0388,1e-12);
+    if(!(limitado>0&&limitado<1)||ks_pnjlim(.75,.749,vt,1e-12)!=.75||
+       ks_pnjlim(.2,-600,vt,1e-12)!=.2||ks_pnjlim(-600,-300,vt,1e-12)!=-600)return 2;
     ks_circuito *c=ks_crear();
     ks_maquina_config m;
     ks_config q;
