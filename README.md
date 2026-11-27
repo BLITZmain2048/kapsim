@@ -189,7 +189,7 @@ Desde esta carpeta, con el entorno activado:
 ```powershell
 python -B herramientas/compilar.py --probar
 python herramientas/crear_wheel.py
-python -m pip install --no-index --no-deps --force-reinstall dist/kapsim-0.4.0b1-py3-none-win_amd64.whl
+python -m pip install --no-index --no-deps --force-reinstall dist/kapsim-0.4.0-py3-none-win_amd64.whl
 kapsim run examples/arranque_induccion.kapsim -o salida.csv
 kapsim servidor --puerto 8765 --directorio ../../02_trabajo/fase4a/api_local
 ```

@@ -11,10 +11,10 @@
         "ic": 0
       },
       "posicion": [
-        80,
-        80
+        740,
+        280
       ],
-      "rotacion": 0,
+      "rotacion": 90,
       "espejo": false
     },
     {
@@ -25,10 +25,10 @@
         "R": 200
       },
       "posicion": [
-        240,
-        80
+        880,
+        280
       ],
-      "rotacion": 0,
+      "rotacion": 90,
       "espejo": false
     },
     {
@@ -39,10 +39,10 @@
         "R": 100000.0
       },
       "posicion": [
-        400,
-        80
+        720,
+        690
       ],
-      "rotacion": 0,
+      "rotacion": 90,
       "espejo": false
     },
     {
@@ -53,10 +53,10 @@
         "R": 100000.0
       },
       "posicion": [
-        560,
-        80
+        900,
+        690
       ],
-      "rotacion": 0,
+      "rotacion": 90,
       "espejo": false
     },
     {
@@ -68,8 +68,8 @@
         "onda": "dc"
       },
       "posicion": [
-        720,
-        80
+        100,
+        750
       ],
       "rotacion": 0,
       "espejo": false
@@ -86,8 +86,8 @@
         "onda": "seno_pico"
       },
       "posicion": [
-        880,
-        80
+        100,
+        120
       ],
       "rotacion": 0,
       "espejo": false
@@ -100,8 +100,8 @@
         "R": 0.5
       },
       "posicion": [
-        1040,
-        80
+        260,
+        120
       ],
       "rotacion": 0,
       "espejo": false
@@ -116,8 +116,8 @@
         "Vf": 0.7
       },
       "posicion": [
-        1200,
-        80
+        450,
+        120
       ],
       "rotacion": 0,
       "espejo": false
@@ -132,10 +132,10 @@
         "Vf": 0.7
       },
       "posicion": [
-        80,
-        240
+        450,
+        200
       ],
-      "rotacion": 0,
+      "rotacion": 180,
       "espejo": false
     },
     {
@@ -150,8 +150,8 @@
         "onda": "seno_pico"
       },
       "posicion": [
-        240,
-        240
+        100,
+        900
       ],
       "rotacion": 0,
       "espejo": false
@@ -165,8 +165,8 @@
         "origen": 0.0
       },
       "posicion": [
-        400,
-        240
+        370,
+        900
       ],
       "rotacion": 0,
       "espejo": false
@@ -179,8 +179,8 @@
         "K": -1
       },
       "posicion": [
-        560,
-        240
+        600,
+        990
       ],
       "rotacion": 0,
       "espejo": false
@@ -202,8 +202,8 @@
         ]
       },
       "posicion": [
-        720,
-        240
+        850,
+        990
       ],
       "rotacion": 0,
       "espejo": false
@@ -216,8 +216,8 @@
         "tiempo": 2e-06
       },
       "posicion": [
-        880,
-        240
+        1100,
+        900
       ],
       "rotacion": 0,
       "espejo": false
@@ -230,8 +230,8 @@
         "tiempo": 2e-06
       },
       "posicion": [
-        1040,
-        240
+        1390,
+        990
       ],
       "rotacion": 0,
       "espejo": false
@@ -246,10 +246,10 @@
         "Vf": 0
       },
       "posicion": [
-        1200,
-        240
+        1100,
+        140
       ],
-      "rotacion": 0,
+      "rotacion": 90,
       "espejo": false
     },
     {
@@ -262,10 +262,10 @@
         "Vf": 0.7
       },
       "posicion": [
-        80,
-        400
+        1200,
+        140
       ],
-      "rotacion": 0,
+      "rotacion": 270,
       "espejo": false
     },
     {
@@ -278,10 +278,10 @@
         "Vf": 0
       },
       "posicion": [
-        240,
-        400
+        1100,
+        440
       ],
-      "rotacion": 0,
+      "rotacion": 90,
       "espejo": false
     },
     {
@@ -294,10 +294,10 @@
         "Vf": 0.7
       },
       "posicion": [
-        400,
-        400
+        1200,
+        440
       ],
-      "rotacion": 0,
+      "rotacion": 270,
       "espejo": false
     },
     {
@@ -309,8 +309,8 @@
         "ic": 0
       },
       "posicion": [
-        560,
-        400
+        2020,
+        220
       ],
       "rotacion": 0,
       "espejo": false
@@ -323,8 +323,8 @@
         "R": 4
       },
       "posicion": [
-        720,
-        400
+        2240,
+        220
       ],
       "rotacion": 0,
       "espejo": false
@@ -341,8 +341,8 @@
         "onda": "seno_pico"
       },
       "posicion": [
-        880,
-        400
+        100,
+        320
       ],
       "rotacion": 0,
       "espejo": false
@@ -355,8 +355,8 @@
         "R": 0.5
       },
       "posicion": [
-        1040,
-        400
+        260,
+        320
       ],
       "rotacion": 0,
       "espejo": false
@@ -371,8 +371,8 @@
         "Vf": 0.7
       },
       "posicion": [
-        1200,
-        400
+        450,
+        320
       ],
       "rotacion": 0,
       "espejo": false
@@ -387,10 +387,10 @@
         "Vf": 0.7
       },
       "posicion": [
-        80,
-        560
+        450,
+        400
       ],
-      "rotacion": 0,
+      "rotacion": 180,
       "espejo": false
     },
     {
@@ -405,8 +405,8 @@
         "onda": "seno_pico"
       },
       "posicion": [
-        240,
-        560
+        100,
+        1120
       ],
       "rotacion": 0,
       "espejo": false
@@ -420,8 +420,8 @@
         "origen": 0.0
       },
       "posicion": [
-        400,
-        560
+        370,
+        1120
       ],
       "rotacion": 0,
       "espejo": false
@@ -434,8 +434,8 @@
         "K": -1
       },
       "posicion": [
-        560,
-        560
+        600,
+        1210
       ],
       "rotacion": 0,
       "espejo": false
@@ -457,8 +457,8 @@
         ]
       },
       "posicion": [
-        720,
-        560
+        850,
+        1210
       ],
       "rotacion": 0,
       "espejo": false
@@ -471,8 +471,8 @@
         "tiempo": 2e-06
       },
       "posicion": [
-        880,
-        560
+        1100,
+        1120
       ],
       "rotacion": 0,
       "espejo": false
@@ -485,8 +485,8 @@
         "tiempo": 2e-06
       },
       "posicion": [
-        1040,
-        560
+        1390,
+        1210
       ],
       "rotacion": 0,
       "espejo": false
@@ -501,10 +501,10 @@
         "Vf": 0
       },
       "posicion": [
-        1200,
-        560
+        1400,
+        140
       ],
-      "rotacion": 0,
+      "rotacion": 90,
       "espejo": false
     },
     {
@@ -517,10 +517,10 @@
         "Vf": 0.7
       },
       "posicion": [
-        80,
-        720
+        1500,
+        140
       ],
-      "rotacion": 0,
+      "rotacion": 270,
       "espejo": false
     },
     {
@@ -533,10 +533,10 @@
         "Vf": 0
       },
       "posicion": [
-        240,
-        720
+        1400,
+        440
       ],
-      "rotacion": 0,
+      "rotacion": 90,
       "espejo": false
     },
     {
@@ -549,10 +549,10 @@
         "Vf": 0.7
       },
       "posicion": [
-        400,
-        720
+        1500,
+        440
       ],
-      "rotacion": 0,
+      "rotacion": 270,
       "espejo": false
     },
     {
@@ -564,8 +564,8 @@
         "ic": 0
       },
       "posicion": [
-        560,
-        720
+        2020,
+        340
       ],
       "rotacion": 0,
       "espejo": false
@@ -578,8 +578,8 @@
         "R": 4
       },
       "posicion": [
-        720,
-        720
+        2240,
+        340
       ],
       "rotacion": 0,
       "espejo": false
@@ -596,8 +596,8 @@
         "onda": "seno_pico"
       },
       "posicion": [
-        880,
-        720
+        100,
+        520
       ],
       "rotacion": 0,
       "espejo": false
@@ -610,8 +610,8 @@
         "R": 0.5
       },
       "posicion": [
-        1040,
-        720
+        260,
+        520
       ],
       "rotacion": 0,
       "espejo": false
@@ -626,8 +626,8 @@
         "Vf": 0.7
       },
       "posicion": [
-        1200,
-        720
+        450,
+        520
       ],
       "rotacion": 0,
       "espejo": false
@@ -642,10 +642,10 @@
         "Vf": 0.7
       },
       "posicion": [
-        80,
-        880
+        450,
+        600
       ],
-      "rotacion": 0,
+      "rotacion": 180,
       "espejo": false
     },
     {
@@ -660,8 +660,8 @@
         "onda": "seno_pico"
       },
       "posicion": [
-        240,
-        880
+        100,
+        1340
       ],
       "rotacion": 0,
       "espejo": false
@@ -675,8 +675,8 @@
         "origen": 0.0
       },
       "posicion": [
-        400,
-        880
+        370,
+        1340
       ],
       "rotacion": 0,
       "espejo": false
@@ -689,8 +689,8 @@
         "K": -1
       },
       "posicion": [
-        560,
-        880
+        600,
+        1430
       ],
       "rotacion": 0,
       "espejo": false
@@ -712,8 +712,8 @@
         ]
       },
       "posicion": [
-        720,
-        880
+        850,
+        1430
       ],
       "rotacion": 0,
       "espejo": false
@@ -726,8 +726,8 @@
         "tiempo": 2e-06
       },
       "posicion": [
-        880,
-        880
+        1100,
+        1340
       ],
       "rotacion": 0,
       "espejo": false
@@ -740,8 +740,8 @@
         "tiempo": 2e-06
       },
       "posicion": [
-        1040,
-        880
+        1390,
+        1430
       ],
       "rotacion": 0,
       "espejo": false
@@ -756,10 +756,10 @@
         "Vf": 0
       },
       "posicion": [
-        1200,
-        880
+        1700,
+        140
       ],
-      "rotacion": 0,
+      "rotacion": 90,
       "espejo": false
     },
     {
@@ -772,10 +772,10 @@
         "Vf": 0.7
       },
       "posicion": [
-        80,
-        1040
+        1800,
+        140
       ],
-      "rotacion": 0,
+      "rotacion": 270,
       "espejo": false
     },
     {
@@ -788,10 +788,10 @@
         "Vf": 0
       },
       "posicion": [
-        240,
-        1040
+        1700,
+        440
       ],
-      "rotacion": 0,
+      "rotacion": 90,
       "espejo": false
     },
     {
@@ -804,10 +804,10 @@
         "Vf": 0.7
       },
       "posicion": [
-        400,
-        1040
+        1800,
+        440
       ],
-      "rotacion": 0,
+      "rotacion": 270,
       "espejo": false
     },
     {
@@ -819,8 +819,8 @@
         "ic": 0
       },
       "posicion": [
-        560,
-        1040
+        2020,
+        460
       ],
       "rotacion": 0,
       "espejo": false
@@ -833,8 +833,8 @@
         "R": 4
       },
       "posicion": [
-        720,
-        1040
+        2240,
+        460
       ],
       "rotacion": 0,
       "espejo": false
@@ -853,16 +853,20 @@
       },
       "puntos": [
         [
-          280,
-          240
+          140,
+          900
         ],
         [
-          360,
-          240
+          240,
+          900
         ],
         [
-          360,
-          240
+          240,
+          900
+        ],
+        [
+          330,
+          900
         ]
       ]
     },
@@ -878,16 +882,20 @@
       },
       "puntos": [
         [
-          440,
-          240
+          410,
+          900
         ],
         [
-          520,
-          240
+          480,
+          900
         ],
         [
-          520,
-          240
+          480,
+          990
+        ],
+        [
+          560,
+          990
         ]
       ]
     },
@@ -903,16 +911,20 @@
       },
       "puntos": [
         [
-          760,
-          80
+          140,
+          750
         ],
         [
-          680,
-          80
+          480,
+          750
         ],
         [
-          680,
-          240
+          480,
+          990
+        ],
+        [
+          810,
+          990
         ]
       ]
     },
@@ -928,16 +940,20 @@
       },
       "puntos": [
         [
-          600,
-          240
+          640,
+          990
         ],
         [
-          680,
-          240
+          720,
+          990
         ],
         [
-          680,
-          260
+          720,
+          1010
+        ],
+        [
+          810,
+          1010
         ]
       ]
     },
@@ -953,16 +969,20 @@
       },
       "puntos": [
         [
-          440,
-          240
+          410,
+          900
         ],
         [
-          840,
-          240
+          740,
+          900
         ],
         [
-          840,
-          240
+          740,
+          900
+        ],
+        [
+          1060,
+          900
         ]
       ]
     },
@@ -978,16 +998,20 @@
       },
       "puntos": [
         [
-          760,
-          240
+          890,
+          990
         ],
         [
-          1000,
-          240
+          1120,
+          990
         ],
         [
-          1000,
-          240
+          1120,
+          990
+        ],
+        [
+          1350,
+          990
         ]
       ]
     },
@@ -1003,16 +1027,20 @@
       },
       "puntos": [
         [
-          920,
-          240
+          1140,
+          900
         ],
         [
-          1200,
-          240
+          1140,
+          900
         ],
         [
-          1200,
-          200
+          1140,
+          140
+        ],
+        [
+          1140,
+          140
         ]
       ]
     },
@@ -1028,16 +1056,20 @@
       },
       "puntos": [
         [
-          1080,
-          240
+          1430,
+          990
         ],
         [
-          240,
-          240
+          1280,
+          990
         ],
         [
-          240,
-          360
+          1280,
+          440
+        ],
+        [
+          1140,
+          440
         ]
       ]
     },
@@ -1053,16 +1085,20 @@
       },
       "puntos": [
         [
-          280,
-          560
+          140,
+          1120
         ],
         [
-          360,
-          560
+          240,
+          1120
         ],
         [
-          360,
-          560
+          240,
+          1120
+        ],
+        [
+          330,
+          1120
         ]
       ]
     },
@@ -1078,16 +1114,20 @@
       },
       "puntos": [
         [
-          440,
-          560
+          410,
+          1120
         ],
         [
-          520,
-          560
+          480,
+          1120
         ],
         [
-          520,
-          560
+          480,
+          1210
+        ],
+        [
+          560,
+          1210
         ]
       ]
     },
@@ -1103,16 +1143,20 @@
       },
       "puntos": [
         [
-          760,
-          80
+          140,
+          750
         ],
         [
-          680,
-          80
+          480,
+          750
         ],
         [
-          680,
-          560
+          480,
+          1210
+        ],
+        [
+          810,
+          1210
         ]
       ]
     },
@@ -1128,16 +1172,20 @@
       },
       "puntos": [
         [
-          600,
-          560
+          640,
+          1210
         ],
         [
-          680,
-          560
+          720,
+          1210
         ],
         [
-          680,
-          580
+          720,
+          1230
+        ],
+        [
+          810,
+          1230
         ]
       ]
     },
@@ -1153,16 +1201,20 @@
       },
       "puntos": [
         [
-          440,
-          560
+          410,
+          1120
         ],
         [
-          840,
-          560
+          740,
+          1120
         ],
         [
-          840,
-          560
+          740,
+          1120
+        ],
+        [
+          1060,
+          1120
         ]
       ]
     },
@@ -1178,16 +1230,20 @@
       },
       "puntos": [
         [
-          760,
-          560
+          890,
+          1210
         ],
         [
-          1000,
-          560
+          1120,
+          1210
         ],
         [
-          1000,
-          560
+          1120,
+          1210
+        ],
+        [
+          1350,
+          1210
         ]
       ]
     },
@@ -1203,16 +1259,20 @@
       },
       "puntos": [
         [
-          920,
-          560
+          1140,
+          1120
         ],
         [
-          1200,
-          560
+          1290,
+          1120
         ],
         [
-          1200,
-          520
+          1290,
+          140
+        ],
+        [
+          1440,
+          140
         ]
       ]
     },
@@ -1228,16 +1288,20 @@
       },
       "puntos": [
         [
-          1080,
-          560
+          1430,
+          1210
         ],
         [
-          240,
-          560
+          1440,
+          1210
         ],
         [
-          240,
-          680
+          1440,
+          440
+        ],
+        [
+          1440,
+          440
         ]
       ]
     },
@@ -1253,16 +1317,20 @@
       },
       "puntos": [
         [
-          280,
-          880
+          140,
+          1340
         ],
         [
-          360,
-          880
+          240,
+          1340
         ],
         [
-          360,
-          880
+          240,
+          1340
+        ],
+        [
+          330,
+          1340
         ]
       ]
     },
@@ -1278,16 +1346,20 @@
       },
       "puntos": [
         [
-          440,
-          880
+          410,
+          1340
         ],
         [
-          520,
-          880
+          480,
+          1340
         ],
         [
-          520,
-          880
+          480,
+          1430
+        ],
+        [
+          560,
+          1430
         ]
       ]
     },
@@ -1303,16 +1375,20 @@
       },
       "puntos": [
         [
-          760,
-          80
+          140,
+          750
         ],
         [
-          680,
-          80
+          480,
+          750
         ],
         [
-          680,
-          880
+          480,
+          1430
+        ],
+        [
+          810,
+          1430
         ]
       ]
     },
@@ -1328,16 +1404,20 @@
       },
       "puntos": [
         [
-          600,
-          880
+          640,
+          1430
         ],
         [
-          680,
-          880
+          720,
+          1430
         ],
         [
-          680,
-          900
+          720,
+          1450
+        ],
+        [
+          810,
+          1450
         ]
       ]
     },
@@ -1353,16 +1433,20 @@
       },
       "puntos": [
         [
-          440,
-          880
+          410,
+          1340
         ],
         [
-          840,
-          880
+          740,
+          1340
         ],
         [
-          840,
-          880
+          740,
+          1340
+        ],
+        [
+          1060,
+          1340
         ]
       ]
     },
@@ -1378,16 +1462,20 @@
       },
       "puntos": [
         [
-          760,
-          880
+          890,
+          1430
         ],
         [
-          1000,
-          880
+          1120,
+          1430
         ],
         [
-          1000,
-          880
+          1120,
+          1430
+        ],
+        [
+          1350,
+          1430
         ]
       ]
     },
@@ -1403,16 +1491,20 @@
       },
       "puntos": [
         [
-          920,
-          880
+          1140,
+          1340
         ],
         [
-          1200,
-          880
+          1440,
+          1340
         ],
         [
-          1200,
-          840
+          1440,
+          140
+        ],
+        [
+          1740,
+          140
         ]
       ]
     },
@@ -1428,21 +1520,2869 @@
       },
       "puntos": [
         [
-          1080,
-          880
+          1430,
+          1430
         ],
         [
-          240,
-          880
+          1580,
+          1430
         ],
         [
-          240,
-          1000
+          1580,
+          440
+        ],
+        [
+          1740,
+          440
+        ]
+      ]
+    },
+    {
+      "id": "ab7318fb684c4758bb99e86db65cfd3d",
+      "desde": {
+        "componente": "fbad83040c6a48a2b240486284ef704e",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "dae1aeb1718247ad8fffc1f643216e99"
+      },
+      "puntos": [
+        [
+          720,
+          730
+        ],
+        [
+          720,
+          790
+        ]
+      ]
+    },
+    {
+      "id": "679a1e4a9cba4d248fc737e303d3f139",
+      "desde": {
+        "componente": "24f44d8aa7af483e82078e84034612d7",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "15480a7653a647b6a4947b1b5bde4282"
+      },
+      "puntos": [
+        [
+          900,
+          730
+        ],
+        [
+          900,
+          790
+        ]
+      ]
+    },
+    {
+      "id": "62f5707bc9ec4ac9b997cde54f0c22e5",
+      "desde": {
+        "componente": "2603aa99180448ddbe0a47eb4172ef37",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "51a76c6136c44050986ac1f097301652"
+      },
+      "puntos": [
+        [
+          140,
+          120
+        ],
+        [
+          140,
+          790
+        ]
+      ]
+    },
+    {
+      "id": "d7f218899dcd4da88aaf86150c53fa7d",
+      "desde": {
+        "componente": "c465045b193e4e94957109dc0b433986",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "bc3f2dea75664205915da61ca32b7244"
+      },
+      "puntos": [
+        [
+          140,
+          320
+        ],
+        [
+          140,
+          790
+        ]
+      ]
+    },
+    {
+      "id": "cb1a4927355043618e9b0fc15e62fa9d",
+      "desde": {
+        "componente": "0b8328c88c0d40b38b5817e0941dae8f",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "016c428c6ef845368da8c33f14f8e8be"
+      },
+      "puntos": [
+        [
+          140,
+          520
+        ],
+        [
+          140,
+          790
+        ]
+      ]
+    },
+    {
+      "id": "9844aab8d0f64ffea7b920283d58583e",
+      "desde": {
+        "union": "51a76c6136c44050986ac1f097301652"
+      },
+      "hasta": {
+        "union": "bc3f2dea75664205915da61ca32b7244"
+      },
+      "puntos": [
+        [
+          140,
+          790
+        ],
+        [
+          140,
+          790
+        ]
+      ]
+    },
+    {
+      "id": "55704c0714cc4534b15bbff6138e9164",
+      "desde": {
+        "union": "bc3f2dea75664205915da61ca32b7244"
+      },
+      "hasta": {
+        "union": "016c428c6ef845368da8c33f14f8e8be"
+      },
+      "puntos": [
+        [
+          140,
+          790
+        ],
+        [
+          140,
+          790
+        ]
+      ]
+    },
+    {
+      "id": "4f6c32217fff46748d75dfdbe3bdd2ff",
+      "desde": {
+        "union": "016c428c6ef845368da8c33f14f8e8be"
+      },
+      "hasta": {
+        "union": "dae1aeb1718247ad8fffc1f643216e99"
+      },
+      "puntos": [
+        [
+          140,
+          790
+        ],
+        [
+          720,
+          790
+        ]
+      ]
+    },
+    {
+      "id": "39ba6ce55daf422f8370b3758dafb080",
+      "desde": {
+        "union": "dae1aeb1718247ad8fffc1f643216e99"
+      },
+      "hasta": {
+        "union": "15480a7653a647b6a4947b1b5bde4282"
+      },
+      "puntos": [
+        [
+          720,
+          790
+        ],
+        [
+          900,
+          790
+        ]
+      ]
+    },
+    {
+      "id": "3c401ab49d154dab8b291d230ba30aac",
+      "desde": {
+        "componente": "de393f437f414be2a889b5bc1baf1498",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "ecefe254069a46a89ca9160a1eb12aeb"
+      },
+      "puntos": [
+        [
+          740,
+          240
+        ],
+        [
+          740,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "140ab7afa1244ba9afc3ff37c2bf8313",
+      "desde": {
+        "componente": "02e0f82cd99a41b19a702567441d1631",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "5c4f57346b00468aaa91136e14a525ff"
+      },
+      "puntos": [
+        [
+          880,
+          240
+        ],
+        [
+          880,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "d858b6fc644d4cc7bf32da9cbc2bae98",
+      "desde": {
+        "componente": "fbad83040c6a48a2b240486284ef704e",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "d9aeb627979f415aac908a7de2655d8e"
+      },
+      "puntos": [
+        [
+          720,
+          650
+        ],
+        [
+          720,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "f3513d289b6c4a2fbddcc8130847e55e",
+      "desde": {
+        "componente": "a870a61a499f4fa59640f1cf57bb995e",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "6174b1b0f60240578441006fbeac9917"
+      },
+      "puntos": [
+        [
+          490,
+          120
+        ],
+        [
+          490,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "f7b8281db97f4d57bac5fe76dac24bfe",
+      "desde": {
+        "componente": "63c775530207460fa129035da344089e",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "bc0acf3ff6a14e3698a75e995efd79a7"
+      },
+      "puntos": [
+        [
+          1100,
+          100
+        ],
+        [
+          1100,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "6f1dff245f274ab5976682efed648d73",
+      "desde": {
+        "componente": "8926382ba9ff4b37810d890cc749977d",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "39c6ccce82b34b25b62e055701f73e8b"
+      },
+      "puntos": [
+        [
+          1200,
+          100
+        ],
+        [
+          1200,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "0388777d2e0b4d629314597b4f8c7ae5",
+      "desde": {
+        "componente": "d40fb53514c14fe3b835dda417a20035",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "54b22529974b48b4824cfc6a0d783976"
+      },
+      "puntos": [
+        [
+          490,
+          320
+        ],
+        [
+          490,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "7ac6b17506e946ecafbaf92a363ffba7",
+      "desde": {
+        "componente": "7ad11ef51de842d1997f7fe7b4e026af",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "1f8d6b376d7546cc8da31cb05bc86814"
+      },
+      "puntos": [
+        [
+          1400,
+          100
+        ],
+        [
+          1400,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "352c7a902063402d972612064fb95e0a",
+      "desde": {
+        "componente": "aa396474d1dd45d0b09c3ca0d5e6eeca",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "83563dfc87ff47959ab1afb9ad9ab7d5"
+      },
+      "puntos": [
+        [
+          1500,
+          100
+        ],
+        [
+          1500,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "2c7122437cf940afbe28a579d5fdd81c",
+      "desde": {
+        "componente": "7ca07655eb044e768e15beb66c02e694",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "9bf91f1d7b374b9bbf4d0b5298670f24"
+      },
+      "puntos": [
+        [
+          490,
+          520
+        ],
+        [
+          490,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "639b6bdbd5e842cba33e71f8e307a8cc",
+      "desde": {
+        "componente": "1a62ff4d2be74c4884d6b6cb086e5570",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "b7376a5f6e9a44ceb297921bea7d531d"
+      },
+      "puntos": [
+        [
+          1700,
+          100
+        ],
+        [
+          1700,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "683fc5c6d5e74cc184b55304d4bb988b",
+      "desde": {
+        "componente": "ff28749800a245eca73ea6fac8457da6",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "6cff2f6694b24ef6b3665830892c1649"
+      },
+      "puntos": [
+        [
+          1800,
+          100
+        ],
+        [
+          1800,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "f639b1b5b8dc4b388a94df35e59048e9",
+      "desde": {
+        "union": "6174b1b0f60240578441006fbeac9917"
+      },
+      "hasta": {
+        "union": "54b22529974b48b4824cfc6a0d783976"
+      },
+      "puntos": [
+        [
+          490,
+          20
+        ],
+        [
+          490,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "07e9efc333764969817c7a7241149857",
+      "desde": {
+        "union": "54b22529974b48b4824cfc6a0d783976"
+      },
+      "hasta": {
+        "union": "9bf91f1d7b374b9bbf4d0b5298670f24"
+      },
+      "puntos": [
+        [
+          490,
+          20
+        ],
+        [
+          490,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "b1471e43296046dc9ed6cb035fa62064",
+      "desde": {
+        "union": "9bf91f1d7b374b9bbf4d0b5298670f24"
+      },
+      "hasta": {
+        "union": "d9aeb627979f415aac908a7de2655d8e"
+      },
+      "puntos": [
+        [
+          490,
+          20
+        ],
+        [
+          720,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "257df38d536e440ebd1cc619bb03e4c2",
+      "desde": {
+        "union": "d9aeb627979f415aac908a7de2655d8e"
+      },
+      "hasta": {
+        "union": "ecefe254069a46a89ca9160a1eb12aeb"
+      },
+      "puntos": [
+        [
+          720,
+          20
+        ],
+        [
+          740,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "ab9ee005d19046a18c57cea9d5eb993f",
+      "desde": {
+        "union": "ecefe254069a46a89ca9160a1eb12aeb"
+      },
+      "hasta": {
+        "union": "5c4f57346b00468aaa91136e14a525ff"
+      },
+      "puntos": [
+        [
+          740,
+          20
+        ],
+        [
+          880,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "efa74eb7e7e2424e9b3c9169f0074289",
+      "desde": {
+        "union": "5c4f57346b00468aaa91136e14a525ff"
+      },
+      "hasta": {
+        "union": "bc0acf3ff6a14e3698a75e995efd79a7"
+      },
+      "puntos": [
+        [
+          880,
+          20
+        ],
+        [
+          1100,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "a359edf560c141abad89921f9a69ae14",
+      "desde": {
+        "union": "bc0acf3ff6a14e3698a75e995efd79a7"
+      },
+      "hasta": {
+        "union": "39c6ccce82b34b25b62e055701f73e8b"
+      },
+      "puntos": [
+        [
+          1100,
+          20
+        ],
+        [
+          1200,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "7890f4024df74a2896ac55e847a99358",
+      "desde": {
+        "union": "39c6ccce82b34b25b62e055701f73e8b"
+      },
+      "hasta": {
+        "union": "1f8d6b376d7546cc8da31cb05bc86814"
+      },
+      "puntos": [
+        [
+          1200,
+          20
+        ],
+        [
+          1400,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "e52aeceadfc64751b32d094d4e41d72e",
+      "desde": {
+        "union": "1f8d6b376d7546cc8da31cb05bc86814"
+      },
+      "hasta": {
+        "union": "83563dfc87ff47959ab1afb9ad9ab7d5"
+      },
+      "puntos": [
+        [
+          1400,
+          20
+        ],
+        [
+          1500,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "6eaa4cfc08bb411198be04cf4b50c072",
+      "desde": {
+        "union": "83563dfc87ff47959ab1afb9ad9ab7d5"
+      },
+      "hasta": {
+        "union": "b7376a5f6e9a44ceb297921bea7d531d"
+      },
+      "puntos": [
+        [
+          1500,
+          20
+        ],
+        [
+          1700,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "7e07007e0e764640a89e2717ec349f77",
+      "desde": {
+        "union": "b7376a5f6e9a44ceb297921bea7d531d"
+      },
+      "hasta": {
+        "union": "6cff2f6694b24ef6b3665830892c1649"
+      },
+      "puntos": [
+        [
+          1700,
+          20
+        ],
+        [
+          1800,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "c64f7cd3499c409ea908bacb22e4a6e7",
+      "desde": {
+        "componente": "de393f437f414be2a889b5bc1baf1498",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "d9e43da080544d0ebf5becebcb00ed8b"
+      },
+      "puntos": [
+        [
+          740,
+          320
+        ],
+        [
+          740,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "731cee9b9edd4c25a30375b868bb9ff8",
+      "desde": {
+        "componente": "02e0f82cd99a41b19a702567441d1631",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "99b9bf80e3044668bcceb6f67001cb71"
+      },
+      "puntos": [
+        [
+          880,
+          320
+        ],
+        [
+          880,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "2db6bd48d62b4a1b8d20093a785dd0bb",
+      "desde": {
+        "componente": "24f44d8aa7af483e82078e84034612d7",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "2a0069b7d8a94588b273b94c8a85c738"
+      },
+      "puntos": [
+        [
+          900,
+          650
+        ],
+        [
+          900,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "279854bc95a843d3ba117b8aef231373",
+      "desde": {
+        "componente": "cb8bd9eba1954f49ac29671c73165415",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "c07970a2b6b04b20bf8f888d1ace5bab"
+      },
+      "puntos": [
+        [
+          490,
+          200
+        ],
+        [
+          490,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "d61a9ecec11a4f4e93d6fc8bc69aea2a",
+      "desde": {
+        "componente": "a7e0334c166c42a080df4eb4c6e2a21b",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "18df66c02c0146e8935f0a3965c67dc8"
+      },
+      "puntos": [
+        [
+          1100,
+          480
+        ],
+        [
+          1100,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "47a7ee9b531f40a48cccee49ac5758ad",
+      "desde": {
+        "componente": "4e768441630346418e5579f5fc6d8cb7",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "af7430a4e775419a9caeff225d157d3c"
+      },
+      "puntos": [
+        [
+          1200,
+          480
+        ],
+        [
+          1200,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "f30c0fb6a311497c87168742bd2c410a",
+      "desde": {
+        "componente": "58ca39a3fb6749fc8eb1abca8355d815",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "9c6464562f714b4daba0b1c9b5464795"
+      },
+      "puntos": [
+        [
+          2280,
+          220
+        ],
+        [
+          2280,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "0678b7c92e0b460ca2ba304c2146b611",
+      "desde": {
+        "componente": "30bdeb02f37a401e9e1fa990a2727f95",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "fba75513285c4a81acf575d247721077"
+      },
+      "puntos": [
+        [
+          490,
+          400
+        ],
+        [
+          490,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "ea259a9fb6b94dad894a0bd1dcbbdfce",
+      "desde": {
+        "componente": "f555b18466424bc8acf2787fa3b82805",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "291f805349b6401dbf8ab21d373f6838"
+      },
+      "puntos": [
+        [
+          1400,
+          480
+        ],
+        [
+          1400,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "19804ee590684b00ba40e04bb0bf61c6",
+      "desde": {
+        "componente": "58ef0de55b29480c85e99175af8c97c3",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "f18009f809c545f9bba16ddd2453b354"
+      },
+      "puntos": [
+        [
+          1500,
+          480
+        ],
+        [
+          1500,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "fbde50ab234d450bb86744b9649473cb",
+      "desde": {
+        "componente": "d2e0abb69ba349e4808196c45d5fd868",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "8f017045693a4f53b74af65d2416610c"
+      },
+      "puntos": [
+        [
+          2280,
+          340
+        ],
+        [
+          2280,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "68d1840f0061406aa7bf4fa6077bdf4d",
+      "desde": {
+        "componente": "6ff34a352d82484cb0e0a9ca57aa6389",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "31c0afba3e2b40658d8a9463539113d0"
+      },
+      "puntos": [
+        [
+          490,
+          600
+        ],
+        [
+          490,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "7eefd7ff305d40808b29e3c46a4a72c1",
+      "desde": {
+        "componente": "f1b9429ac3d6455d82715044cb57269f",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "18edec997c5943a7ba2d0efae410a051"
+      },
+      "puntos": [
+        [
+          1700,
+          480
+        ],
+        [
+          1700,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "ee18ee281ac34357b79382edafa209d3",
+      "desde": {
+        "componente": "38ecdc8892be45049b5f5f27babfda18",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "f22fe6988c7c42a0b493715a5ea9d267"
+      },
+      "puntos": [
+        [
+          1800,
+          480
+        ],
+        [
+          1800,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "f7b9b1405d5a4619be1ebf98a2337c44",
+      "desde": {
+        "componente": "4817ea848ae846a89d93c274b5748ed5",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "473c143b6c5e418fbc77b88b940f2e05"
+      },
+      "puntos": [
+        [
+          2280,
+          460
+        ],
+        [
+          2280,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "dd8f2856e54c49c7833e3e1a412f31bc",
+      "desde": {
+        "union": "c07970a2b6b04b20bf8f888d1ace5bab"
+      },
+      "hasta": {
+        "union": "fba75513285c4a81acf575d247721077"
+      },
+      "puntos": [
+        [
+          490,
+          610
+        ],
+        [
+          490,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "a38e7375381c4fd09e1a9e5b5ee5eb23",
+      "desde": {
+        "union": "fba75513285c4a81acf575d247721077"
+      },
+      "hasta": {
+        "union": "31c0afba3e2b40658d8a9463539113d0"
+      },
+      "puntos": [
+        [
+          490,
+          610
+        ],
+        [
+          490,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "6331a9a9b94846a9b77f6460d29e4980",
+      "desde": {
+        "union": "31c0afba3e2b40658d8a9463539113d0"
+      },
+      "hasta": {
+        "union": "d9e43da080544d0ebf5becebcb00ed8b"
+      },
+      "puntos": [
+        [
+          490,
+          610
+        ],
+        [
+          740,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "502723213b2349efaa9fcb07e9c0a48c",
+      "desde": {
+        "union": "d9e43da080544d0ebf5becebcb00ed8b"
+      },
+      "hasta": {
+        "union": "99b9bf80e3044668bcceb6f67001cb71"
+      },
+      "puntos": [
+        [
+          740,
+          610
+        ],
+        [
+          880,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "403cacd1ca6b4b19accb6780926ed2ca",
+      "desde": {
+        "union": "99b9bf80e3044668bcceb6f67001cb71"
+      },
+      "hasta": {
+        "union": "2a0069b7d8a94588b273b94c8a85c738"
+      },
+      "puntos": [
+        [
+          880,
+          610
+        ],
+        [
+          900,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "e28e6dbb88834b788b8f1cb6bec1b5f0",
+      "desde": {
+        "union": "2a0069b7d8a94588b273b94c8a85c738"
+      },
+      "hasta": {
+        "union": "18df66c02c0146e8935f0a3965c67dc8"
+      },
+      "puntos": [
+        [
+          900,
+          610
+        ],
+        [
+          1100,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "e8dd9d17243d4f9c804806f358327516",
+      "desde": {
+        "union": "18df66c02c0146e8935f0a3965c67dc8"
+      },
+      "hasta": {
+        "union": "af7430a4e775419a9caeff225d157d3c"
+      },
+      "puntos": [
+        [
+          1100,
+          610
+        ],
+        [
+          1200,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "9b220f035f3e4d769206c3142760e9c0",
+      "desde": {
+        "union": "af7430a4e775419a9caeff225d157d3c"
+      },
+      "hasta": {
+        "union": "291f805349b6401dbf8ab21d373f6838"
+      },
+      "puntos": [
+        [
+          1200,
+          610
+        ],
+        [
+          1400,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "7b4cdafe32364caf9a2ff80c614fc2f7",
+      "desde": {
+        "union": "291f805349b6401dbf8ab21d373f6838"
+      },
+      "hasta": {
+        "union": "f18009f809c545f9bba16ddd2453b354"
+      },
+      "puntos": [
+        [
+          1400,
+          610
+        ],
+        [
+          1500,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "7839d5fc72a04036bce698dc6fb97c64",
+      "desde": {
+        "union": "f18009f809c545f9bba16ddd2453b354"
+      },
+      "hasta": {
+        "union": "18edec997c5943a7ba2d0efae410a051"
+      },
+      "puntos": [
+        [
+          1500,
+          610
+        ],
+        [
+          1700,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "ab2da07a7eeb4155965343cedcdfc116",
+      "desde": {
+        "union": "18edec997c5943a7ba2d0efae410a051"
+      },
+      "hasta": {
+        "union": "f22fe6988c7c42a0b493715a5ea9d267"
+      },
+      "puntos": [
+        [
+          1700,
+          610
+        ],
+        [
+          1800,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "286c57f8216e4bc3aaf7fe19b85d6e53",
+      "desde": {
+        "union": "f22fe6988c7c42a0b493715a5ea9d267"
+      },
+      "hasta": {
+        "union": "9c6464562f714b4daba0b1c9b5464795"
+      },
+      "puntos": [
+        [
+          1800,
+          610
+        ],
+        [
+          2280,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "d638352bf2be4cc183abc1189be4689d",
+      "desde": {
+        "union": "9c6464562f714b4daba0b1c9b5464795"
+      },
+      "hasta": {
+        "union": "8f017045693a4f53b74af65d2416610c"
+      },
+      "puntos": [
+        [
+          2280,
+          610
+        ],
+        [
+          2280,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "a3bc94bee167416789e3ac11d6e58e90",
+      "desde": {
+        "union": "8f017045693a4f53b74af65d2416610c"
+      },
+      "hasta": {
+        "union": "473c143b6c5e418fbc77b88b940f2e05"
+      },
+      "puntos": [
+        [
+          2280,
+          610
+        ],
+        [
+          2280,
+          610
+        ]
+      ]
+    },
+    {
+      "id": "b1386d8366a4428fa2962bf29d70d1be",
+      "desde": {
+        "componente": "2603aa99180448ddbe0a47eb4172ef37",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "ef73f5acd65d4fcd8a636edca6b32d8b"
+      },
+      "puntos": [
+        [
+          60,
+          120
+        ],
+        [
+          60,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "986cc74b91c74ee3a6456abd840f6cae",
+      "desde": {
+        "componente": "8f4c33d6b900463f8932f8fec5eaf233",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "c901c17944434914b30bf42bdacc4e47"
+      },
+      "puntos": [
+        [
+          220,
+          120
+        ],
+        [
+          220,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "1861b30b63624eaea3f8d436355074fe",
+      "desde": {
+        "union": "ef73f5acd65d4fcd8a636edca6b32d8b"
+      },
+      "hasta": {
+        "union": "c901c17944434914b30bf42bdacc4e47"
+      },
+      "puntos": [
+        [
+          60,
+          80
+        ],
+        [
+          220,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "9b837e321f9d461ca9b3467e803096df",
+      "desde": {
+        "componente": "8f4c33d6b900463f8932f8fec5eaf233",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "eb59eeeb8bee46188487bd298f1bf7ae"
+      },
+      "puntos": [
+        [
+          300,
+          120
+        ],
+        [
+          300,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "7b325ccdb191403ab1850524ec2fc60c",
+      "desde": {
+        "componente": "a870a61a499f4fa59640f1cf57bb995e",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "10bdd64112954fce8ffb364c97d48065"
+      },
+      "puntos": [
+        [
+          410,
+          120
+        ],
+        [
+          410,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "aaf87dda989e4da8b50170057772542a",
+      "desde": {
+        "componente": "cb8bd9eba1954f49ac29671c73165415",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "62d09bb6a99b49e0a1bb1fec382205cd"
+      },
+      "puntos": [
+        [
+          410,
+          200
+        ],
+        [
+          410,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "722f9d69c4a94ec39eab3e0eea059253",
+      "desde": {
+        "union": "eb59eeeb8bee46188487bd298f1bf7ae"
+      },
+      "hasta": {
+        "union": "10bdd64112954fce8ffb364c97d48065"
+      },
+      "puntos": [
+        [
+          300,
+          80
+        ],
+        [
+          410,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "3e424d282669451aaafabadb5ea8f177",
+      "desde": {
+        "union": "10bdd64112954fce8ffb364c97d48065"
+      },
+      "hasta": {
+        "union": "62d09bb6a99b49e0a1bb1fec382205cd"
+      },
+      "puntos": [
+        [
+          410,
+          80
+        ],
+        [
+          410,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "bf6086de0ba344f7b7f53244184e9ab1",
+      "desde": {
+        "componente": "63c775530207460fa129035da344089e",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "9d057bd476a34849b4281e4b5a32b377"
+      },
+      "puntos": [
+        [
+          1100,
+          180
+        ],
+        [
+          1100,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "12c15868f29d4eb4a15b9eaf315b2fc3",
+      "desde": {
+        "componente": "8926382ba9ff4b37810d890cc749977d",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "49ed892907d9443a8e5bddbc1b3c1769"
+      },
+      "puntos": [
+        [
+          1200,
+          180
+        ],
+        [
+          1200,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "20aec9db1277414b9182584ced7a151f",
+      "desde": {
+        "componente": "a7e0334c166c42a080df4eb4c6e2a21b",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "f667346ae09a4633a419fd5cf191416b"
+      },
+      "puntos": [
+        [
+          1100,
+          400
+        ],
+        [
+          1100,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "145c3eb54cd44095a3756857f8b0c523",
+      "desde": {
+        "componente": "4e768441630346418e5579f5fc6d8cb7",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "8b2bcdacc01546b5b5ccf3d6983f2231"
+      },
+      "puntos": [
+        [
+          1200,
+          400
+        ],
+        [
+          1200,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "7c7def1c349542f48e0424a644623cc9",
+      "desde": {
+        "componente": "dce2d060ea784cce80fbf7ffcec22ab8",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "d183630eeab046848878ad367fac5a34"
+      },
+      "puntos": [
+        [
+          1980,
+          220
+        ],
+        [
+          1980,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "ee507ee5d91f426b94cbc83fa2d7f538",
+      "desde": {
+        "union": "9d057bd476a34849b4281e4b5a32b377"
+      },
+      "hasta": {
+        "union": "f667346ae09a4633a419fd5cf191416b"
+      },
+      "puntos": [
+        [
+          1100,
+          140
+        ],
+        [
+          1100,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "c954d10d6f6b4335b384b13b2f4a81a7",
+      "desde": {
+        "union": "f667346ae09a4633a419fd5cf191416b"
+      },
+      "hasta": {
+        "union": "49ed892907d9443a8e5bddbc1b3c1769"
+      },
+      "puntos": [
+        [
+          1100,
+          140
+        ],
+        [
+          1200,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "16864605eb8d4a86ba8e918d1846c47e",
+      "desde": {
+        "union": "49ed892907d9443a8e5bddbc1b3c1769"
+      },
+      "hasta": {
+        "union": "8b2bcdacc01546b5b5ccf3d6983f2231"
+      },
+      "puntos": [
+        [
+          1200,
+          140
+        ],
+        [
+          1200,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "9e795807232e42e19887688c48470253",
+      "desde": {
+        "union": "8b2bcdacc01546b5b5ccf3d6983f2231"
+      },
+      "hasta": {
+        "union": "d183630eeab046848878ad367fac5a34"
+      },
+      "puntos": [
+        [
+          1200,
+          140
+        ],
+        [
+          1980,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "157234b6c58847f6896e7e103b1b3b23",
+      "desde": {
+        "componente": "dce2d060ea784cce80fbf7ffcec22ab8",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "b26a40389c8b475aa84898d1fa88d695"
+      },
+      "puntos": [
+        [
+          2060,
+          220
+        ],
+        [
+          2060,
+          180
+        ]
+      ]
+    },
+    {
+      "id": "aa4a29b6e84042d8b2e452d4c7f8bf6a",
+      "desde": {
+        "componente": "58ca39a3fb6749fc8eb1abca8355d815",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "c966b6a4dc7a476392e07991b51f3e32"
+      },
+      "puntos": [
+        [
+          2200,
+          220
+        ],
+        [
+          2200,
+          180
+        ]
+      ]
+    },
+    {
+      "id": "5562b9ad3a8045c8a7258fd9926edbf3",
+      "desde": {
+        "union": "b26a40389c8b475aa84898d1fa88d695"
+      },
+      "hasta": {
+        "union": "c966b6a4dc7a476392e07991b51f3e32"
+      },
+      "puntos": [
+        [
+          2060,
+          180
+        ],
+        [
+          2200,
+          180
+        ]
+      ]
+    },
+    {
+      "id": "aeb504c363a444ab8fe93fd7c853128f",
+      "desde": {
+        "componente": "c465045b193e4e94957109dc0b433986",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "dfe17c460683490883606ac74a187341"
+      },
+      "puntos": [
+        [
+          60,
+          320
+        ],
+        [
+          60,
+          280
+        ]
+      ]
+    },
+    {
+      "id": "c06407e1619140ecaf94f94cf83a80f5",
+      "desde": {
+        "componente": "fdbec750837b4d6791e4da2041f16cf0",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "2d3978db421d411baa4912143c4401f2"
+      },
+      "puntos": [
+        [
+          220,
+          320
+        ],
+        [
+          220,
+          280
+        ]
+      ]
+    },
+    {
+      "id": "c62ce93797eb49ecb97e651a529eb3d8",
+      "desde": {
+        "union": "dfe17c460683490883606ac74a187341"
+      },
+      "hasta": {
+        "union": "2d3978db421d411baa4912143c4401f2"
+      },
+      "puntos": [
+        [
+          60,
+          280
+        ],
+        [
+          220,
+          280
+        ]
+      ]
+    },
+    {
+      "id": "d2b107be9b7c45babe82d967398d8b40",
+      "desde": {
+        "componente": "fdbec750837b4d6791e4da2041f16cf0",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "bbf9b514dbfb45999d28b63cb61eaf18"
+      },
+      "puntos": [
+        [
+          300,
+          320
+        ],
+        [
+          300,
+          280
+        ]
+      ]
+    },
+    {
+      "id": "eb7a4fdc41024c51b057b2b26355df0b",
+      "desde": {
+        "componente": "d40fb53514c14fe3b835dda417a20035",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "73dafc82b8e144aa978901d541d72459"
+      },
+      "puntos": [
+        [
+          410,
+          320
+        ],
+        [
+          410,
+          280
+        ]
+      ]
+    },
+    {
+      "id": "2327e59c21bf409fa093646765ed20bc",
+      "desde": {
+        "componente": "30bdeb02f37a401e9e1fa990a2727f95",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "35d5295f01884535814422ca3eaec366"
+      },
+      "puntos": [
+        [
+          410,
+          400
+        ],
+        [
+          410,
+          280
+        ]
+      ]
+    },
+    {
+      "id": "ab2e4d506c1640e9b727e600c601eacd",
+      "desde": {
+        "union": "bbf9b514dbfb45999d28b63cb61eaf18"
+      },
+      "hasta": {
+        "union": "73dafc82b8e144aa978901d541d72459"
+      },
+      "puntos": [
+        [
+          300,
+          280
+        ],
+        [
+          410,
+          280
+        ]
+      ]
+    },
+    {
+      "id": "cf8cd85e3ec54bfe90bc04b5bdd7e9f0",
+      "desde": {
+        "union": "73dafc82b8e144aa978901d541d72459"
+      },
+      "hasta": {
+        "union": "35d5295f01884535814422ca3eaec366"
+      },
+      "puntos": [
+        [
+          410,
+          280
+        ],
+        [
+          410,
+          280
+        ]
+      ]
+    },
+    {
+      "id": "9d6c794b515145d98c78a6afd2763504",
+      "desde": {
+        "componente": "7ad11ef51de842d1997f7fe7b4e026af",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "c6150cf4add54e5888515be51177379d"
+      },
+      "puntos": [
+        [
+          1400,
+          180
+        ],
+        [
+          1400,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "c9eb86a4f2a348f48a3052f29edfd470",
+      "desde": {
+        "componente": "aa396474d1dd45d0b09c3ca0d5e6eeca",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "11694e020caf41b19c9ca396431a554d"
+      },
+      "puntos": [
+        [
+          1500,
+          180
+        ],
+        [
+          1500,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "725922e88eb04b75a3dad123dbec8e81",
+      "desde": {
+        "componente": "f555b18466424bc8acf2787fa3b82805",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "df62d0ff0f054e67a0dba5a23a9f492a"
+      },
+      "puntos": [
+        [
+          1400,
+          400
+        ],
+        [
+          1400,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "5c05d30d46db477ca05dc7c7e8ae4870",
+      "desde": {
+        "componente": "58ef0de55b29480c85e99175af8c97c3",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "0d773ad8f45645818d908f2410b9b218"
+      },
+      "puntos": [
+        [
+          1500,
+          400
+        ],
+        [
+          1500,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "f29c88a713e84ca5aba2a3f0111bfb7a",
+      "desde": {
+        "componente": "c3b0b8d99b8f4079b23fb26fe6c3496d",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "07470055f2884d2280aa2792f7b3c0fe"
+      },
+      "puntos": [
+        [
+          1980,
+          340
+        ],
+        [
+          1980,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "119cc0a455b34c84a24a25bdbfa67e2f",
+      "desde": {
+        "union": "c6150cf4add54e5888515be51177379d"
+      },
+      "hasta": {
+        "union": "df62d0ff0f054e67a0dba5a23a9f492a"
+      },
+      "puntos": [
+        [
+          1400,
+          140
+        ],
+        [
+          1400,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "7421e1a481ed498fbc9693b923199fc3",
+      "desde": {
+        "union": "df62d0ff0f054e67a0dba5a23a9f492a"
+      },
+      "hasta": {
+        "union": "11694e020caf41b19c9ca396431a554d"
+      },
+      "puntos": [
+        [
+          1400,
+          140
+        ],
+        [
+          1500,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "2157ee99af834cec9022b101cd0163fd",
+      "desde": {
+        "union": "11694e020caf41b19c9ca396431a554d"
+      },
+      "hasta": {
+        "union": "0d773ad8f45645818d908f2410b9b218"
+      },
+      "puntos": [
+        [
+          1500,
+          140
+        ],
+        [
+          1500,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "e8ba8ba5342a46dc85bc5324b4e66ee0",
+      "desde": {
+        "union": "0d773ad8f45645818d908f2410b9b218"
+      },
+      "hasta": {
+        "union": "07470055f2884d2280aa2792f7b3c0fe"
+      },
+      "puntos": [
+        [
+          1500,
+          140
+        ],
+        [
+          1980,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "3e88326dd12648d7b7da27a40a94023e",
+      "desde": {
+        "componente": "c3b0b8d99b8f4079b23fb26fe6c3496d",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "1205c643c0fa43ec9453b58b872cb72c"
+      },
+      "puntos": [
+        [
+          2060,
+          340
+        ],
+        [
+          2060,
+          300
+        ]
+      ]
+    },
+    {
+      "id": "5ec7dd851ce3489ab75ed215ad98d4ca",
+      "desde": {
+        "componente": "d2e0abb69ba349e4808196c45d5fd868",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "13058589456d42f88958df5ebe3e4453"
+      },
+      "puntos": [
+        [
+          2200,
+          340
+        ],
+        [
+          2200,
+          300
+        ]
+      ]
+    },
+    {
+      "id": "68954a41932144439fe4eca4a2420e4c",
+      "desde": {
+        "union": "1205c643c0fa43ec9453b58b872cb72c"
+      },
+      "hasta": {
+        "union": "13058589456d42f88958df5ebe3e4453"
+      },
+      "puntos": [
+        [
+          2060,
+          300
+        ],
+        [
+          2200,
+          300
+        ]
+      ]
+    },
+    {
+      "id": "f0b6f0b1bbbf4c20b0c9cb7dae2134c4",
+      "desde": {
+        "componente": "0b8328c88c0d40b38b5817e0941dae8f",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "5b9b61ea72c54ce19dfd5eff77359b07"
+      },
+      "puntos": [
+        [
+          60,
+          520
+        ],
+        [
+          60,
+          480
+        ]
+      ]
+    },
+    {
+      "id": "81a40946af3843fe9da5b6673b9ba824",
+      "desde": {
+        "componente": "082f856b4bbf4549ab4ac353fe16b517",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "2df5b7af9d3c417bad30d8b917a408b9"
+      },
+      "puntos": [
+        [
+          220,
+          520
+        ],
+        [
+          220,
+          480
+        ]
+      ]
+    },
+    {
+      "id": "2c5b11f81c4a4e1cae25713922076909",
+      "desde": {
+        "union": "5b9b61ea72c54ce19dfd5eff77359b07"
+      },
+      "hasta": {
+        "union": "2df5b7af9d3c417bad30d8b917a408b9"
+      },
+      "puntos": [
+        [
+          60,
+          480
+        ],
+        [
+          220,
+          480
+        ]
+      ]
+    },
+    {
+      "id": "2b1e7b19702b46f2b8480706a1facd80",
+      "desde": {
+        "componente": "082f856b4bbf4549ab4ac353fe16b517",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "6ccc5faa6fb9429caa92c0b208f5028c"
+      },
+      "puntos": [
+        [
+          300,
+          520
+        ],
+        [
+          300,
+          480
+        ]
+      ]
+    },
+    {
+      "id": "568c5b0873dc4fac9db9d8a1b84796e3",
+      "desde": {
+        "componente": "7ca07655eb044e768e15beb66c02e694",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "0b02451872de41dd890a6413670155b9"
+      },
+      "puntos": [
+        [
+          410,
+          520
+        ],
+        [
+          410,
+          480
+        ]
+      ]
+    },
+    {
+      "id": "79fbc46eff4649c1b8ed240f4e5339ff",
+      "desde": {
+        "componente": "6ff34a352d82484cb0e0a9ca57aa6389",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "b36351a922f2407696f7879672e5ee60"
+      },
+      "puntos": [
+        [
+          410,
+          600
+        ],
+        [
+          410,
+          480
+        ]
+      ]
+    },
+    {
+      "id": "428790c85504443483d986c36d3517d4",
+      "desde": {
+        "union": "6ccc5faa6fb9429caa92c0b208f5028c"
+      },
+      "hasta": {
+        "union": "0b02451872de41dd890a6413670155b9"
+      },
+      "puntos": [
+        [
+          300,
+          480
+        ],
+        [
+          410,
+          480
+        ]
+      ]
+    },
+    {
+      "id": "736abf917a3f4ac18b46ff5f29372dae",
+      "desde": {
+        "union": "0b02451872de41dd890a6413670155b9"
+      },
+      "hasta": {
+        "union": "b36351a922f2407696f7879672e5ee60"
+      },
+      "puntos": [
+        [
+          410,
+          480
+        ],
+        [
+          410,
+          480
+        ]
+      ]
+    },
+    {
+      "id": "f9d2b0b7babe4632b501757d48742128",
+      "desde": {
+        "componente": "1a62ff4d2be74c4884d6b6cb086e5570",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "0d4ea12881e24fba9196484876ec9751"
+      },
+      "puntos": [
+        [
+          1700,
+          180
+        ],
+        [
+          1700,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "f7ff06ed8f9d4a78a47e34761d1b4020",
+      "desde": {
+        "componente": "ff28749800a245eca73ea6fac8457da6",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "33ebcec3c0c048b586806343d83a6d27"
+      },
+      "puntos": [
+        [
+          1800,
+          180
+        ],
+        [
+          1800,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "f31aa8f67403443f8bf5067eb9d06c28",
+      "desde": {
+        "componente": "f1b9429ac3d6455d82715044cb57269f",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "a52efbe84b734d2797578a506d814ed0"
+      },
+      "puntos": [
+        [
+          1700,
+          400
+        ],
+        [
+          1700,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "8ad4b0b5972d453aa213a0defc376265",
+      "desde": {
+        "componente": "38ecdc8892be45049b5f5f27babfda18",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "c2eecb764967451186bf8f2da9231f9d"
+      },
+      "puntos": [
+        [
+          1800,
+          400
+        ],
+        [
+          1800,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "dc54da4502e64fccb93b5c816ce183f1",
+      "desde": {
+        "componente": "37fd964fc5874738bf13a049d41da2f9",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "4e2dffef3763444583421a76076658b6"
+      },
+      "puntos": [
+        [
+          1980,
+          460
+        ],
+        [
+          1980,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "c01c8d771680465f821d8ea9da605b78",
+      "desde": {
+        "union": "0d4ea12881e24fba9196484876ec9751"
+      },
+      "hasta": {
+        "union": "a52efbe84b734d2797578a506d814ed0"
+      },
+      "puntos": [
+        [
+          1700,
+          140
+        ],
+        [
+          1700,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "cd89d430576d4366b40e4096e5d9ba9b",
+      "desde": {
+        "union": "a52efbe84b734d2797578a506d814ed0"
+      },
+      "hasta": {
+        "union": "33ebcec3c0c048b586806343d83a6d27"
+      },
+      "puntos": [
+        [
+          1700,
+          140
+        ],
+        [
+          1800,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "b516948014af410c9e36c70995fe0e59",
+      "desde": {
+        "union": "33ebcec3c0c048b586806343d83a6d27"
+      },
+      "hasta": {
+        "union": "c2eecb764967451186bf8f2da9231f9d"
+      },
+      "puntos": [
+        [
+          1800,
+          140
+        ],
+        [
+          1800,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "73f853b9dec6418cb4f5d3a559d8967e",
+      "desde": {
+        "union": "c2eecb764967451186bf8f2da9231f9d"
+      },
+      "hasta": {
+        "union": "4e2dffef3763444583421a76076658b6"
+      },
+      "puntos": [
+        [
+          1800,
+          140
+        ],
+        [
+          1980,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "fa4b880e1e034843b8cc377b6dbcf165",
+      "desde": {
+        "componente": "37fd964fc5874738bf13a049d41da2f9",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "4d05007507604b5ba9b64c6a89281dea"
+      },
+      "puntos": [
+        [
+          2060,
+          460
+        ],
+        [
+          2060,
+          420
+        ]
+      ]
+    },
+    {
+      "id": "48d84f4352ed4d28b4b8dfc5f258398e",
+      "desde": {
+        "componente": "4817ea848ae846a89d93c274b5748ed5",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "3ec94b9a4e9542c081bf2e8d908c1eb3"
+      },
+      "puntos": [
+        [
+          2200,
+          460
+        ],
+        [
+          2200,
+          420
+        ]
+      ]
+    },
+    {
+      "id": "c55ea22c2493403f9855c7287831d2cf",
+      "desde": {
+        "union": "4d05007507604b5ba9b64c6a89281dea"
+      },
+      "hasta": {
+        "union": "3ec94b9a4e9542c081bf2e8d908c1eb3"
+      },
+      "puntos": [
+        [
+          2060,
+          420
+        ],
+        [
+          2200,
+          420
         ]
       ]
     }
   ],
-  "uniones": [],
+  "uniones": [
+    {
+      "id": "dae1aeb1718247ad8fffc1f643216e99",
+      "posicion": [
+        720,
+        790
+      ]
+    },
+    {
+      "id": "15480a7653a647b6a4947b1b5bde4282",
+      "posicion": [
+        900,
+        790
+      ]
+    },
+    {
+      "id": "51a76c6136c44050986ac1f097301652",
+      "posicion": [
+        140,
+        790
+      ]
+    },
+    {
+      "id": "bc3f2dea75664205915da61ca32b7244",
+      "posicion": [
+        140,
+        790
+      ]
+    },
+    {
+      "id": "016c428c6ef845368da8c33f14f8e8be",
+      "posicion": [
+        140,
+        790
+      ]
+    },
+    {
+      "id": "ecefe254069a46a89ca9160a1eb12aeb",
+      "posicion": [
+        740,
+        20
+      ]
+    },
+    {
+      "id": "5c4f57346b00468aaa91136e14a525ff",
+      "posicion": [
+        880,
+        20
+      ]
+    },
+    {
+      "id": "d9aeb627979f415aac908a7de2655d8e",
+      "posicion": [
+        720,
+        20
+      ]
+    },
+    {
+      "id": "6174b1b0f60240578441006fbeac9917",
+      "posicion": [
+        490,
+        20
+      ]
+    },
+    {
+      "id": "bc0acf3ff6a14e3698a75e995efd79a7",
+      "posicion": [
+        1100,
+        20
+      ]
+    },
+    {
+      "id": "39c6ccce82b34b25b62e055701f73e8b",
+      "posicion": [
+        1200,
+        20
+      ]
+    },
+    {
+      "id": "54b22529974b48b4824cfc6a0d783976",
+      "posicion": [
+        490,
+        20
+      ]
+    },
+    {
+      "id": "1f8d6b376d7546cc8da31cb05bc86814",
+      "posicion": [
+        1400,
+        20
+      ]
+    },
+    {
+      "id": "83563dfc87ff47959ab1afb9ad9ab7d5",
+      "posicion": [
+        1500,
+        20
+      ]
+    },
+    {
+      "id": "9bf91f1d7b374b9bbf4d0b5298670f24",
+      "posicion": [
+        490,
+        20
+      ]
+    },
+    {
+      "id": "b7376a5f6e9a44ceb297921bea7d531d",
+      "posicion": [
+        1700,
+        20
+      ]
+    },
+    {
+      "id": "6cff2f6694b24ef6b3665830892c1649",
+      "posicion": [
+        1800,
+        20
+      ]
+    },
+    {
+      "id": "d9e43da080544d0ebf5becebcb00ed8b",
+      "posicion": [
+        740,
+        610
+      ]
+    },
+    {
+      "id": "99b9bf80e3044668bcceb6f67001cb71",
+      "posicion": [
+        880,
+        610
+      ]
+    },
+    {
+      "id": "2a0069b7d8a94588b273b94c8a85c738",
+      "posicion": [
+        900,
+        610
+      ]
+    },
+    {
+      "id": "c07970a2b6b04b20bf8f888d1ace5bab",
+      "posicion": [
+        490,
+        610
+      ]
+    },
+    {
+      "id": "18df66c02c0146e8935f0a3965c67dc8",
+      "posicion": [
+        1100,
+        610
+      ]
+    },
+    {
+      "id": "af7430a4e775419a9caeff225d157d3c",
+      "posicion": [
+        1200,
+        610
+      ]
+    },
+    {
+      "id": "9c6464562f714b4daba0b1c9b5464795",
+      "posicion": [
+        2280,
+        610
+      ]
+    },
+    {
+      "id": "fba75513285c4a81acf575d247721077",
+      "posicion": [
+        490,
+        610
+      ]
+    },
+    {
+      "id": "291f805349b6401dbf8ab21d373f6838",
+      "posicion": [
+        1400,
+        610
+      ]
+    },
+    {
+      "id": "f18009f809c545f9bba16ddd2453b354",
+      "posicion": [
+        1500,
+        610
+      ]
+    },
+    {
+      "id": "8f017045693a4f53b74af65d2416610c",
+      "posicion": [
+        2280,
+        610
+      ]
+    },
+    {
+      "id": "31c0afba3e2b40658d8a9463539113d0",
+      "posicion": [
+        490,
+        610
+      ]
+    },
+    {
+      "id": "18edec997c5943a7ba2d0efae410a051",
+      "posicion": [
+        1700,
+        610
+      ]
+    },
+    {
+      "id": "f22fe6988c7c42a0b493715a5ea9d267",
+      "posicion": [
+        1800,
+        610
+      ]
+    },
+    {
+      "id": "473c143b6c5e418fbc77b88b940f2e05",
+      "posicion": [
+        2280,
+        610
+      ]
+    },
+    {
+      "id": "ef73f5acd65d4fcd8a636edca6b32d8b",
+      "posicion": [
+        60,
+        80
+      ]
+    },
+    {
+      "id": "c901c17944434914b30bf42bdacc4e47",
+      "posicion": [
+        220,
+        80
+      ]
+    },
+    {
+      "id": "eb59eeeb8bee46188487bd298f1bf7ae",
+      "posicion": [
+        300,
+        80
+      ]
+    },
+    {
+      "id": "10bdd64112954fce8ffb364c97d48065",
+      "posicion": [
+        410,
+        80
+      ]
+    },
+    {
+      "id": "62d09bb6a99b49e0a1bb1fec382205cd",
+      "posicion": [
+        410,
+        80
+      ]
+    },
+    {
+      "id": "9d057bd476a34849b4281e4b5a32b377",
+      "posicion": [
+        1100,
+        140
+      ]
+    },
+    {
+      "id": "49ed892907d9443a8e5bddbc1b3c1769",
+      "posicion": [
+        1200,
+        140
+      ]
+    },
+    {
+      "id": "f667346ae09a4633a419fd5cf191416b",
+      "posicion": [
+        1100,
+        140
+      ]
+    },
+    {
+      "id": "8b2bcdacc01546b5b5ccf3d6983f2231",
+      "posicion": [
+        1200,
+        140
+      ]
+    },
+    {
+      "id": "d183630eeab046848878ad367fac5a34",
+      "posicion": [
+        1980,
+        140
+      ]
+    },
+    {
+      "id": "b26a40389c8b475aa84898d1fa88d695",
+      "posicion": [
+        2060,
+        180
+      ]
+    },
+    {
+      "id": "c966b6a4dc7a476392e07991b51f3e32",
+      "posicion": [
+        2200,
+        180
+      ]
+    },
+    {
+      "id": "dfe17c460683490883606ac74a187341",
+      "posicion": [
+        60,
+        280
+      ]
+    },
+    {
+      "id": "2d3978db421d411baa4912143c4401f2",
+      "posicion": [
+        220,
+        280
+      ]
+    },
+    {
+      "id": "bbf9b514dbfb45999d28b63cb61eaf18",
+      "posicion": [
+        300,
+        280
+      ]
+    },
+    {
+      "id": "73dafc82b8e144aa978901d541d72459",
+      "posicion": [
+        410,
+        280
+      ]
+    },
+    {
+      "id": "35d5295f01884535814422ca3eaec366",
+      "posicion": [
+        410,
+        280
+      ]
+    },
+    {
+      "id": "c6150cf4add54e5888515be51177379d",
+      "posicion": [
+        1400,
+        140
+      ]
+    },
+    {
+      "id": "11694e020caf41b19c9ca396431a554d",
+      "posicion": [
+        1500,
+        140
+      ]
+    },
+    {
+      "id": "df62d0ff0f054e67a0dba5a23a9f492a",
+      "posicion": [
+        1400,
+        140
+      ]
+    },
+    {
+      "id": "0d773ad8f45645818d908f2410b9b218",
+      "posicion": [
+        1500,
+        140
+      ]
+    },
+    {
+      "id": "07470055f2884d2280aa2792f7b3c0fe",
+      "posicion": [
+        1980,
+        140
+      ]
+    },
+    {
+      "id": "1205c643c0fa43ec9453b58b872cb72c",
+      "posicion": [
+        2060,
+        300
+      ]
+    },
+    {
+      "id": "13058589456d42f88958df5ebe3e4453",
+      "posicion": [
+        2200,
+        300
+      ]
+    },
+    {
+      "id": "5b9b61ea72c54ce19dfd5eff77359b07",
+      "posicion": [
+        60,
+        480
+      ]
+    },
+    {
+      "id": "2df5b7af9d3c417bad30d8b917a408b9",
+      "posicion": [
+        220,
+        480
+      ]
+    },
+    {
+      "id": "6ccc5faa6fb9429caa92c0b208f5028c",
+      "posicion": [
+        300,
+        480
+      ]
+    },
+    {
+      "id": "0b02451872de41dd890a6413670155b9",
+      "posicion": [
+        410,
+        480
+      ]
+    },
+    {
+      "id": "b36351a922f2407696f7879672e5ee60",
+      "posicion": [
+        410,
+        480
+      ]
+    },
+    {
+      "id": "0d4ea12881e24fba9196484876ec9751",
+      "posicion": [
+        1700,
+        140
+      ]
+    },
+    {
+      "id": "33ebcec3c0c048b586806343d83a6d27",
+      "posicion": [
+        1800,
+        140
+      ]
+    },
+    {
+      "id": "a52efbe84b734d2797578a506d814ed0",
+      "posicion": [
+        1700,
+        140
+      ]
+    },
+    {
+      "id": "c2eecb764967451186bf8f2da9231f9d",
+      "posicion": [
+        1800,
+        140
+      ]
+    },
+    {
+      "id": "4e2dffef3763444583421a76076658b6",
+      "posicion": [
+        1980,
+        140
+      ]
+    },
+    {
+      "id": "4d05007507604b5ba9b64c6a89281dea",
+      "posicion": [
+        2060,
+        420
+      ]
+    },
+    {
+      "id": "3ec94b9a4e9542c081bf2e8d908c1eb3",
+      "posicion": [
+        2200,
+        420
+      ]
+    }
+  ],
   "etiquetas": [
     {
       "nombre": "g",
@@ -2058,7 +4998,22 @@
     }
   ],
   "variables": {},
-  "osciloscopios": [],
+  "osciloscopios": [
+    {
+      "nombre": "Bus CC",
+      "senales": [
+        "v@bus"
+      ]
+    },
+    {
+      "nombre": "Corrientes de fase",
+      "senales": [
+        "i:L0",
+        "i:L1",
+        "i:L2"
+      ]
+    }
+  ],
   "solver": {
     "tiempo_final": 0.04,
     "paso_max": 5e-06,
@@ -2066,6 +5021,30 @@
   },
   "metadatos": {
     "origen": "tests/test_accionamiento.py:accionamiento",
-    "descripcion": "Rectificador trifásico, bus DC e inversor IGBT con diodos, carga RL y tiempo muerto"
+    "descripcion": "Rectificador trifásico, bus DC e inversor IGBT con diodos, carga RL y tiempo muerto",
+    "disposicion": "manual: rectificador → bus CC → inversor → RL, control inferior",
+    "etiquetas_compactas": true,
+    "referencias_visuales": {
+      "g": [
+        720,
+        790
+      ]
+    },
+    "grupos": [
+      {
+        "texto": "RECTIFICADOR · BUS CC · INVERSOR TRIFÁSICO · CARGA RL",
+        "posicion": [
+          100,
+          -100
+        ]
+      },
+      {
+        "texto": "CONTROL · portadoras y tiempo muerto",
+        "posicion": [
+          100,
+          830
+        ]
+      }
+    ]
   }
 }

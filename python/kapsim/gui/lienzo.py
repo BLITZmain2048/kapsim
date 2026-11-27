@@ -137,7 +137,7 @@ class Escena(QGraphicsScene):
                     if not any(rect.intersects(o) for o in ocupados) and not any(i.path().intersects(rect) for i in self.cables.values()):break
                 ocupados.append(rect)
                 if id:t.setData(0,id);t.setFlag(QGraphicsItem.ItemIsSelectable)
-                t.setData(2,color or 'auto');t.setZValue(5)
+                t.setData(2,color or 'auto');t.setCacheMode(QGraphicsItem.DeviceCoordinateCache);t.setZValue(5)
             for c in self.sesion.doc.componentes:
                 x,y=c.posicion;vertical=c.rotacion in (90,270);base=[x+45,y-28] if vertical else [x-35,y-69]
                 rotulo(c.nombre,base)
@@ -152,8 +152,7 @@ class Escena(QGraphicsScene):
                     try:xy=self.xy(l.extremo)
                     except (KeyError,StopIteration):continue
                     rotulo(l.nombre,[xy[0]+8,xy[1]-28],'etiqueta:'+str(j),COLORES[l.dominio])
-            for grupo in self.sesion.doc.metadatos.get('grupos',[]):
-                t=self.addSimpleText(grupo['texto'],QFont(QApplication.font().family(),12,QFont.DemiBold));t.setBrush(QColor('#14b8a6'));t.setPos(*grupo['posicion']);t.setData(2,'titulo');t.setZValue(5)
+            for grupo in self.sesion.doc.metadatos.get('grupos',[]):rotulo(grupo['texto'],grupo['posicion'],color='#089c91')
             for nombre,xy in self.sesion.doc.metadatos.get('referencias_visuales',{}).items():
                 for primitiva in obtener('tierra').simbolo:
                     if primitiva['tipo']=='linea':
@@ -207,11 +206,9 @@ class Lienzo(QGraphicsView):
             i=self.escena.componentes.get(id) or self.escena.uniones.get(id) or self.escena.cables.get(id)
             if i:i.setSelected(True)
     def ajustar(self):
-        items=list(self.escena.componentes.values())+list(self.escena.uniones.values())
-        if items:
-            r=items[0].sceneBoundingRect()
-            for i in items[1:]:r=r.united(i.sceneBoundingRect())
-            self.fitInView(r.adjusted(-70,-70,70,70),Qt.KeepAspectRatio);self.zoomCambiado.emit(self.transform().m11())
+        if self.escena.items():
+            r=self.escena.itemsBoundingRect()
+            self.fitInView(r.adjusted(-45,-45,45,45),Qt.KeepAspectRatio);self.zoomCambiado.emit(self.transform().m11())
     def wheelEvent(self,e):
         antes=self.mapToScene(e.position().toPoint());factor=1.15 if e.angleDelta().y()>0 else 1/1.15;z=self.transform().m11()*factor
         if .12<=z<=5:

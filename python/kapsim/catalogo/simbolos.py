@@ -18,14 +18,15 @@ def simbolo(tipo,nombre='',p=None):
  if tipo=='L':return [linea((-40,0),(-30,0)),*[{'tipo':'arco','rectangulo':[x,-10,15,20],'inicio':0,'angulo':180} for x in (-30,-15,0,15)],linea((30,0),(40,0))]
  if tipo in ('diodo','shockley','scr'):
   s=[linea((-40,0),(-18,0)),linea((-18,-18),(12,0),(-18,18),(-18,-18)),linea((12,-20),(12,20)),linea((12,0),(40,0))]
-  if tipo=='scr':s +=[linea((12,12),(0,24),(0,40))]
+  if tipo=='scr':s +=[linea((12,-12),(0,-24),(0,-40))]
   return s
- if tipo in ('interruptor','igbt_canal'):return [linea((-40,0),(-20,0)),circulo(-20,0,2),linea((-18,-3),(18,-20)),circulo(20,0,2),linea((20,0),(40,0)),linea((0,-40),(0,-27)),linea((-10,-27),(10,-27))]
- if tipo in ('mosfet','igbt'):
-  s=[linea((-40,0),(-18,0),(-18,-20),(18,-20),(18,0),(40,0)),linea((-15,-10),(15,-10)),linea((-20,5),(20,5)),linea((0,-40),(0,-30),(-25,-30),(-25,5))]
-  if tipo=='mosfet':s +=[linea((-10,-5),(-10,0)),linea((0,-5),(0,0)),linea((10,-5),(10,0))]
-  else:s +=[linea((-12,-5),(12,-5))]
-  s +=[linea((-28,0),(-28,28),(-10,28)),linea((-10,18),(10,28),(-10,38),(-10,18)),linea((10,18),(10,38)),linea((10,28),(28,28),(28,0))]
+ if tipo=='interruptor':return [linea((-40,0),(-20,0)),circulo(-20,0,2),linea((-18,-3),(18,-20)),circulo(20,0,2),linea((20,0),(40,0)),linea((0,-40),(0,-27)),linea((-10,-27),(10,-27))]
+ if tipo in ('mosfet','igbt','igbt_canal'):
+  # Puertos p→n: el diodo de rueda libre conduce n→p (antiparalelo).
+  s=[linea((-40,0),(-15,0),(-15,-15)),linea((15,-15),(15,0),(40,0)),linea((-18,-28),(18,-28)),linea((0,-40),(0,-28))]
+  if tipo=='mosfet':s +=[linea((-15,-15),(-7,-15)),linea((-3,-15),(3,-15)),linea((7,-15),(15,-15))]
+  else:s +=[linea((-15,-15),(15,-15)),linea((10,-8),(15,0),(20,-8))]
+  if tipo!='igbt_canal':s +=[linea((-30,0),(-30,28),(-10,28)),linea((10,18),(-10,28),(10,38),(10,18)),linea((-10,18),(-10,38)),linea((10,28),(30,28),(30,0))]
   return s
  if tipo in ('V','I','par','velocidad'):
   s=[linea((-40,0),(-26,0)),linea((26,0),(40,0))]
@@ -38,7 +39,7 @@ def simbolo(tipo,nombre='',p=None):
  if tipo in ('amperimetro','voltimetro','sensor_velocidad','sensor_angulo'):
   return [linea((-40,0),(-26,0)),circulo(),texto({'amperimetro':'A','voltimetro':'V','sensor_velocidad':'ω','sensor_angulo':'θ'}[tipo],tamano=17),linea((26,0),(40,0))]
  if tipo in ('transformador','acopladas'):
-  return [*devanado(-12),*devanado(12),linea((-40,-20),(-22,-20)),linea((-40,20),(-22,20)),linea((22,-20),(40,-20)),linea((22,20),(40,20)),circulo(-23,-27,2),circulo(23,-27,2),linea((-3,-24),(-3,24)),linea((3,-24),(3,24))]
+  return [*devanado(-12),*devanado(12),linea((-40,-20),(-22,-20)),linea((-40,20),(-22,20)),linea((22,-20),(40,-20)),linea((22,20),(40,20)),circulo(-23,-27,2),circulo(23,27 if p.get('n',p.get('k',1))<0 else -27,2),linea((-3,-24),(-3,24)),linea((3,-24),(3,24))]
  if tipo in ('dc_fija','dc_campo','pmsm','induccion','sincrona','bldc'):
   glifo=p.get('_glifo',{'dc_fija':'M =','dc_campo':'M =','pmsm':'M 3~','induccion':'M 3~','sincrona':'SM','bldc':'BLDC'}[tipo])
   return [circulo(r=30),texto(glifo,tamano=12),linea((-30,18),(-40,30)),linea((-25,24),(-40,38))]

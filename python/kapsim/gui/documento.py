@@ -73,6 +73,13 @@ def validar_para_editor(doc):
     """Rechaza geometría insegura; permite borradores con parámetros por corregir."""
     if len(doc.componentes)>512 or len(doc.cables)>8192 or len(doc.uniones)>8192:raise ValueError('Documento demasiado grande para el editor')
     def punto(p):return isinstance(p,(list,tuple)) and len(p)==2 and all(type(x) in (int,float) and math.isfinite(x) and abs(x)<=1e7 for x in p)
+    if not isinstance(doc.metadatos,dict):raise ValueError('Metadatos inválidos')
+    glifos=doc.metadatos.get('glifos',{})
+    refs=doc.metadatos.get('referencias_visuales',{})
+    if not isinstance(glifos,dict) or any(not isinstance(k,str) or not isinstance(v,str) or len(v)>40 for k,v in glifos.items()):raise ValueError('Glifos de vista inválidos')
+    if not isinstance(refs,dict) or any(not isinstance(k,str) or not punto(v) for k,v in refs.items()):raise ValueError('Referencias visuales inválidas')
+    grupos=doc.metadatos.get('grupos',[])
+    if not isinstance(grupos,list) or len(grupos)>128 or any(not isinstance(g,dict) or not isinstance(g.get('texto'),str) or len(g['texto'])>256 or not punto(g.get('posicion')) for g in grupos):raise ValueError('Grupos visuales inválidos')
     ids=[]
     for c in doc.componentes:
         obtener(c.tipo);ids.append(c.id)
@@ -150,6 +157,8 @@ class Sesion(QObject):
             if nombre=='nombre':
                 if not re.fullmatch(r'[\w.-]+',valor) or len(valor.encode('utf-8'))>40 or any(x.nombre==valor and x.id!=id for x in d.componentes):raise ValueError('Nombre inválido o duplicado')
                 anterior=c.nombre;c.nombre=valor
+                for panel in d.osciloscopios:
+                    panel['senales']=[next((pref+valor+v[len(pref+anterior):] for pref in ('i:','i2:','y:','x:','v@','i@','w@','T@') if v==pref+anterior or v.startswith(pref+anterior+'.') or v.startswith(pref+anterior+':')),v) for v in panel['senales']]
                 for otro in d.componentes:
                     for k in ('L1','L2','maquina'):
                         if otro.parametros.get(k)==anterior:otro.parametros[k]=valor

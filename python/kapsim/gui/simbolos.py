@@ -5,7 +5,7 @@ from ..catalogo import obtener
 from ..catalogo.simbolos import simbolo
 
 def pintar(p,tipo,parametros=None,color='#20a89b',giro=0,espejo=False):
- p.save();p.setPen(QColor(color));p.setBrush(Qt.NoBrush)
+ p.save();pluma=p.pen();pluma.setColor(QColor(color));pluma.setWidthF(1.8);p.setPen(pluma);p.setBrush(Qt.NoBrush)
  for s in simbolo(tipo,obtener(tipo).nombre,parametros):
   t=s['tipo']
   if t=='linea':

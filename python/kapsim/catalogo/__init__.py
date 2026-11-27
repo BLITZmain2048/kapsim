@@ -35,6 +35,7 @@ class Definicion:
     simbolo:tuple
     constructor:str='basico'
     paso_directo:bool=True
+    inspector:tuple=()
     def a_dict(self):return asdict(self)
     def compilar(self,*args,**kw):
         """Compila esta definición mediante su adaptador C, sin importar Qt."""
@@ -53,12 +54,20 @@ def fisicos(d='electrico',nombres=('p','n')):
 def entradas(n):return tuple(Puerto('u'+str(i),'senal','entrada',(-40,20*i),False) for i in range(n))
 def salida(unidad='1'):return (Puerto('y','senal','salida',(40,0),False,unidad),)
 from .simbolos import simbolo,NOMBRES
+# Campos pertinentes de cada máquina; el diálogo avanzado conserva el descriptor completo.
+INSPECTOR_MAQUINAS={
+ 'dc_fija':('R','Ld','psi_m','theta0','ic_abc','ideal'),
+ 'dc_campo':('R','Ld','Rf','Lf','Laf','ic_abc','ic_campo','ideal'),
+ 'pmsm':('R','pares_polos','Ld','Lq','L0','psi_m','theta0','neutro','cero','ic_abc','ideal'),
+ 'induccion':('R','Rr','Ld','Lr','Lm','pares_polos','marco','omega_marco','rotor_bobinado','theta0','ic_abc','ic_rotor','ideal'),
+ 'sincrona':('R','pares_polos','inductancias','resistencias','theta0','ic_abc','ic_campo','ic_amortiguadores','ideal'),
+ 'bldc':('R','Ld','psi_m','pares_polos','forma','theta0','neutro','ic_abc','ideal')}
 CATALOGO={}
 def agregar(id,nombre,cat,puertos,params,medibles=(),constructor='basico',directo=True):
     puertos=tuple(puertos)
     if constructor!='maquina' and any(q.dominio!='senal' for q in puertos):
         puertos=tuple(replace(q,posicion=(0,-40 if q.direccion=='entrada' else 40)) if q.dominio=='senal' else q for q in puertos)
-    CATALOGO[id]=Definicion(id,NOMBRES.get(id,nombre),cat,puertos,tuple(params),tuple(medibles),simbolo(id,nombre),constructor,directo)
+    CATALOGO[id]=Definicion(id,NOMBRES.get(id,nombre),cat,puertos,tuple(params),tuple(medibles),simbolo(id,nombre),constructor,directo,INSPECTOR_MAQUINAS.get(id,()))
 # Los slots son exclusivamente la representación de la ABI existente.
 for id,u,d,cat in [('R','ohm',1.,'Pasivos'),('C','F',1e-6,'Pasivos'),('L','H',1e-3,'Pasivos'),('inercia','kgm2',.01,'Mecánica'),('friccion','Nms/rad',.001,'Mecánica')]:
     pars=[par({'inercia':'J','friccion':'B'}.get(id,id),d,u,0,0,estricto=id!='friccion')]
@@ -131,3 +140,12 @@ def generar_documentacion(ruta):
         lines +=[f'| {p.nombre} | {p.tipo} | {p.unidad} | {p.defecto} | {p.minimo} .. {p.maximo} | {p.expresion} |' for p in d.parametros]
         lines +=['','Medibles: '+(', '.join(d.medibles) or 'Sin columna propia; utilice potenciales de red o medidores'), '']
     Path(ruta).write_text('\n'.join(lines),'utf-8')
+
+
+def actualizar_esquema(ruta):
+    """Actualiza el enum de tipos desde la única fuente de verdad del catálogo."""
+    from pathlib import Path
+    p=Path(ruta);d=json.loads(p.read_text('utf-8'));d['properties']['componentes']['items']['properties']['tipo']['enum']=list(CATALOGO)
+    panel=d['properties']['osciloscopios']['items']['properties']
+    for clave in ('cursores','rango_t','rango_y'):panel[clave]={'type':'array','minItems':2,'maxItems':2,'items':{'type':'number'}}
+    p.write_text(json.dumps(d,ensure_ascii=False,indent=2),'utf-8')

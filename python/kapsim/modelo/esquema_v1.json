@@ -90,7 +90,8 @@
               "hall",
               "externo",
               "tierra",
-              "referencia_rotacional"
+              "referencia_rotacional",
+              "osciloscopio"
             ]
           },
           "nombre": {
@@ -338,6 +339,30 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "cursores": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          },
+          "rango_t": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          },
+          "rango_y": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
             }
           }
         },

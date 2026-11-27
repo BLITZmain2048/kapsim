@@ -200,6 +200,10 @@ def validar(doc):
     if len(doc.osciloscopios)>32:raise ValueError('Máximo 32 paneles de osciloscopio')
     for panel in doc.osciloscopios:
         if not isinstance(panel,dict) or not isinstance(panel.get('nombre'),str) or len(panel['nombre'])>128 or not isinstance(panel.get('senales'),list) or len(panel['senales'])>64 or any(not isinstance(x,str) or len(x)>128 for x in panel['senales']):raise ValueError('Panel de osciloscopio inválido')
+        for clave in ('cursores','rango_t','rango_y'):
+            if clave in panel:
+                xs=panel[clave]
+                if not isinstance(xs,list) or len(xs)!=2 or any(type(x) not in (int,float) or not math.isfinite(x) for x in xs) or (clave!='cursores' and xs[0]>=xs[1]):raise ValueError('Panel '+panel['nombre']+': '+clave+' inválido')
     permitidas={'metodo','adaptativo','rtol','atol_potencial','atol_flujo','atol_estado','paso_max','paso_min','tiempo_final','tolerancia_evento','cache_max','pasos_max','newton_sin_reuso','newton_paso','newton_algebraico','newton_consistencia','newton_continuacion'}
     if set(doc.solver)-permitidas:raise ValueError('Opción de solver desconocida')
     for k,v in doc.solver.items():

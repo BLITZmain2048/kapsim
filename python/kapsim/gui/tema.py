@@ -22,6 +22,8 @@ def aplicar_tema(app,oscuro=True):
     QDockWidget::title { padding: 9px; background: %(panel)s; }
     QTreeWidget, QListWidget, QTableWidget, QScrollArea { background: %(panel)s; border: 1px solid %(borde)s; border-radius: 5px; }
     QLineEdit, QPlainTextEdit, QComboBox, QSpinBox { background: %(campo)s; border: 1px solid %(borde)s; border-radius: 5px; padding: 6px; selection-background-color: #167e87; }
+    QToolButton#SimularDestacado { background: #0f766e; color: white; border: 1px solid #14b8a6; border-radius: 5px; padding: 8px 14px; font-weight: 600; }
+    QToolButton#SimularDestacado:hover { background: #115e59; }
     QLineEdit:focus, QPlainTextEdit:focus { border-color: #0ea5a4; }
     QLineEdit[invalido=true], QPlainTextEdit[invalido=true] { border: 1px solid #ef6464; }
     QPushButton, QToolButton { background: %(panel)s; border: 1px solid %(borde)s; border-radius: 5px; padding: 6px 10px; }

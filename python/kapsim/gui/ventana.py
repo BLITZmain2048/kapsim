@@ -4,7 +4,7 @@ import copy,json,re,uuid,math
 from datetime import datetime,timezone
 from PySide6.QtCore import Qt,QTimer,QSettings,QMimeData,QSize
 from PySide6.QtGui import QAction,QKeySequence,QDrag,QShortcut
-from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QDockWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QLineEdit,QLabel,QTreeWidget,QTreeWidgetItem,QListWidget,QListWidgetItem,QScrollArea,QFileDialog,QMessageBox,QInputDialog,QDialog,QDialogButtonBox,QPlainTextEdit,QComboBox,QCheckBox,QSpinBox,QToolBar,QPushButton)
+from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QDockWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QLineEdit,QLabel,QTreeWidget,QTreeWidgetItem,QListWidget,QListWidgetItem,QScrollArea,QFileDialog,QMessageBox,QInputDialog,QDialog,QDialogButtonBox,QPlainTextEdit,QComboBox,QCheckBox,QSpinBox,QToolBar,QPushButton,QProgressBar,QStackedWidget,QListView,QToolButton)
 from ..catalogo import CATALOGO,obtener
 from ..modelo.documento import Documento,parametros,validar
 from ..modelo.expresiones import Expresiones
@@ -12,14 +12,15 @@ from ..modelo.netlist import importar
 from .documento import Sesion,guardar_borrador,carpeta_local,dominio_extremo,validar_para_editor
 from .lienzo import Lienzo,MIME
 from .tema import icono,aplicar_tema
+from .simbolos import miniatura
 
 class Biblioteca(QTreeWidget):
     def __init__(self,parent=None):
         super().__init__(parent);self.setHeaderHidden(True);self.setDragEnabled(True);self.setAlternatingRowColors(False);categorias={}
         for d in CATALOGO.values():
             if d.categoria not in categorias:categorias[d.categoria]=QTreeWidgetItem(self,[d.categoria])
-            i=QTreeWidgetItem(categorias[d.categoria],[d.identificador+' · '+d.nombre]);i.setData(0,Qt.UserRole,d.identificador);i.setToolTip(0,', '.join(p.nombre+' ['+p.unidad+']' for p in d.parametros))
-        self.expandAll()
+            i=QTreeWidgetItem(categorias[d.categoria],[d.nombre]);i.setData(0,Qt.UserRole,d.identificador);i.setIcon(0,miniatura(d.identificador));i.setToolTip(0,', '.join(p.nombre+' ['+p.unidad+']' for p in d.parametros))
+        self.setIconSize(QSize(64,44));self.expandAll()
     def filtrar(self,texto):
         texto=texto.casefold()
         for j in range(self.topLevelItemCount()):
@@ -45,10 +46,17 @@ class Ventana(QMainWindow):
         self.timer_problemas=QTimer(self);self.timer_problemas.setSingleShot(True);self.timer_problemas.setInterval(120);self.timer_problemas.timeout.connect(self.validar_en_vivo)
         self.timer_guardado=QTimer(self);self.timer_guardado.setInterval(30000);self.timer_guardado.timeout.connect(self.autoguardar);self.timer_guardado.start()
         self.tema(self.oscuro);self.actualizar();self.cargar_recientes()
+        from .inicio import crear_inicio
+        self.central=QStackedWidget();self.takeCentralWidget();self.central.addWidget(self.lienzo);self.central.addWidget(crear_inicio(self));self.setCentralWidget(self.central);self.central.setCurrentIndex(1)
+        from .simulacion import SimulacionGUI
+        self.simulacion=SimulacionGUI(self)
+        self.lienzo.medirSolicitado.connect(self.simulacion.sonda)
+        self.setWindowIcon(icono('aplicacion'))
         geometria=self.preferencias.value('geometria')
         if geometria:self.restoreGeometry(geometria)
         estado=self.preferencias.value('estado_docks')
         if estado:self.restoreState(estado)
+        self.dock_problemas.hide()
         if archivo:self.abrir_archivo(archivo,confirmar=False)
         elif recuperar:QTimer.singleShot(0,self.ofrecer_recuperacion)
     def dock(self,titulo,widget,area):
@@ -61,20 +69,20 @@ class Ventana(QMainWindow):
         self.panel_inspector=QWidget();self.formulario=QFormLayout(self.panel_inspector);self.formulario.setContentsMargins(12,12,12,12);self.formulario.setSpacing(9);self.formulario.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
         self.scroll_inspector=QScrollArea();self.scroll_inspector.setWidgetResizable(True);self.scroll_inspector.setWidget(self.panel_inspector);self.campos={};self.dock_inspector=self.dock('Propiedades',self.scroll_inspector,Qt.RightDockWidgetArea)
     def crear_problemas(self):
-        self.problemas=QListWidget();self.problemas.itemClicked.connect(self.seleccionar_problema);self.dock_problemas=self.dock('Problemas',self.problemas,Qt.BottomDockWidgetArea);self.dock_problemas.setMinimumHeight(110)
+        self.problemas=QListWidget();self.problemas.itemClicked.connect(self.seleccionar_problema);self.dock_problemas=self.dock('Problemas',self.problemas,Qt.BottomDockWidgetArea);self.dock_problemas.setMinimumHeight(90);self.dock_problemas.resize(500,100);self.dock_problemas.hide()
     def accion(self,clave,texto,atajo,funcion,imagen=None):
         a=QAction(icono(imagen or clave),texto,self)
         if atajo:
             if atajo in ('R','M','W','F','L','Delete','Escape'):
                 directo=QShortcut(QKeySequence(atajo),self.lienzo);directo.setContext(Qt.WidgetWithChildrenShortcut);directo.activated.connect(funcion);a.setToolTip(texto+' ('+atajo+')')
             else:a.setShortcut(QKeySequence(atajo));a.setShortcutContext(Qt.WindowShortcut)
-        a.triggered.connect(funcion);self.acciones[clave]=a;return a
+        a.setToolTip(texto+(' ('+atajo+')' if atajo else ''));a.triggered.connect(funcion);self.acciones[clave]=a;return a
     def crear_acciones(self):
         self.accion('nuevo','Nuevo','Ctrl+N',self.nuevo);self.accion('abrir','Abrir…','Ctrl+O',self.abrir_dialogo);self.accion('guardar','Guardar','Ctrl+S',self.guardar)
         self.accion('guardar_como','Guardar como…','Ctrl+Shift+S',lambda:self.guardar(como=True),'guardar')
         self.accion('importar','Importar .ksim…',None,self.importar_dialogo,'abrir')
-        self.acciones['deshacer']=self.sesion.pila.createUndoAction(self,'Deshacer');self.acciones['deshacer'].setShortcut(QKeySequence.Undo)
-        self.acciones['rehacer']=self.sesion.pila.createRedoAction(self,'Rehacer');self.acciones['rehacer'].setShortcuts([QKeySequence('Ctrl+Y'),QKeySequence('Ctrl+Shift+Z')])
+        self.acciones['deshacer']=self.sesion.pila.createUndoAction(self,'Deshacer');self.acciones['deshacer'].setShortcut(QKeySequence.Undo);self.acciones['deshacer'].setIcon(icono('deshacer'));self.acciones['deshacer'].setToolTip('Deshacer (Ctrl+Z)')
+        self.acciones['rehacer']=self.sesion.pila.createRedoAction(self,'Rehacer');self.acciones['rehacer'].setShortcuts([QKeySequence('Ctrl+Y'),QKeySequence('Ctrl+Shift+Z')]);self.acciones['rehacer'].setIcon(icono('rehacer'));self.acciones['rehacer'].setToolTip('Rehacer (Ctrl+Y)')
         self.accion('copiar','Copiar','Ctrl+C',self.copiar);self.accion('pegar','Pegar','Ctrl+V',self.pegar);self.accion('duplicar','Duplicar','Ctrl+D',self.duplicar)
         self.accion('rotar','Rotar 90°','R',lambda:self.sesion.transformar(self.lienzo.seleccion(),'rotar'));self.accion('espejo','Espejar','M',lambda:self.sesion.transformar(self.lienzo.seleccion(),'espejo'))
         self.accion('borrar','Borrar','Delete',lambda:self.sesion.borrar(self.lienzo.seleccion()))
@@ -92,7 +100,7 @@ class Ventana(QMainWindow):
         for n in ('variables','opciones','cable','etiqueta'):modelo.addAction(self.acciones[n])
         ver=self.menuBar().addMenu('Vista');ver.addAction(self.acciones['ajustar']);ver.addAction(self.acciones['tema']);ver.addSeparator()
         for d in (self.dock_biblioteca,self.dock_inspector,self.dock_problemas):ver.addAction(d.toggleViewAction())
-        barra=QToolBar('Herramientas',self);barra.setObjectName('Herramientas');barra.setIconSize(QSize(22,22));self.addToolBar(barra)
+        barra=QToolBar('Herramientas',self);barra.setObjectName('Herramientas');barra.setIconSize(QSize(22,22));barra.setToolButtonStyle(Qt.ToolButtonIconOnly);self.addToolBar(barra)
         for n in ('nuevo','abrir','guardar','deshacer','rehacer','rotar','espejo','borrar','cable','etiqueta','ajustar','variables','opciones','tema'):barra.addAction(self.acciones[n])
         ayuda=self.menuBar().addMenu('Ayuda');a=ayuda.addAction('Atajos y uso')
         a.triggered.connect(lambda:QMessageBox.information(self,'KAPSIM · Editor','Arrastre componentes. Clic en puerto para cablear; clic vacío añade quiebres; clic en cable crea una unión. Esc cancela. Ctrl+Z/Y deshace/rehace. R rota; M espeja.'))
@@ -100,6 +108,7 @@ class Ventana(QMainWindow):
     def titulo(self):
         nombre=self.sesion.archivo.name if self.sesion.archivo else 'Sin título';self.setWindowTitle(nombre+(' *' if not self.sesion.pila.isClean() else '')+' — KAPSIM · Editor')
     def actualizar(self):
+        if hasattr(self,'central') and self.sesion.doc.componentes:self.central.setCurrentIndex(0)
         self.titulo();self.estado_numero.setText(f'{len(self.sesion.doc.componentes)} componentes');self.inspeccionar();self.timer_problemas.start()
     def insertar(self,tipo):
         if not tipo:return
@@ -135,6 +144,7 @@ class Ventana(QMainWindow):
             if len(cs)!=1:self.formulario.addRow(QLabel('Seleccione un componente' if not cs else f'{len(cs)} componentes seleccionados'));return
             c=cs[0];d=obtener(c.tipo);self.formulario.addRow('Tipo',QLabel(d.nombre));nombre=QLineEdit(c.nombre);nombre.setObjectName('nombre');self.campos['nombre']=nombre;self.formulario.addRow('Nombre',nombre);nombre.editingFinished.connect(lambda:self.cambiar_nombre(c.id,nombre))
             for q in d.parametros:
+                if d.inspector and q.nombre not in d.inspector:continue
                 valor=c.parametros.get(q.nombre,q.defecto)
                 if q.tipo in ('enum','booleano'):
                     campo=QComboBox();valores=list(q.opciones) if q.tipo=='enum' else [False,True]
@@ -197,6 +207,8 @@ class Ventana(QMainWindow):
         for texto,id in errores:i=QListWidgetItem('⚠ '+texto);i.setData(Qt.UserRole,id);self.problemas.addItem(i)
         if not errores:self.problemas.addItem('Sin problemas de documento. La topología se comprueba al compilar en el motor.')
         self.dock_problemas.setWindowTitle(f'Problemas ({len(errores)})')
+        if errores:self.dock_problemas.show()
+        else:self.dock_problemas.hide()
     def seleccionar_problema(self,item):
         id=item.data(Qt.UserRole)
         if id and id in self.lienzo.escena.componentes:self.lienzo.seleccionar([id]);self.lienzo.ensureVisible(self.lienzo.escena.componentes[id],80,80)
@@ -219,7 +231,7 @@ class Ventana(QMainWindow):
         if r==QMessageBox.Save:return self.guardar()
         return True
     def nuevo(self):
-        if self.confirmar_cambios():self.lienzo.cancelar_cable();self.sesion.establecer(Documento());self.lienzo.centerOn(0,0)
+        if self.confirmar_cambios():self.lienzo.cancelar_cable();self.sesion.establecer(Documento());self.lienzo.centerOn(0,0);self.central.setCurrentIndex(0)
     def abrir_dialogo(self):
         ruta,_=QFileDialog.getOpenFileName(self,'Abrir esquema',str(self.sesion.archivo.parent if self.sesion.archivo else Path.cwd()),'KAPSIM (*.kapsim);;Netlist (*.ksim)',options=QFileDialog.DontUseNativeDialog)
         if ruta:self.abrir_archivo(ruta)
@@ -302,8 +314,15 @@ class Ventana(QMainWindow):
         if dialogo.exec()==QDialog.Accepted:self.sesion.editar('Cambiar solver',lambda d:setattr(d,'solver',leer()))
     def tema(self,oscuro):
         self.oscuro=oscuro;aplicar_tema(QApplication.instance(),oscuro);self.lienzo.escena.oscuro=oscuro;self.lienzo.escena.fondo='#111827' if oscuro else '#f3f6fa';self.lienzo.escena.update();self.preferencias.setValue('oscuro',oscuro)
+        from PySide6.QtGui import QColor,QBrush,QPen
+        for item in self.lienzo.escena.items():
+            item.update()
+            if item.data(2)=='auto':item.setBrush(QBrush(QColor('#e5edf7' if oscuro else '#24334a')))
+            elif item.data(2)=='auto_linea':item.setPen(QPen(QColor('#e5edf7' if oscuro else '#24334a'),1.8))
+        if hasattr(self,'simulacion'):self.simulacion.tema(oscuro)
     def closeEvent(self,e):
         if not self._cerrar_sin_preguntar and not self.confirmar_cambios():e.ignore();return
+        if hasattr(self,'simulacion'):self.simulacion.cerrar()
         self.preferencias.setValue('geometria',self.saveGeometry());self.preferencias.setValue('estado_docks',self.saveState());self.preferencias.sync()
         if self.archivo_recuperacion.exists():self.archivo_recuperacion.unlink()
         e.accept()

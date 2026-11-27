@@ -17,3 +17,10 @@ def test_fuentes_y_maquinas_variantes_del_catalogo():
  assert not any(p['tipo']=='arco' for p in simbolo('V',p={'_controlada':True}))
  assert any(p.get('texto')=='G 3~' for p in simbolo('sincrona',p={'_glifo':'G 3~'}))
  for tipo,glifo in [('ganancia','K'),('integrador','1/s'),('pi','PI'),('retardo','z⁻¹'),('pll','PLL')]:assert any(p.get('texto')==glifo for p in simbolo(tipo))
+
+
+def test_antiparalelo_y_polaridad():
+ for t in ('mosfet','igbt'):
+  assert any(p.get('puntos')==[[10,18],[-10,28],[10,38],[10,18]] for p in simbolo(t))
+ assert not any(p.get('puntos')==[[10,18],[-10,28],[10,38],[10,18]] for p in simbolo('igbt_canal'))
+ assert simbolo('transformador',p={'n':-1})!=simbolo('transformador',p={'n':1})
