@@ -39,3 +39,8 @@ if __name__ == '__main__':
 Para observar/cancelar sin bloquear: `with Gestor(directorio) as gestor: id = gestor.crear(modelo.documento); gestor.estado(id); gestor.cancelar(id)`. Los estados son pendiente, ejecutando, completada, error, cancelada y tiempo_agotado. La cancelación termina el proceso; no deja una integración ejecutándose en segundo plano. Un resultado parcial no se presenta como completo. El plazo incluye arranque del proceso y escritura de resultados.
 
 Los tipos, parámetros, unidades, puertos y símbolos se consultan en `kapsim.catalogo.CATALOGO`; `docs/CATALOGO.md` se genera desde ese módulo. Las máquinas se agregan igual que el resto: `modelo.agregar('pmsm','M',R=.5,Ld=.002,Lq=.003,psi_m=.05)`, conectando abc, w y ref. Los canales `M.id`, `M.iq`, `M.par` son puertos de señal. Para nombres de máquina con puntos, la referencia se separa por el último punto.
+
+
+Formato v2: `modelo.agrupar(['R1','C1'], 'Carga')` devuelve el id de subsistema. `modelo.subsistema('Carga')` ofrece una vista enlazada de su contenido; `modelo.parametro('Carga/R1.R', '100*k')` edita una hoja por ruta. `modelo.desagrupar('Carga')` elimina un nivel. La máscara del padre prevalece sobre valores locales y usa el mismo evaluador seguro; no se ejecuta código. `modelo.etiqueta('red','R1.p',alcance='global')` declara alcance explícito.
+
+`gestor.parcial(id, desde=0, max_filas=8192)` devuelve `(Resultado|None, siguiente_fila)`. Repetir con el cursor devuelto reconstruye el historial original, incluidas caras simultáneas. El flujo puede no contener todavía filas; consulte estado antes de considerarlo terminado.

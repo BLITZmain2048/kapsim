@@ -31,6 +31,6 @@ with httpx.Client(base_url='http://127.0.0.1:8765', headers={'Authorization':'Be
     print(c.get('/v1/simulaciones/'+id).json())
 ```
 
-Predeterminados: 2 trabajadores simultáneos, 32 pendientes y 300 s de pared máximos; petición de 1 MiB. El endpoint de resultados permite 64 canales seleccionados. El WebSocket transmite una vista de hasta 33 columnas de la última muestra, sin sustituir el archivo completo y sin prometer entrega de cada paso. El cliente debe enviar el token en el encabezado del handshake (Qt lo permite); no se expone en la URL. Los fallos nativos se diagnostican por salida del proceso trabajador.
+Predeterminados: 2 trabajadores simultáneos, 32 pendientes y 300 s de pared máximos; petición de 1 MiB. El endpoint de resultados permite 64 canales seleccionados. El WebSocket transmite bloques originales de hasta 2048 filas, con nombres de columnas y desde_fila para reensamblar. Conserva ambas caras y drena las filas anunciadas antes de cerrar tras un estado terminal. No sustituye la exportación final; un fallo o desconexión puede dejar un flujo parcial. El cliente debe enviar el token en el encabezado del handshake (Qt lo permite); no se expone en la URL. Los fallos nativos se diagnostican por salida del proceso trabajador.
 
 El ACL del token se restablece antes de retirar herencia; así tampoco sobreviven permisos explícitos añadidos a un archivo previo. Se usa el SID real del proceso, no variables de entorno de identidad.

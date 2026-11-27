@@ -1,4 +1,4 @@
-# Guía de usuario de KAPSIM 0.4.0
+# Guía de usuario de KAPSIM 0.4.1
 
 Editor de esquemas y simulación local en Windows. Abra **KAPSIM.lnk** (sin consola) o **KAPSIM.bat**, ambos dentro de `02_trabajo/kapsim`. El acceso directo permanece dentro del proyecto; no se escribió en el escritorio. También puede ejecutar `kapsim gui [archivo.kapsim]` con el entorno `.venv` activado.
 
@@ -24,7 +24,7 @@ Ctrl+S guarda; Ctrl+Shift+S guarda como. Se admiten borradores incompletos con p
 
 ![Buck](capturas4c/buck_claro.png)
 
-![Puente H](capturas4c/puente_h_oscuro.png)
+![Puente H](capturas4d/puente_h_oscuro.png)
 
 ## Simular y detener
 
@@ -44,11 +44,11 @@ Las máquinas exponen par, velocidad y corrientes dq; una resistencia admite cor
 
 Puede abrir de nuevo los resultados con **Osciloscopio**. Las ventanas pueden flotar o acoplarse arrastrando su título. Cada panel contiene varias trazas, leyenda y unidades; todos comparten el eje temporal. Rueda/arrastre permiten zoom y paneo; Autoescala recupera los límites. El tema sigue al editor.
 
-![PMSM y osciloscopio acoplado](capturas4c/pmsm_foc_oscuro.png)
+![PMSM y osciloscopio acoplado](capturas4d/pmsm_superior_oscuro.png)
 
 Arrastre los dos cursores verticales. La barra muestra Δt, Δy y 1/|Δt| para la traza elegida. La fila inferior muestra media, RMS, mínimo, máximo y pico absoluto **de la ventana visible**. Media y RMS se ponderan por tiempo sobre los datos originales, conservando ambas caras de eventos; el dibujo usa decimación min/max para conservar picos. Los cursores se sincronizan entre paneles.
 
-![Cursores y medidas](capturas4c/cursores_oscuro.png)
+![Cursores y medidas](capturas4d/cursores_oscuro.png)
 
 **Configurar paneles** abre un árbol de señales con búsqueda y casillas; el selector de panel permite añadir y distribuir trazas. También puede mantener **Shift** y arrastrar un puerto de señal conectado desde el lienzo al osciloscopio. Las leyendas muestran nombres y unidades de ingeniería. Autoescala calcula el rango Y de cada panel sólo sobre el intervalo temporal visible; el eje temporal es común.
 
