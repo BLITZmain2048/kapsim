@@ -4,7 +4,8 @@ import ctypes as ct
 import os
 from pathlib import Path
 import numpy as np
-from .validacion import entero_abi,real_abi,INT_MAX,real_abi
+from .validacion import entero_abi,real_abi,INT_MAX
+from .opciones_solver import NEWTON_POR_DEFECTO, validar_opciones_solver
 
 TIPOS = 'R C L V I transformador interruptor diodo shockley scr inercia friccion par velocidad eje amperimetro voltimetro sensor_velocidad sensor_angulo constante ganancia suma producto integrador transferencia saturacion comparador pi integrador_discreto transferencia_discreta zoh retardo pwm tiempo_muerto igbt_canal externo clarke park inversa_park modulador_trifasico sensor_maquina hall pll'.split()
 ONDAS = ['dc', 'seno_pico', 'seno_rms', 'escalon', 'pwl']
@@ -55,24 +56,12 @@ def _cargar():
 _lib = _cargar()
 
 def opciones(**valores):
-    valores=dict(valores)
-    limites=tuple(entero_abi(valores.pop(n,d),n,0 if i==3 else 1,1000000) for i,(n,d) in enumerate(zip(['newton_paso','newton_algebraico','newton_consistencia','newton_continuacion'],[100,30,100,150])))
-    diagnostico=valores.pop('newton_sin_reuso',False)
-    if type(diagnostico) is not bool and (type(diagnostico) is not int or diagnostico not in (0,1)):
-        raise ValueError('newton_sin_reuso requiere bool o 0/1')
+    valores = validar_opciones_solver(valores)
     op = Opciones()
-    op._newton_sin_reuso=bool(diagnostico)
-    op._newton_limites=limites
+    op._newton_sin_reuso = valores.pop('newton_sin_reuso', False)
+    op._newton_limites = tuple(valores.pop(nombre, defecto) for nombre, defecto in NEWTON_POR_DEFECTO.items())
     _lib.ks_opciones_defecto(ct.byref(op))
     for key, valor in valores.items():
-        if key == 'metodo' and isinstance(valor, str):
-            valor = {'trapezoidal': 0, 'euler': 1}[valor]
-        if key not in dict(Opciones._fields_) or key == 'tamano':
-            raise ValueError(f'Opción desconocida: {key}')
-        if dict(Opciones._fields_)[key] is ct.c_int:
-            minimo,maximo={'metodo':(0,1),'adaptativo':(0,1),'cache_max':(0,64),'pasos_max':(1,INT_MAX)}[key]
-            valor=entero_abi(valor,key,minimo,maximo)
-        else:valor=real_abi(valor,'solver.'+key)
         setattr(op, key, valor)
     return op
 

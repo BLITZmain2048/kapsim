@@ -12,7 +12,11 @@ JSON UTF-8 con `formato: "kapsim"` y `version: 2`. El esquema publicable está e
 
 `kapsim.modelo.netlist.importar` convierte .ksim 1 y conserva orden/nombres de nodos y componentes. La disposición inicial usa cuadrícula y etiquetas para evitar cables físicos que atraviesen toda la hoja. `exportar` produce texto sin máquinas para tipos nativos y PR (expandido a transferencia). Rechaza explícitamente máquinas, descriptores externos, cargas no lineales y reductores, que el parser C .ksim actual no representa; no los elimina silenciosamente.
 
-Límites: 4 MiB al cargar un archivo local, 1 MiB por petición API, 512 componentes, 8192 cables/uniones, 512 variables. Los límites protegen el uso local y no sustituyen la capacidad dinámica de la ABI C.
+El archivo local admite hasta 4 MiB de JSON UTF-8 al abrir y guardar. Al
+superarlos, se indican los canales PWL de mayor tamaño cuando los hay. Guardar,
+Guardar como y el guardado desde Python sustituyen el destino de forma atómica
+después de comprobar el presupuesto. El documento admite 512 componentes,
+8192 cables/uniones y 512 variables. Cada petición API admite hasta 1 MiB.
 
 
 La lista medibles del catálogo enumera columnas nativas exactas: para una rama

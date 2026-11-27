@@ -1,10 +1,15 @@
 """Documento JSON v2 y conectividad independiente del núcleo y de Qt."""
 from dataclasses import dataclass,field,asdict
+from io import BytesIO
 from pathlib import Path
 import json,math,re,copy,uuid
+from tempfile import NamedTemporaryFile
 from .expresiones import Expresiones
 from ..validacion import finito
+from ..opciones_solver import validar_opciones_solver
 from ..catalogo import obtener
+
+MAX_BYTES_DOCUMENTO = 4 * 1024 * 1024
 
 @dataclass
 class Componente:
@@ -65,11 +70,57 @@ class Documento:
         return cls(**d)
     @classmethod
     def cargar(cls,ruta):
-        p=Path(ruta)
-        if p.stat().st_size>4*1024*1024:raise ValueError('Documento supera 4 MiB')
-        return cls.desde_dict(json.loads(p.read_text('utf-8-sig')))
+        with Path(ruta).open('rb') as archivo:
+            datos = archivo.read(MAX_BYTES_DOCUMENTO + 1)
+        if len(datos) > MAX_BYTES_DOCUMENTO:
+            raise ValueError('Documento supera 4 MiB')
+        return cls.desde_dict(json.loads(datos.decode('utf-8-sig')))
     def guardar(self,ruta):
-        validar(self);Path(ruta).write_text(json.dumps(self.a_dict(),ensure_ascii=False,indent=2,allow_nan=False),'utf-8')
+        validar(self)
+        datos = serializar(self)
+        destino = Path(ruta)
+        archivo = NamedTemporaryFile(dir=destino.parent, prefix='.kapsim-', suffix='.tmp', delete=False)
+        temporal = Path(archivo.name)
+        try:
+            with archivo:
+                archivo.write(datos)
+            temporal.replace(destino)
+        finally:
+            temporal.unlink(missing_ok=True)
+
+
+def serializar(doc):
+    """Construye el JSON UTF-8 dentro del mismo presupuesto usado en la lectura."""
+    documento = doc.a_dict()
+    encoder = json.JSONEncoder(ensure_ascii=False, indent=2, allow_nan=False)
+    salida = BytesIO()
+    total = 0
+    for fragmento in encoder.iterencode(documento):
+        datos = fragmento.encode('utf-8')
+        total += len(datos)
+        if total <= MAX_BYTES_DOCUMENTO:
+            salida.write(datos)
+    if total > MAX_BYTES_DOCUMENTO:
+        canales = sorted(_peso_canales_pwl(documento), key=lambda item: item[0], reverse=True)
+        detalle = ''
+        if canales:
+            mayores = ', '.join(f'{nombre} ({peso} bytes)' for peso, nombre in canales[:3])
+            detalle = f'. Mayores canales PWL por tamaño de muestras en JSON compacto: {mayores}'
+        raise ValueError(f'Documento supera 4 MiB ({total} bytes){detalle}')
+    return salida.getvalue()
+
+
+def _peso_canales_pwl(documento, ruta=''):
+    for componente in documento.get('componentes', []):
+        nombre = ruta + componente['nombre']
+        params = componente.get('parametros', {})
+        if params.get('onda') == 'pwl':
+            # La representación compacta permite comparar los datos entre niveles.
+            muestras = (params.get('a', []), params.get('b', []))
+            peso = len(json.dumps(muestras, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
+            yield peso, nombre
+        if componente.get('contenido'):
+            yield from _peso_canales_pwl(componente['contenido'], nombre + '/')
 
 def migrar(d):
     """Migra el formato experimental v0; rechaza versiones futuras desconocidas."""
@@ -220,14 +271,7 @@ def validar(doc):
             if clave in panel:
                 xs=panel[clave]
                 if not isinstance(xs,list) or len(xs)!=2 or any(type(x) not in (int,float) or not math.isfinite(x) for x in xs) or (clave!='cursores' and xs[0]>=xs[1]):raise ValueError('Panel '+panel['nombre']+': '+clave+' inválido')
-    permitidas={'metodo','adaptativo','rtol','atol_potencial','atol_flujo','atol_estado','paso_max','paso_min','tiempo_final','tolerancia_evento','cache_max','pasos_max','newton_sin_reuso','newton_paso','newton_algebraico','newton_consistencia','newton_continuacion'}
-    if set(doc.solver)-permitidas:raise ValueError('Opción de solver desconocida')
-    for k,v in doc.solver.items():
-        if k=='metodo':
-            if v not in ('trapezoidal','euler',0,1):raise ValueError('Método de solver inválido')
-        elif k=='newton_sin_reuso':
-            if type(v) is not bool:raise ValueError('newton_sin_reuso requiere bool')
-        elif not finito(v) or v<0:raise ValueError('solver.'+k+': número no finito, negativo o no representable')
+    validar_opciones_solver(doc.solver)
     if any(c.tipo in ('subsistema','goto','from') for c in doc.componentes):
         from .jerarquia import aplanar
         validar(aplanar(doc));nodos,mapa=extraer_nodos(doc,ps);return ps,nodos,mapa

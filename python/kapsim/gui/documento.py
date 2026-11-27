@@ -1,10 +1,10 @@
 """Edición transaccional del documento: cada gesto produce un comando deshacible."""
 from pathlib import Path
-import copy,json,uuid,re,os,math
+import copy,uuid,re,os,math
 from PySide6.QtCore import QObject,Signal,QSaveFile,QIODevice
 from PySide6.QtGui import QUndoCommand,QUndoStack
 from ..modelo import Modelo
-from ..modelo.documento import Documento,Componente,Cable,Union,Etiqueta,parametros,posicion_puerto,validar
+from ..modelo.documento import Documento,Componente,Cable,Union,Etiqueta,parametros,posicion_puerto,serializar,validar
 from ..modelo.expresiones import Expresiones
 from ..catalogo import obtener
 from ..validacion import finito
@@ -113,7 +113,7 @@ def validar_para_editor(doc):
 
 def guardar_borrador(doc,ruta):
     """Guardado atómico, también de esquemas incompletos; nunca ejecuta el modelo."""
-    data=json.dumps(doc.a_dict(),ensure_ascii=False,indent=2,allow_nan=False).encode('utf-8')
+    data=serializar(doc)
     f=QSaveFile(str(ruta))
     if not f.open(QIODevice.WriteOnly):raise OSError(f.errorString())
     if f.write(data)!=len(data) or not f.commit():raise OSError(f.errorString())

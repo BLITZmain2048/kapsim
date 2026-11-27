@@ -102,7 +102,7 @@ class Modelo:
         """Valida geometría, parámetros, conectividad, dominios y dependencias."""
         validar(self.documento);return self
     def guardar(self,ruta):
-        """Guarda JSON v1 validado, sin perder identificadores ni metadatos."""
+        """Guarda JSON v2 validado de forma atómica."""
         self.documento.guardar(ruta)
     def compilar(self):
         """Crea un Circuito ctypes. El llamador debe cerrarlo al finalizar."""
