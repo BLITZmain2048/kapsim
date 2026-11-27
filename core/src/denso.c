@@ -106,7 +106,15 @@ int ks_localizar_denso(ks_circuito *c,double t,const double *z,double *fin,
         /* Se confirma la cara negativa, como en la bisección original. Un
          * residual positivo diminuto no basta: Newton puede conservar z en
          * un subpaso de una ULP y producir un evento sin avance físico. */
-        if(g<0&&(fabs(g)<1e-10||hi-lo<=MINIMO(c->op.tolerancia_evento,1e-13))) {rc=0;break;}
+        /* §I.10: estimar también el error temporal del residual físico.
+         * Se conserva la cota temporal estricta anterior y la cara negativa.
+         * No se confirma la interpolación ni se omite el paso hasta el evento. */
+        double error_t=INFINITY;
+        for(j=0;j<m;j++)if(ids[j]==id) {
+            double pendiente=(g1[j]-g0[j])/(H*esc[j]);
+            if(pendiente<0)error_t=fabs(g/pendiente);
+        }
+        if(g<0&&(fabs(g)<1e-10||error_t<=MINIMO(c->op.tolerancia_evento,1e-13)||hi-lo<=MINIMO(c->op.tolerancia_evento,1e-13))) {rc=0;break;}
         if(g<0){hi=tau;fh=g;}else{lo=tau;fl=g;}
         siguiente=tau-g*(tau-anterior)/(g-ga);
         if(!(siguiente>lo&&siguiente<hi))siguiente=(lo*fh-hi*fl)/(fh-fl);
