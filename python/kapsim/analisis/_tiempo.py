@@ -40,7 +40,7 @@ def producto(t, x, y):
     """Promedio exacto del producto de dos interpolantes lineales por tramos."""
     a, b = x[:-1], x[1:]
     c, d = y[:-1], y[1:]
-    return np.dot(np.diff(t), (2*a*c + a*d + b*c + 2*b*d)/6) / (t[-1]-t[0])
+    return np.sum(np.diff(t) * (2*a*c + a*d + b*c + 2*b*d)) / (6*(t[-1]-t[0]))
 
 
 def ventana_coherente(t, f0, ciclos):
@@ -57,7 +57,10 @@ def ventana_coherente(t, f0, ciclos):
     comienzo = t[-1] - ciclos * periodo
     if comienzo < t[0] - tolerancia:
         raise ValueError('La ventana no contiene el número solicitado de ciclos completos.')
-    return max(t[0], comienzo), ciclos
+    k = np.searchsorted(t, comienzo)
+    cercanos = t[max(0,k-1):min(len(t),k+1)]
+    vecino = cercanos[np.argmin(abs(cercanos-comienzo))]
+    return (vecino if abs(vecino-comienzo) <= tolerancia else comienzo), ciclos
 
 
 def uniforme(t, x, muestras):

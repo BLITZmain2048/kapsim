@@ -47,7 +47,7 @@ def medir(t, y, inicio=None, fin=None, *, con_frecuencia=True, histeresis=None):
     """
     t, (y,) = validar(t, y)
     t, (y,) = recortar(t, (y,), inicio, fin)
-    media = float(np.dot(np.diff(t), (y[:-1]+y[1:])/2) / (t[-1]-t[0]))
+    media = float(np.sum(np.diff(t) * (y[:-1]+y[1:])) / (2*(t[-1]-t[0])))
     rms = float(np.sqrt(max(0., producto(t, y, y))))
     minimo, maximo = float(y.min()), float(y.max())
     pico, pp = max(abs(minimo), abs(maximo)), maximo - minimo

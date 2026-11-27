@@ -111,7 +111,9 @@ def potencia(t, *pares, f0, inicio=None, fin=None, ciclos=None, conexion=None,
         positiva = np.array([1, alfa, alfa**2])/3
         vp, ip = np.dot(positiva,v1), np.dot(positiva,i1)
         sp = 3*vp*np.conj(ip)
+        s_positiva = abs(sp)
+        desplazamiento = _cociente(sp.real,s_positiva) if s_positiva>32*np.finfo(float).eps*s1 else None
         resultado.update(S_e=s, S_e1=s1, V_e=float(ve), I_e=float(ie),
                          P1_positiva=float(sp.real), Q1_positiva=float(sp.imag),
-                         S1_positiva=float(abs(sp)), FP_desplazamiento=_cociente(sp.real,abs(sp)))
+                         S1_positiva=float(s_positiva), FP_desplazamiento=desplazamiento)
     return resultado
