@@ -4,7 +4,8 @@ from kapsim.catalogo.simbolos import simbolo
 
 def test_simbolos_de_potencia_y_control_sin_cajas_genericas():
  for tipo in ('interruptor','mosfet','igbt','scr','diodo','V','I','transformador','acopladas','inercia','friccion','eje','reductor'):
-  assert len(simbolo(tipo))>=3,tipo
+  assert any(p['tipo'] in ('linea','arco') for p in simbolo(tipo)),tipo
+ assert any(len(p.get('puntos',[]))>=8 for p in simbolo('eje'))
  for tipo in CATALOGO:
   for p in simbolo(tipo):
    if p['tipo']=='texto':assert p.get('tamano',11)>=9
