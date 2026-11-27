@@ -15,7 +15,7 @@ Categoría: Pasivos. Constructor: basico.
 |---|---|---|---|---|---|
 | R | real | ohm | 1.0 | 0 .. None | True |
 
-Medibles: 
+Medibles: Sin columna propia; utilice potenciales de red o medidores
 
 ## C — C
 
@@ -78,7 +78,7 @@ Categoría: Mecánica. Constructor: basico.
 |---|---|---|---|---|---|
 | B | real | Nms/rad | 0.001 | 0 .. None | True |
 
-Medibles: 
+Medibles: Sin columna propia; utilice potenciales de red o medidores
 
 ## V — V
 
@@ -88,7 +88,7 @@ Categoría: Fuentes. Constructor: basico.
 |---|---|---|---|
 | p | electrico | bidireccional | (-40, 0) |
 | n | electrico | bidireccional | (40, 0) |
-| u0 | senal | entrada | (-40, 0) |
+| u0 | senal | entrada | (0, -40) |
 
 | Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
 |---|---|---|---|---|---|
@@ -112,7 +112,7 @@ Categoría: Fuentes. Constructor: basico.
 |---|---|---|---|
 | p | electrico | bidireccional | (-40, 0) |
 | n | electrico | bidireccional | (40, 0) |
-| u0 | senal | entrada | (-40, 0) |
+| u0 | senal | entrada | (0, -40) |
 
 | Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
 |---|---|---|---|---|---|
@@ -126,7 +126,7 @@ Categoría: Fuentes. Constructor: basico.
 | a | vector | s | [] | None .. None | True |
 | b | vector | A | [] | None .. None | True |
 
-Medibles: 
+Medibles: Sin columna propia; utilice potenciales de red o medidores
 
 ## par — par
 
@@ -136,7 +136,7 @@ Categoría: Fuentes. Constructor: basico.
 |---|---|---|---|
 | p | rotacional | bidireccional | (-40, 0) |
 | n | rotacional | bidireccional | (40, 0) |
-| u0 | senal | entrada | (-40, 0) |
+| u0 | senal | entrada | (0, -40) |
 
 | Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
 |---|---|---|---|---|---|
@@ -150,7 +150,7 @@ Categoría: Fuentes. Constructor: basico.
 | a | vector | s | [] | None .. None | True |
 | b | vector | Nm | [] | None .. None | True |
 
-Medibles: 
+Medibles: Sin columna propia; utilice potenciales de red o medidores
 
 ## velocidad — velocidad
 
@@ -160,7 +160,7 @@ Categoría: Fuentes. Constructor: basico.
 |---|---|---|---|
 | p | rotacional | bidireccional | (-40, 0) |
 | n | rotacional | bidireccional | (40, 0) |
-| u0 | senal | entrada | (-40, 0) |
+| u0 | senal | entrada | (0, -40) |
 
 | Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
 |---|---|---|---|---|---|
@@ -206,7 +206,7 @@ Categoría: Semiconductores. Constructor: basico.
 |---|---|---|---|
 | p | electrico | bidireccional | (-40, 0) |
 | n | electrico | bidireccional | (40, 0) |
-| u0 | senal | entrada | (-40, 0) |
+| u0 | senal | entrada | (0, -40) |
 
 | Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
 |---|---|---|---|---|---|
@@ -241,7 +241,7 @@ Categoría: Semiconductores. Constructor: basico.
 |---|---|---|---|
 | p | electrico | bidireccional | (-40, 0) |
 | n | electrico | bidireccional | (40, 0) |
-| u0 | senal | entrada | (-40, 0) |
+| u0 | senal | entrada | (0, -40) |
 
 | Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
 |---|---|---|---|---|---|
@@ -259,7 +259,7 @@ Categoría: Semiconductores. Constructor: basico.
 |---|---|---|---|
 | p | electrico | bidireccional | (-40, 0) |
 | n | electrico | bidireccional | (40, 0) |
-| u0 | senal | entrada | (-40, 0) |
+| u0 | senal | entrada | (0, -40) |
 
 | Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
 |---|---|---|---|---|---|
@@ -277,7 +277,7 @@ Categoría: Semiconductores. Constructor: semiconductor.
 |---|---|---|---|
 | p | electrico | bidireccional | (-40, 0) |
 | n | electrico | bidireccional | (40, 0) |
-| u0 | senal | entrada | (-40, 0) |
+| u0 | senal | entrada | (0, -40) |
 
 | Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
 |---|---|---|---|---|---|
@@ -295,7 +295,7 @@ Categoría: Semiconductores. Constructor: semiconductor.
 |---|---|---|---|
 | p | electrico | bidireccional | (-40, 0) |
 | n | electrico | bidireccional | (40, 0) |
-| u0 | senal | entrada | (-40, 0) |
+| u0 | senal | entrada | (0, -40) |
 
 | Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
 |---|---|---|---|---|---|
@@ -329,9 +329,9 @@ Categoría: Pasivos. Constructor: basico.
 
 | Puerto | Dominio | Dirección | Posición |
 |---|---|---|---|
-| p1 | electrico | bidireccional | (-40, 0) |
-| n1 | electrico | bidireccional | (40, 0) |
-| p2 | electrico | bidireccional | (-40, 20) |
+| p1 | electrico | bidireccional | (-40, -20) |
+| n1 | electrico | bidireccional | (-40, 20) |
+| p2 | electrico | bidireccional | (40, -20) |
 | n2 | electrico | bidireccional | (40, 20) |
 
 | Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
@@ -353,7 +353,7 @@ Categoría: Pasivos. Constructor: acoplar.
 | L2 | texto | 1 |  | None .. None | False |
 | k | real | 1 | 0.9 | -1 .. 1 | True |
 
-Medibles: 
+Medibles: Sin columna propia; utilice potenciales de red o medidores
 
 ## eje — Eje elástico
 
@@ -380,7 +380,7 @@ Categoría: Medidores. Constructor: basico.
 |---|---|---|---|
 | p | electrico | bidireccional | (-40, 0) |
 | n | electrico | bidireccional | (40, 0) |
-| y | senal | salida | (40, 0) |
+| y | senal | salida | (0, 40) |
 
 | Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
 |---|---|---|---|---|---|
@@ -395,7 +395,7 @@ Categoría: Medidores. Constructor: basico.
 |---|---|---|---|
 | p | electrico | bidireccional | (-40, 0) |
 | n | electrico | bidireccional | (40, 0) |
-| y | senal | salida | (40, 0) |
+| y | senal | salida | (0, 40) |
 
 | Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
 |---|---|---|---|---|---|
@@ -410,7 +410,7 @@ Categoría: Medidores. Constructor: basico.
 |---|---|---|---|
 | p | rotacional | bidireccional | (-40, 0) |
 | n | rotacional | bidireccional | (40, 0) |
-| y | senal | salida | (40, 0) |
+| y | senal | salida | (0, 40) |
 
 | Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
 |---|---|---|---|---|---|
@@ -425,7 +425,7 @@ Categoría: Medidores. Constructor: basico.
 |---|---|---|---|
 | p | rotacional | bidireccional | (-40, 0) |
 | n | rotacional | bidireccional | (40, 0) |
-| y | senal | salida | (40, 0) |
+| y | senal | salida | (0, 40) |
 
 | Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
 |---|---|---|---|---|---|
@@ -807,7 +807,7 @@ Categoría: Mecánica. Constructor: carga.
 | k | real | Nms2/rad2 | 0 | 0 .. None | True |
 | epsilon | real | rad/s | 0.01 | 0 .. None | True |
 
-Medibles: 
+Medibles: Sin columna propia; utilice potenciales de red o medidores
 
 ## coulomb — coulomb
 
@@ -823,7 +823,7 @@ Categoría: Mecánica. Constructor: carga.
 | k | real | Nm | 0 | 0 .. None | True |
 | epsilon | real | rad/s | 0.01 | 0 .. None | True |
 
-Medibles: 
+Medibles: Sin columna propia; utilice potenciales de red o medidores
 
 ## reductor — Reductor ideal
 
@@ -831,16 +831,16 @@ Categoría: Mecánica. Constructor: reductor.
 
 | Puerto | Dominio | Dirección | Posición |
 |---|---|---|---|
-| p1 | rotacional | bidireccional | (-40, 0) |
-| n1 | rotacional | bidireccional | (40, 0) |
-| p2 | rotacional | bidireccional | (-40, 20) |
+| p1 | rotacional | bidireccional | (-40, -20) |
+| n1 | rotacional | bidireccional | (-40, 20) |
+| p2 | rotacional | bidireccional | (40, -20) |
 | n2 | rotacional | bidireccional | (40, 20) |
 
 | Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
 |---|---|---|---|---|---|
 | relacion | real | 1 | 1 | None .. None | True |
 
-Medibles: 
+Medibles: Sin columna propia; utilice potenciales de red o medidores
 
 ## dc_fija — dc_fija
 
@@ -902,8 +902,8 @@ Categoría: Máquinas. Constructor: maquina.
 |---|---|---|---|
 | p | electrico | bidireccional | (-40, 0) |
 | n | electrico | bidireccional | (40, 0) |
-| fp | electrico | bidireccional | (-40, 0) |
-| fn | electrico | bidireccional | (40, 0) |
+| fp | electrico | bidireccional | (-20, -40) |
+| fn | electrico | bidireccional | (20, -40) |
 | w | rotacional | bidireccional | (-40, 30) |
 | ref | rotacional | bidireccional | (-40, 50) |
 | par | senal | salida | (60, 0) |
@@ -1220,7 +1220,7 @@ Categoría: Extensiones. Constructor: externo.
 | diferenciales | vector | 1 | [] | None .. None | True |
 | ic | vector | 1 | [] | None .. None | True |
 
-Medibles: 
+Medibles: Sin columna propia; utilice potenciales de red o medidores
 
 ## tierra — tierra
 
@@ -1233,7 +1233,7 @@ Categoría: Referencias. Constructor: referencia.
 | Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
 |---|---|---|---|---|---|
 
-Medibles: 
+Medibles: Sin columna propia; utilice potenciales de red o medidores
 
 ## referencia_rotacional — referencia_rotacional
 
@@ -1246,4 +1246,4 @@ Categoría: Referencias. Constructor: referencia.
 | Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
 |---|---|---|---|---|---|
 
-Medibles: 
+Medibles: Sin columna propia; utilice potenciales de red o medidores

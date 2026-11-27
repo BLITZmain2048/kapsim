@@ -53,6 +53,11 @@ def test_catalogo_total_y_simbolos():
     assert {'dc_fija','dc_campo','pmsm','induccion','sincrona','bldc','pr','ventilador','coulomb','reductor'}<=set(CATALOGO)
     for d in CATALOGO.values():
         assert d.simbolo and callable(d.compilar)
+        ps={p.nombre:p.defecto for p in d.parametros}
+        for condicional in ('neutro','rotor_bobinado'):
+            if condicional in ps:ps[condicional]=1
+        puertos=d.puertos_activos(ps)
+        assert len({q.posicion for q in puertos})==len(puertos),d.identificador
         assert all(q.dominio in ('electrico','rotacional','senal') and all(x%10==0 for x in q.posicion) for q in d.puertos)
 
 @pytest.mark.parametrize('nombre',[p.stem for p in (RAIZ/'examples').glob('*.ksim')])
@@ -83,8 +88,9 @@ def test_proceso_resultado_exportacion(tmp_path):
         id=g.crear(m.documento);r=g.esperar(id)
         assert g.estado(id)['progreso']==1
     assert abs(r['v:out'][-1]-(1-np.exp(-5)))<1e-4
-    for sufijo in ('.npz','.csv'):r.exportar(tmp_path/('r'+sufijo))
+    for sufijo in ('.npz','.csv','.NPZ'):r.exportar(tmp_path/('r'+sufijo))
     a=ks.Resultado.cargar(tmp_path/'r.npz');np.testing.assert_array_equal(a.datos,r.datos)
+    np.testing.assert_array_equal(ks.Resultado.cargar(tmp_path/'r.NPZ').datos,r.datos)
     assert a.eventos==r.eventos and a.unidades==r.unidades
     with m.compilar() as c:np.testing.assert_array_equal(r.datos,c.simular(**m.documento.solver).datos)
 
@@ -210,6 +216,15 @@ def test_token_archivo_restringido(tmp_path):
     token='token-local-de-prueba'
     archivo=guardar_token(tmp_path,token)
     assert json.loads(archivo.read_text('utf-8'))['token']==token
+    if os.name=='nt':
+        # No deben sobrevivir ACE explícitas de una sesión/archivo preexistente.
+        subprocess.run(['icacls',str(archivo),'/grant','*S-1-1-0:(R)'],capture_output=True,check=True)
+        guardar_token(tmp_path,token)
+        entorno=os.environ.copy();entorno['KAPSIM_ACL_PRUEBA']=str(archivo)
+        comando='(Get-Acl -LiteralPath $env:KAPSIM_ACL_PRUEBA).Access | ForEach-Object { $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value }'
+        sids=subprocess.check_output(['powershell','-NoProfile','-NonInteractive','-Command',comando],env=entorno,text=True).strip().splitlines()
+        assert len(set(sids))==1 and sids[0].startswith('S-1-')
+
     if os.name=='nt':
         salida=subprocess.check_output(['icacls',str(archivo)],text=True)
         assert '(I)' not in salida

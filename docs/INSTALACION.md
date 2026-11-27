@@ -16,3 +16,10 @@ Desde `02_trabajo/kapsim`: `python herramientas/crear_wheel.py`, después `pytho
 La DLL se busca primero en `KAPSIM_DLL` (ruta explícita), después junto al paquete o en su subcarpeta `bin`, y finalmente en `build`/`bin` del árbol de desarrollo. Se conserva `KAPSIM_LIB` como alias compatible. GCC y sus dependencias de ejecución deben estar disponibles; el compilador directo detecta GFortran/MinGW de este PC.
 
 El token de API y los trabajos se guardan en el perfil **local de la aplicación dentro del directorio de trabajo configurado**, para respetar el alcance de archivos de este encargo. No se escribe en el perfil global de Windows.
+
+
+La evidencia pytest se conserva por ejecución en `02_trabajo/fase4a/verificaciones/`
+con fecha e id, o en la ruta explícita de KAPSIM_VALIDACION. Ya no se sobrescribe
+el agregado histórico de fase 3. La DLL numérica conserva su identificación base
+0.3.3 y ABI 1, ampliada con el observador; el paquete de esta etapa es 0.4.0a1.
+Use la DLL reconstruida de 4A para el servicio, no una copia antigua sin observador.

@@ -17,7 +17,7 @@ class Resultado:
             nombres=tuple(_lib.ks_nombre_columna(puntero,j).decode('utf-8') for j in range(columnas))
             datos=np.ctypeslib.as_array(_lib.ks_datos(puntero),shape=(filas*columnas,)).reshape(filas,columnas)
         self.datos=np.array(datos,dtype=float,copy=True)
-        self.nombres=tuple(nombres or ())
+        self.nombres=tuple(() if nombres is None else nombres)
         if self.datos.ndim!=2 or self.datos.shape[1]!=len(self.nombres):raise ValueError('Resultados de dimensiones incompatibles')
         self.unidades=dict(unidades or {n:('s' if n=='t' else 'V' if n.startswith('v:') else 'A' if n.startswith(('i:','i2:')) else 'rad/s' if n.startswith('w:') else 'SI' if n.startswith(('x:','z:')) else '1') for n in self.nombres})
         self.eventos=eventos
@@ -29,7 +29,8 @@ class Resultado:
     def exportar(self,ruta):
         """Guarda CSV o NPZ (sin objetos ni pickle), según la extensión."""
         p=Path(ruta)
-        if p.suffix.lower()=='.npz':np.savez_compressed(p,datos=self.datos,nombres=np.asarray(self.nombres),unidades=json.dumps(self.unidades),eventos=json.dumps(self.eventos,ensure_ascii=False))
+        if p.suffix.lower()=='.npz':
+            with p.open('wb') as f:np.savez_compressed(f,datos=self.datos,nombres=np.asarray(self.nombres),unidades=json.dumps(self.unidades),eventos=json.dumps(self.eventos,ensure_ascii=False))
         elif p.suffix.lower()=='.csv':
             with p.open('w',encoding='utf-8',newline='') as f:
                 w=csv.writer(f);w.writerow(self.nombres);w.writerows(self.datos)

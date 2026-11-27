@@ -12,13 +12,24 @@ class Modelo:
     unión explícita no conectan. ``simular`` ejecuta la DLL en un proceso separado.
     """
     def __init__(self,documento=None):
+        """Crea un modelo vacío o adopta un Documento v1 sin cargar la DLL.
+
+        El documento es mutable; la simulación toma una copia independiente.
+        Use abrir() para leer y validar un archivo existente.
+        """
         self.documento=documento or Documento()
     @property
     def variables(self):
         """Diccionario de variables numéricas o expresiones sin código ejecutable."""
         return self.documento.variables
     def agregar(self,tipo,nombre,*,pos=(0,0),rotacion=0,espejo=False,**params):
-        """Agrega un componente del catálogo y devuelve su identificador estable."""
+        """Agrega un componente del catálogo y devuelve su identificador estable.
+
+        tipo es una clave de CATALOGO; nombre debe ser único. pos usa unidades
+        gráficas (cuadrícula de 10), rotacion admite 0/90/180/270 y espejo es bool.
+        params contiene nombres declarados y valores SI o expresiones. La
+        evaluación y los rangos se comprueban al validar/compilar/simular.
+        """
         obtener(tipo)
         if any(c.nombre==nombre for c in self.documento.componentes):raise ValueError('Nombre duplicado: '+nombre)
         c=Componente(uuid.uuid4().hex,tipo,nombre,params,list(pos),rotacion,espejo)
@@ -31,7 +42,12 @@ class Modelo:
         if puerto not in {q.nombre for q in obtener(c.tipo).puertos_activos(parametros(c,Expresiones(self.variables)))}:raise ValueError(nombre+'.'+puerto+': puerto inexistente')
         return {'componente':c.id,'puerto':puerto}
     def conectar(self,desde,hasta):
-        """Conecta dos puertos con una polilínea ortogonal sobre la cuadrícula."""
+        """Conecta dos puertos con una polilínea ortogonal sobre la cuadrícula.
+
+        Acepta nombre.puerto o extremos de unión devueltos por union(). Devuelve
+        self para encadenar llamadas. validar() rechaza dominios incompatibles,
+        puertos inexistentes y varias salidas que conduzcan la misma señal.
+        """
         a,b=self._extremo(desde),self._extremo(hasta)
         def xy(e):
             if 'union' in e:return next(u.posicion for u in self.documento.uniones if u.id==e['union'])
@@ -62,7 +78,14 @@ class Modelo:
         from ..catalogo.compilacion import compilar
         return compilar(self.documento)
     def simular(self,t_final=None,*,tiempo_limite=120,**opciones):
-        """Simula en un trabajador cancelable; devuelve Resultado con copia numpy."""
+        """Simula en un trabajador cancelable; devuelve Resultado con copia numpy.
+
+        t_final y las opciones del motor usan SI y sobrescriben el solver del
+        documento solo para esta ejecución. tiempo_limite es el plazo de pared
+        en segundos, incluido el arranque. Lanza RuntimeError ante cancelación,
+        fallo del motor o plazo agotado. En Windows proteja la llamada con
+        if __name__ == '__main__' en los scripts que la contienen.
+        """
         from ..servicio import simular
         doc=Documento.desde_dict(self.documento.a_dict());doc.solver.update(opciones)
         if t_final is not None:doc.solver['tiempo_final']=t_final

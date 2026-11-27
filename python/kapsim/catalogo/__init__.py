@@ -1,5 +1,5 @@
 """Fuente declarativa de componentes para editor, validador, API y documentación."""
-from dataclasses import dataclass,field,asdict
+from dataclasses import dataclass,field,asdict,replace
 import copy,math,json
 
 @dataclass(frozen=True)
@@ -48,7 +48,8 @@ class Definicion:
 def par(n,d=0.,u='1',slot=None,mi=None,ma=None,t='real',op=(),estricto=False,desc=None):
     return Parametro(n,t,u,d,mi,ma,desc or ('Parámetro '+n+' en '+u),t not in ('texto','enum','booleano','lista_texto'),slot,op,estricto)
 def fisicos(d='electrico',nombres=('p','n')):
-    return tuple(Puerto(n,d,posicion=((-40 if i%2==0 else 40),20*(i//2))) for i,n in enumerate(nombres))
+    posiciones=((-40,-20),(-40,20),(40,-20),(40,20)) if len(nombres)==4 else tuple(((-40 if i%2==0 else 40),20*(i//2)) for i in range(len(nombres)))
+    return tuple(Puerto(n,d,posicion=posiciones[i]) for i,n in enumerate(nombres))
 def entradas(n):return tuple(Puerto('u'+str(i),'senal','entrada',(-40,20*i),False) for i in range(n))
 def salida(unidad='1'):return (Puerto('y','senal','salida',(40,0),False,unidad),)
 def simbolo(tipo,nombre):
@@ -62,7 +63,10 @@ def simbolo(tipo,nombre):
     return ({'tipo':'rectangulo','rectangulo':[-30,-20,60,40]},{'tipo':'texto','posicion':[-20,0],'texto':nombre})
 CATALOGO={}
 def agregar(id,nombre,cat,puertos,params,medibles=(),constructor='basico',directo=True):
-    CATALOGO[id]=Definicion(id,nombre,cat,tuple(puertos),tuple(params),tuple(medibles),simbolo(id,nombre),constructor,directo)
+    puertos=tuple(puertos)
+    if constructor!='maquina' and any(q.dominio!='senal' for q in puertos):
+        puertos=tuple(replace(q,posicion=(0,-40 if q.direccion=='entrada' else 40)) if q.dominio=='senal' else q for q in puertos)
+    CATALOGO[id]=Definicion(id,nombre,cat,puertos,tuple(params),tuple(medibles),simbolo(id,nombre),constructor,directo)
 # Los slots son exclusivamente la representación de la ABI existente.
 for id,u,d,cat in [('R','ohm',1.,'Pasivos'),('C','F',1e-6,'Pasivos'),('L','H',1e-3,'Pasivos'),('inercia','kgm2',.01,'Mecánica'),('friccion','Nms/rad',.001,'Mecánica')]:
     pars=[par({'inercia':'J','friccion':'B'}.get(id,id),d,u,0,0,estricto=id!='friccion')]
@@ -102,7 +106,7 @@ for id in ['dc_fija','dc_campo','pmsm','induccion','sincrona','bldc']:
     phys=[]
     if id.startswith('dc'):phys +=list(fisicos(nombres=('p','n')))
     else:phys +=[Puerto(n,posicion=(20*j-20,-40)) for j,n in enumerate('abc')]
-    if id in ('dc_campo','sincrona'):phys +=list(fisicos(nombres=('fp','fn')))
+    if id in ('dc_campo','sincrona'):phys +=[Puerto('fp',posicion=(-20,-40)),Puerto('fn',posicion=(20,-40))] if id=='dc_campo' else list(fisicos(nombres=('fp','fn')))
     if id in ('pmsm','bldc'):phys.append(Puerto('n',posicion=(40,-40),condicion='neutro'))
     if id=='induccion':phys +=[Puerto('r'+n,posicion=(20*j-20,-60),condicion='rotor_bobinado') for j,n in enumerate('abc')]
     phys +=[Puerto('w','rotacional',posicion=(-40,30)),Puerto('ref','rotacional',posicion=(-40,50))]
@@ -131,5 +135,5 @@ def generar_documentacion(ruta):
         lines +=[f'| {q.nombre} | {q.dominio} | {q.direccion} | {q.posicion} |' for q in d.puertos]
         lines +=['','| Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |','|---|---|---|---|---|---|']
         lines +=[f'| {p.nombre} | {p.tipo} | {p.unidad} | {p.defecto} | {p.minimo} .. {p.maximo} | {p.expresion} |' for p in d.parametros]
-        lines +=['','Medibles: '+', '.join(d.medibles), '']
+        lines +=['','Medibles: '+(', '.join(d.medibles) or 'Sin columna propia; utilice potenciales de red o medidores'), '']
     Path(ruta).write_text('\n'.join(lines),'utf-8')

@@ -60,6 +60,8 @@ def guardar_token(directorio,token):
         sid=re.search(r'S-1-[0-9]+(?:-[0-9]+)+',identidad)
         if not sid:archivo.unlink();raise RuntimeError('No se pudo determinar la identidad del proceso')
         usuario='*'+sid.group()
+        limpiar=subprocess.run(['icacls',str(archivo),'/reset'],capture_output=True)
+        if limpiar.returncode:archivo.unlink();raise RuntimeError('No se pudo restablecer el ACL del token')
         r=subprocess.run(['icacls',str(archivo),'/inheritance:r','/grant:r',usuario+':(F)'],capture_output=True)
         if r.returncode:archivo.unlink();raise RuntimeError('No se pudo restringir el archivo del token')
     else:archivo.chmod(0o600)
