@@ -1,0 +1,2071 @@
+{
+  "formato": "kapsim",
+  "version": 1,
+  "componentes": [
+    {
+      "id": "de393f437f414be2a889b5bc1baf1498",
+      "tipo": "C",
+      "nombre": "bus",
+      "parametros": {
+        "C": 0.001,
+        "ic": 0
+      },
+      "posicion": [
+        80,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "02e0f82cd99a41b19a702567441d1631",
+      "tipo": "R",
+      "nombre": "descarga",
+      "parametros": {
+        "R": 200
+      },
+      "posicion": [
+        240,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "fbad83040c6a48a2b240486284ef704e",
+      "tipo": "R",
+      "nombre": "medida_p",
+      "parametros": {
+        "R": 100000.0
+      },
+      "posicion": [
+        400,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "24f44d8aa7af483e82078e84034612d7",
+      "tipo": "R",
+      "nombre": "medida_n",
+      "parametros": {
+        "R": 100000.0
+      },
+      "posicion": [
+        560,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "9f59419da2154afabdb1843c0b2bcd8f",
+      "tipo": "constante",
+      "nombre": "uno",
+      "parametros": {
+        "valor": 1,
+        "onda": "dc"
+      },
+      "posicion": [
+        720,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "2603aa99180448ddbe0a47eb4172ef37",
+      "tipo": "V",
+      "nombre": "V0",
+      "parametros": {
+        "valor": 20,
+        "frecuencia": 50,
+        "fase": -0.0,
+        "offset": 0,
+        "onda": "seno_pico"
+      },
+      "posicion": [
+        880,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "8f4c33d6b900463f8932f8fec5eaf233",
+      "tipo": "R",
+      "nombre": "red0",
+      "parametros": {
+        "R": 0.5
+      },
+      "posicion": [
+        1040,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "a870a61a499f4fa59640f1cf57bb995e",
+      "tipo": "diodo",
+      "nombre": "Dp0",
+      "parametros": {
+        "Ron": 0.01,
+        "Goff": 0,
+        "Vf": 0.7
+      },
+      "posicion": [
+        1200,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "cb8bd9eba1954f49ac29671c73165415",
+      "tipo": "diodo",
+      "nombre": "Dn0",
+      "parametros": {
+        "Ron": 0.01,
+        "Goff": 0,
+        "Vf": 0.7
+      },
+      "posicion": [
+        80,
+        240
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "37b0d62cf18443d1ad465a6a89509677",
+      "tipo": "constante",
+      "nombre": "d0",
+      "parametros": {
+        "valor": 0.3,
+        "frecuencia": 25,
+        "fase": -0.0,
+        "offset": 0.5,
+        "onda": "seno_pico"
+      },
+      "posicion": [
+        240,
+        240
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "ef5781d12b36489ca9a930fec66cd7b0",
+      "tipo": "pwm",
+      "nombre": "PWM0",
+      "parametros": {
+        "Ts": 0.0002,
+        "origen": 0.0
+      },
+      "posicion": [
+        400,
+        240
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "0a9cf5677c7a45f0971edf2087e4be18",
+      "tipo": "ganancia",
+      "nombre": "neg0",
+      "parametros": {
+        "K": -1
+      },
+      "posicion": [
+        560,
+        240
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "8c726ffe841b447c9e526c75f318315a",
+      "tipo": "suma",
+      "nombre": "comp0",
+      "parametros": {
+        "pesos": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "posicion": [
+        720,
+        240
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "e01b86b7cdbc46e5a683d7981bc0d0c7",
+      "tipo": "tiempo_muerto",
+      "nombre": "gp0",
+      "parametros": {
+        "tiempo": 2e-06
+      },
+      "posicion": [
+        880,
+        240
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "ceb0eaf64b7245a18d1b47b6af014291",
+      "tipo": "tiempo_muerto",
+      "nombre": "gn0",
+      "parametros": {
+        "tiempo": 2e-06
+      },
+      "posicion": [
+        1040,
+        240
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "63c775530207460fa129035da344089e",
+      "tipo": "igbt_canal",
+      "nombre": "Qp0.canal",
+      "parametros": {
+        "Ron": 0.02,
+        "Goff": 0,
+        "Vf": 0
+      },
+      "posicion": [
+        1200,
+        240
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "8926382ba9ff4b37810d890cc749977d",
+      "tipo": "diodo",
+      "nombre": "Qp0.diodo",
+      "parametros": {
+        "Ron": 0.01,
+        "Goff": 0,
+        "Vf": 0.7
+      },
+      "posicion": [
+        80,
+        400
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "a7e0334c166c42a080df4eb4c6e2a21b",
+      "tipo": "igbt_canal",
+      "nombre": "Qn0.canal",
+      "parametros": {
+        "Ron": 0.02,
+        "Goff": 0,
+        "Vf": 0
+      },
+      "posicion": [
+        240,
+        400
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "4e768441630346418e5579f5fc6d8cb7",
+      "tipo": "diodo",
+      "nombre": "Qn0.diodo",
+      "parametros": {
+        "Ron": 0.01,
+        "Goff": 0,
+        "Vf": 0.7
+      },
+      "posicion": [
+        400,
+        400
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "dce2d060ea784cce80fbf7ffcec22ab8",
+      "tipo": "L",
+      "nombre": "L0",
+      "parametros": {
+        "L": 0.001,
+        "ic": 0
+      },
+      "posicion": [
+        560,
+        400
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "58ca39a3fb6749fc8eb1abca8355d815",
+      "tipo": "R",
+      "nombre": "carga0",
+      "parametros": {
+        "R": 4
+      },
+      "posicion": [
+        720,
+        400
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "c465045b193e4e94957109dc0b433986",
+      "tipo": "V",
+      "nombre": "V1",
+      "parametros": {
+        "valor": 20,
+        "frecuencia": 50,
+        "fase": -2.0943951023931953,
+        "offset": 0,
+        "onda": "seno_pico"
+      },
+      "posicion": [
+        880,
+        400
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "fdbec750837b4d6791e4da2041f16cf0",
+      "tipo": "R",
+      "nombre": "red1",
+      "parametros": {
+        "R": 0.5
+      },
+      "posicion": [
+        1040,
+        400
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "d40fb53514c14fe3b835dda417a20035",
+      "tipo": "diodo",
+      "nombre": "Dp1",
+      "parametros": {
+        "Ron": 0.01,
+        "Goff": 0,
+        "Vf": 0.7
+      },
+      "posicion": [
+        1200,
+        400
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "30bdeb02f37a401e9e1fa990a2727f95",
+      "tipo": "diodo",
+      "nombre": "Dn1",
+      "parametros": {
+        "Ron": 0.01,
+        "Goff": 0,
+        "Vf": 0.7
+      },
+      "posicion": [
+        80,
+        560
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "0795eef77ea942eca89f85fea9263dff",
+      "tipo": "constante",
+      "nombre": "d1",
+      "parametros": {
+        "valor": 0.3,
+        "frecuencia": 25,
+        "fase": -2.0943951023931953,
+        "offset": 0.5,
+        "onda": "seno_pico"
+      },
+      "posicion": [
+        240,
+        560
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "3ff415c20e2b407390e2d0b9e8976b1f",
+      "tipo": "pwm",
+      "nombre": "PWM1",
+      "parametros": {
+        "Ts": 0.0002,
+        "origen": 0.0
+      },
+      "posicion": [
+        400,
+        560
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "9aa8b5799fb34088b05eaf37c23e8be0",
+      "tipo": "ganancia",
+      "nombre": "neg1",
+      "parametros": {
+        "K": -1
+      },
+      "posicion": [
+        560,
+        560
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "781f4c105fc1407b8d9ae29973c7ab6a",
+      "tipo": "suma",
+      "nombre": "comp1",
+      "parametros": {
+        "pesos": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "posicion": [
+        720,
+        560
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "35b14284c2ee40c487ae4bfaf98ca97e",
+      "tipo": "tiempo_muerto",
+      "nombre": "gp1",
+      "parametros": {
+        "tiempo": 2e-06
+      },
+      "posicion": [
+        880,
+        560
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "88ecd77b6b9540d98152a3a8c54d0d36",
+      "tipo": "tiempo_muerto",
+      "nombre": "gn1",
+      "parametros": {
+        "tiempo": 2e-06
+      },
+      "posicion": [
+        1040,
+        560
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "7ad11ef51de842d1997f7fe7b4e026af",
+      "tipo": "igbt_canal",
+      "nombre": "Qp1.canal",
+      "parametros": {
+        "Ron": 0.02,
+        "Goff": 0,
+        "Vf": 0
+      },
+      "posicion": [
+        1200,
+        560
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "aa396474d1dd45d0b09c3ca0d5e6eeca",
+      "tipo": "diodo",
+      "nombre": "Qp1.diodo",
+      "parametros": {
+        "Ron": 0.01,
+        "Goff": 0,
+        "Vf": 0.7
+      },
+      "posicion": [
+        80,
+        720
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "f555b18466424bc8acf2787fa3b82805",
+      "tipo": "igbt_canal",
+      "nombre": "Qn1.canal",
+      "parametros": {
+        "Ron": 0.02,
+        "Goff": 0,
+        "Vf": 0
+      },
+      "posicion": [
+        240,
+        720
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "58ef0de55b29480c85e99175af8c97c3",
+      "tipo": "diodo",
+      "nombre": "Qn1.diodo",
+      "parametros": {
+        "Ron": 0.01,
+        "Goff": 0,
+        "Vf": 0.7
+      },
+      "posicion": [
+        400,
+        720
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "c3b0b8d99b8f4079b23fb26fe6c3496d",
+      "tipo": "L",
+      "nombre": "L1",
+      "parametros": {
+        "L": 0.001,
+        "ic": 0
+      },
+      "posicion": [
+        560,
+        720
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "d2e0abb69ba349e4808196c45d5fd868",
+      "tipo": "R",
+      "nombre": "carga1",
+      "parametros": {
+        "R": 4
+      },
+      "posicion": [
+        720,
+        720
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "0b8328c88c0d40b38b5817e0941dae8f",
+      "tipo": "V",
+      "nombre": "V2",
+      "parametros": {
+        "valor": 20,
+        "frecuencia": 50,
+        "fase": -4.1887902047863905,
+        "offset": 0,
+        "onda": "seno_pico"
+      },
+      "posicion": [
+        880,
+        720
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "082f856b4bbf4549ab4ac353fe16b517",
+      "tipo": "R",
+      "nombre": "red2",
+      "parametros": {
+        "R": 0.5
+      },
+      "posicion": [
+        1040,
+        720
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "7ca07655eb044e768e15beb66c02e694",
+      "tipo": "diodo",
+      "nombre": "Dp2",
+      "parametros": {
+        "Ron": 0.01,
+        "Goff": 0,
+        "Vf": 0.7
+      },
+      "posicion": [
+        1200,
+        720
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "6ff34a352d82484cb0e0a9ca57aa6389",
+      "tipo": "diodo",
+      "nombre": "Dn2",
+      "parametros": {
+        "Ron": 0.01,
+        "Goff": 0,
+        "Vf": 0.7
+      },
+      "posicion": [
+        80,
+        880
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "750dfc6062364ed4ae310c2829eecf10",
+      "tipo": "constante",
+      "nombre": "d2",
+      "parametros": {
+        "valor": 0.3,
+        "frecuencia": 25,
+        "fase": -4.1887902047863905,
+        "offset": 0.5,
+        "onda": "seno_pico"
+      },
+      "posicion": [
+        240,
+        880
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "0ad7749325fb4ce6b2e0729f37d582aa",
+      "tipo": "pwm",
+      "nombre": "PWM2",
+      "parametros": {
+        "Ts": 0.0002,
+        "origen": 0.0
+      },
+      "posicion": [
+        400,
+        880
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "46e4c47bfaa04ae188a96d14e4c47a93",
+      "tipo": "ganancia",
+      "nombre": "neg2",
+      "parametros": {
+        "K": -1
+      },
+      "posicion": [
+        560,
+        880
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "3190b279a793456e8b98559bd06c3a56",
+      "tipo": "suma",
+      "nombre": "comp2",
+      "parametros": {
+        "pesos": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "posicion": [
+        720,
+        880
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "c7f7d6014cb747d7b74d98e62d3e6da2",
+      "tipo": "tiempo_muerto",
+      "nombre": "gp2",
+      "parametros": {
+        "tiempo": 2e-06
+      },
+      "posicion": [
+        880,
+        880
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "96f7154432f849bba6e4393959833ed5",
+      "tipo": "tiempo_muerto",
+      "nombre": "gn2",
+      "parametros": {
+        "tiempo": 2e-06
+      },
+      "posicion": [
+        1040,
+        880
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "1a62ff4d2be74c4884d6b6cb086e5570",
+      "tipo": "igbt_canal",
+      "nombre": "Qp2.canal",
+      "parametros": {
+        "Ron": 0.02,
+        "Goff": 0,
+        "Vf": 0
+      },
+      "posicion": [
+        1200,
+        880
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "ff28749800a245eca73ea6fac8457da6",
+      "tipo": "diodo",
+      "nombre": "Qp2.diodo",
+      "parametros": {
+        "Ron": 0.01,
+        "Goff": 0,
+        "Vf": 0.7
+      },
+      "posicion": [
+        80,
+        1040
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "f1b9429ac3d6455d82715044cb57269f",
+      "tipo": "igbt_canal",
+      "nombre": "Qn2.canal",
+      "parametros": {
+        "Ron": 0.02,
+        "Goff": 0,
+        "Vf": 0
+      },
+      "posicion": [
+        240,
+        1040
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "38ecdc8892be45049b5f5f27babfda18",
+      "tipo": "diodo",
+      "nombre": "Qn2.diodo",
+      "parametros": {
+        "Ron": 0.01,
+        "Goff": 0,
+        "Vf": 0.7
+      },
+      "posicion": [
+        400,
+        1040
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "37fd964fc5874738bf13a049d41da2f9",
+      "tipo": "L",
+      "nombre": "L2",
+      "parametros": {
+        "L": 0.001,
+        "ic": 0
+      },
+      "posicion": [
+        560,
+        1040
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "4817ea848ae846a89d93c274b5748ed5",
+      "tipo": "R",
+      "nombre": "carga2",
+      "parametros": {
+        "R": 4
+      },
+      "posicion": [
+        720,
+        1040
+      ],
+      "rotacion": 0,
+      "espejo": false
+    }
+  ],
+  "cables": [
+    {
+      "id": "2e8d7e145065486b9f651cbd0d08c555",
+      "desde": {
+        "componente": "37b0d62cf18443d1ad465a6a89509677",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "ef5781d12b36489ca9a930fec66cd7b0",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          280,
+          240
+        ],
+        [
+          360,
+          240
+        ],
+        [
+          360,
+          240
+        ]
+      ]
+    },
+    {
+      "id": "afd9ae8a10924069a4adf9e91adf8317",
+      "desde": {
+        "componente": "ef5781d12b36489ca9a930fec66cd7b0",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "0a9cf5677c7a45f0971edf2087e4be18",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          440,
+          240
+        ],
+        [
+          520,
+          240
+        ],
+        [
+          520,
+          240
+        ]
+      ]
+    },
+    {
+      "id": "7e3ad108fda84925b264f2c616b9c49b",
+      "desde": {
+        "componente": "9f59419da2154afabdb1843c0b2bcd8f",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "8c726ffe841b447c9e526c75f318315a",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          760,
+          80
+        ],
+        [
+          680,
+          80
+        ],
+        [
+          680,
+          240
+        ]
+      ]
+    },
+    {
+      "id": "5daf66977b63490a93f7392bddd2f57a",
+      "desde": {
+        "componente": "0a9cf5677c7a45f0971edf2087e4be18",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "8c726ffe841b447c9e526c75f318315a",
+        "puerto": "u1"
+      },
+      "puntos": [
+        [
+          600,
+          240
+        ],
+        [
+          680,
+          240
+        ],
+        [
+          680,
+          260
+        ]
+      ]
+    },
+    {
+      "id": "5f7d5d79760743148998b01a144a4c51",
+      "desde": {
+        "componente": "ef5781d12b36489ca9a930fec66cd7b0",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "e01b86b7cdbc46e5a683d7981bc0d0c7",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          440,
+          240
+        ],
+        [
+          840,
+          240
+        ],
+        [
+          840,
+          240
+        ]
+      ]
+    },
+    {
+      "id": "73f9777adeed4be69295bc3ea14f6846",
+      "desde": {
+        "componente": "8c726ffe841b447c9e526c75f318315a",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "ceb0eaf64b7245a18d1b47b6af014291",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          760,
+          240
+        ],
+        [
+          1000,
+          240
+        ],
+        [
+          1000,
+          240
+        ]
+      ]
+    },
+    {
+      "id": "e36155fab46c4578a592d46afbee967c",
+      "desde": {
+        "componente": "e01b86b7cdbc46e5a683d7981bc0d0c7",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "63c775530207460fa129035da344089e",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          920,
+          240
+        ],
+        [
+          1200,
+          240
+        ],
+        [
+          1200,
+          200
+        ]
+      ]
+    },
+    {
+      "id": "8b75444c64c748b3b2fc2f25c1fe3107",
+      "desde": {
+        "componente": "ceb0eaf64b7245a18d1b47b6af014291",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "a7e0334c166c42a080df4eb4c6e2a21b",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          1080,
+          240
+        ],
+        [
+          240,
+          240
+        ],
+        [
+          240,
+          360
+        ]
+      ]
+    },
+    {
+      "id": "38cf968fe7a945aa9bcaca7264a31207",
+      "desde": {
+        "componente": "0795eef77ea942eca89f85fea9263dff",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "3ff415c20e2b407390e2d0b9e8976b1f",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          280,
+          560
+        ],
+        [
+          360,
+          560
+        ],
+        [
+          360,
+          560
+        ]
+      ]
+    },
+    {
+      "id": "6b862069eee64b72bcf1d03ae0266b99",
+      "desde": {
+        "componente": "3ff415c20e2b407390e2d0b9e8976b1f",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "9aa8b5799fb34088b05eaf37c23e8be0",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          440,
+          560
+        ],
+        [
+          520,
+          560
+        ],
+        [
+          520,
+          560
+        ]
+      ]
+    },
+    {
+      "id": "537b391dc468489ebea8b41c2824072b",
+      "desde": {
+        "componente": "9f59419da2154afabdb1843c0b2bcd8f",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "781f4c105fc1407b8d9ae29973c7ab6a",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          760,
+          80
+        ],
+        [
+          680,
+          80
+        ],
+        [
+          680,
+          560
+        ]
+      ]
+    },
+    {
+      "id": "1f3d04f4e7824e39a8d7761948de0fd9",
+      "desde": {
+        "componente": "9aa8b5799fb34088b05eaf37c23e8be0",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "781f4c105fc1407b8d9ae29973c7ab6a",
+        "puerto": "u1"
+      },
+      "puntos": [
+        [
+          600,
+          560
+        ],
+        [
+          680,
+          560
+        ],
+        [
+          680,
+          580
+        ]
+      ]
+    },
+    {
+      "id": "c43a45896a2448c8ab581a3e7cdd3ba5",
+      "desde": {
+        "componente": "3ff415c20e2b407390e2d0b9e8976b1f",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "35b14284c2ee40c487ae4bfaf98ca97e",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          440,
+          560
+        ],
+        [
+          840,
+          560
+        ],
+        [
+          840,
+          560
+        ]
+      ]
+    },
+    {
+      "id": "73462e14332a4e43a838c5ccb5381865",
+      "desde": {
+        "componente": "781f4c105fc1407b8d9ae29973c7ab6a",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "88ecd77b6b9540d98152a3a8c54d0d36",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          760,
+          560
+        ],
+        [
+          1000,
+          560
+        ],
+        [
+          1000,
+          560
+        ]
+      ]
+    },
+    {
+      "id": "3756e21cef954de19a13a98149a507e1",
+      "desde": {
+        "componente": "35b14284c2ee40c487ae4bfaf98ca97e",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "7ad11ef51de842d1997f7fe7b4e026af",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          920,
+          560
+        ],
+        [
+          1200,
+          560
+        ],
+        [
+          1200,
+          520
+        ]
+      ]
+    },
+    {
+      "id": "020b952d8e6148b284a7d75b6d33bcb4",
+      "desde": {
+        "componente": "88ecd77b6b9540d98152a3a8c54d0d36",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "f555b18466424bc8acf2787fa3b82805",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          1080,
+          560
+        ],
+        [
+          240,
+          560
+        ],
+        [
+          240,
+          680
+        ]
+      ]
+    },
+    {
+      "id": "280391892adb4d43902df7dca037cf80",
+      "desde": {
+        "componente": "750dfc6062364ed4ae310c2829eecf10",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "0ad7749325fb4ce6b2e0729f37d582aa",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          280,
+          880
+        ],
+        [
+          360,
+          880
+        ],
+        [
+          360,
+          880
+        ]
+      ]
+    },
+    {
+      "id": "e0505ad313c44ab294508135d35f7165",
+      "desde": {
+        "componente": "0ad7749325fb4ce6b2e0729f37d582aa",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "46e4c47bfaa04ae188a96d14e4c47a93",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          440,
+          880
+        ],
+        [
+          520,
+          880
+        ],
+        [
+          520,
+          880
+        ]
+      ]
+    },
+    {
+      "id": "f1117f8ee8dc4b8b9ced57e6759ccd7e",
+      "desde": {
+        "componente": "9f59419da2154afabdb1843c0b2bcd8f",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "3190b279a793456e8b98559bd06c3a56",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          760,
+          80
+        ],
+        [
+          680,
+          80
+        ],
+        [
+          680,
+          880
+        ]
+      ]
+    },
+    {
+      "id": "8289e7262dd245489a502cc6c5015a13",
+      "desde": {
+        "componente": "46e4c47bfaa04ae188a96d14e4c47a93",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "3190b279a793456e8b98559bd06c3a56",
+        "puerto": "u1"
+      },
+      "puntos": [
+        [
+          600,
+          880
+        ],
+        [
+          680,
+          880
+        ],
+        [
+          680,
+          900
+        ]
+      ]
+    },
+    {
+      "id": "45be51c6f52444ae9dd74735544f097f",
+      "desde": {
+        "componente": "0ad7749325fb4ce6b2e0729f37d582aa",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "c7f7d6014cb747d7b74d98e62d3e6da2",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          440,
+          880
+        ],
+        [
+          840,
+          880
+        ],
+        [
+          840,
+          880
+        ]
+      ]
+    },
+    {
+      "id": "5c2ba17d262f432e8e0fb5eca241fd90",
+      "desde": {
+        "componente": "3190b279a793456e8b98559bd06c3a56",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "96f7154432f849bba6e4393959833ed5",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          760,
+          880
+        ],
+        [
+          1000,
+          880
+        ],
+        [
+          1000,
+          880
+        ]
+      ]
+    },
+    {
+      "id": "5b6129e4c32343c588c1b63bbfdd071e",
+      "desde": {
+        "componente": "c7f7d6014cb747d7b74d98e62d3e6da2",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "1a62ff4d2be74c4884d6b6cb086e5570",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          920,
+          880
+        ],
+        [
+          1200,
+          880
+        ],
+        [
+          1200,
+          840
+        ]
+      ]
+    },
+    {
+      "id": "a5e2b57351b940b585256a5331a31cf8",
+      "desde": {
+        "componente": "96f7154432f849bba6e4393959833ed5",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "f1b9429ac3d6455d82715044cb57269f",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          1080,
+          880
+        ],
+        [
+          240,
+          880
+        ],
+        [
+          240,
+          1000
+        ]
+      ]
+    }
+  ],
+  "uniones": [],
+  "etiquetas": [
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "fbad83040c6a48a2b240486284ef704e",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "24f44d8aa7af483e82078e84034612d7",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "2603aa99180448ddbe0a47eb4172ef37",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "c465045b193e4e94957109dc0b433986",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "0b8328c88c0d40b38b5817e0941dae8f",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "p",
+      "extremo": {
+        "componente": "de393f437f414be2a889b5bc1baf1498",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "p",
+      "extremo": {
+        "componente": "02e0f82cd99a41b19a702567441d1631",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "p",
+      "extremo": {
+        "componente": "fbad83040c6a48a2b240486284ef704e",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "p",
+      "extremo": {
+        "componente": "a870a61a499f4fa59640f1cf57bb995e",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "p",
+      "extremo": {
+        "componente": "63c775530207460fa129035da344089e",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "p",
+      "extremo": {
+        "componente": "8926382ba9ff4b37810d890cc749977d",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "p",
+      "extremo": {
+        "componente": "d40fb53514c14fe3b835dda417a20035",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "p",
+      "extremo": {
+        "componente": "7ad11ef51de842d1997f7fe7b4e026af",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "p",
+      "extremo": {
+        "componente": "aa396474d1dd45d0b09c3ca0d5e6eeca",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "p",
+      "extremo": {
+        "componente": "7ca07655eb044e768e15beb66c02e694",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "p",
+      "extremo": {
+        "componente": "1a62ff4d2be74c4884d6b6cb086e5570",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "p",
+      "extremo": {
+        "componente": "ff28749800a245eca73ea6fac8457da6",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "n",
+      "extremo": {
+        "componente": "de393f437f414be2a889b5bc1baf1498",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "n",
+      "extremo": {
+        "componente": "02e0f82cd99a41b19a702567441d1631",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "n",
+      "extremo": {
+        "componente": "24f44d8aa7af483e82078e84034612d7",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "n",
+      "extremo": {
+        "componente": "cb8bd9eba1954f49ac29671c73165415",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "n",
+      "extremo": {
+        "componente": "a7e0334c166c42a080df4eb4c6e2a21b",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "n",
+      "extremo": {
+        "componente": "4e768441630346418e5579f5fc6d8cb7",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "n",
+      "extremo": {
+        "componente": "58ca39a3fb6749fc8eb1abca8355d815",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "n",
+      "extremo": {
+        "componente": "30bdeb02f37a401e9e1fa990a2727f95",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "n",
+      "extremo": {
+        "componente": "f555b18466424bc8acf2787fa3b82805",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "n",
+      "extremo": {
+        "componente": "58ef0de55b29480c85e99175af8c97c3",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "n",
+      "extremo": {
+        "componente": "d2e0abb69ba349e4808196c45d5fd868",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "n",
+      "extremo": {
+        "componente": "6ff34a352d82484cb0e0a9ca57aa6389",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "n",
+      "extremo": {
+        "componente": "f1b9429ac3d6455d82715044cb57269f",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "n",
+      "extremo": {
+        "componente": "38ecdc8892be45049b5f5f27babfda18",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "n",
+      "extremo": {
+        "componente": "4817ea848ae846a89d93c274b5748ed5",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "ac0",
+      "extremo": {
+        "componente": "2603aa99180448ddbe0a47eb4172ef37",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "ac0",
+      "extremo": {
+        "componente": "8f4c33d6b900463f8932f8fec5eaf233",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "linea0",
+      "extremo": {
+        "componente": "8f4c33d6b900463f8932f8fec5eaf233",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "linea0",
+      "extremo": {
+        "componente": "a870a61a499f4fa59640f1cf57bb995e",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "linea0",
+      "extremo": {
+        "componente": "cb8bd9eba1954f49ac29671c73165415",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "u0",
+      "extremo": {
+        "componente": "63c775530207460fa129035da344089e",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "u0",
+      "extremo": {
+        "componente": "8926382ba9ff4b37810d890cc749977d",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "u0",
+      "extremo": {
+        "componente": "a7e0334c166c42a080df4eb4c6e2a21b",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "u0",
+      "extremo": {
+        "componente": "4e768441630346418e5579f5fc6d8cb7",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "u0",
+      "extremo": {
+        "componente": "dce2d060ea784cce80fbf7ffcec22ab8",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "rl0",
+      "extremo": {
+        "componente": "dce2d060ea784cce80fbf7ffcec22ab8",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "rl0",
+      "extremo": {
+        "componente": "58ca39a3fb6749fc8eb1abca8355d815",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "ac1",
+      "extremo": {
+        "componente": "c465045b193e4e94957109dc0b433986",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "ac1",
+      "extremo": {
+        "componente": "fdbec750837b4d6791e4da2041f16cf0",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "linea1",
+      "extremo": {
+        "componente": "fdbec750837b4d6791e4da2041f16cf0",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "linea1",
+      "extremo": {
+        "componente": "d40fb53514c14fe3b835dda417a20035",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "linea1",
+      "extremo": {
+        "componente": "30bdeb02f37a401e9e1fa990a2727f95",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "u1",
+      "extremo": {
+        "componente": "7ad11ef51de842d1997f7fe7b4e026af",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "u1",
+      "extremo": {
+        "componente": "aa396474d1dd45d0b09c3ca0d5e6eeca",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "u1",
+      "extremo": {
+        "componente": "f555b18466424bc8acf2787fa3b82805",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "u1",
+      "extremo": {
+        "componente": "58ef0de55b29480c85e99175af8c97c3",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "u1",
+      "extremo": {
+        "componente": "c3b0b8d99b8f4079b23fb26fe6c3496d",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "rl1",
+      "extremo": {
+        "componente": "c3b0b8d99b8f4079b23fb26fe6c3496d",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "rl1",
+      "extremo": {
+        "componente": "d2e0abb69ba349e4808196c45d5fd868",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "ac2",
+      "extremo": {
+        "componente": "0b8328c88c0d40b38b5817e0941dae8f",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "ac2",
+      "extremo": {
+        "componente": "082f856b4bbf4549ab4ac353fe16b517",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "linea2",
+      "extremo": {
+        "componente": "082f856b4bbf4549ab4ac353fe16b517",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "linea2",
+      "extremo": {
+        "componente": "7ca07655eb044e768e15beb66c02e694",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "linea2",
+      "extremo": {
+        "componente": "6ff34a352d82484cb0e0a9ca57aa6389",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "u2",
+      "extremo": {
+        "componente": "1a62ff4d2be74c4884d6b6cb086e5570",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "u2",
+      "extremo": {
+        "componente": "ff28749800a245eca73ea6fac8457da6",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "u2",
+      "extremo": {
+        "componente": "f1b9429ac3d6455d82715044cb57269f",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "u2",
+      "extremo": {
+        "componente": "38ecdc8892be45049b5f5f27babfda18",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "u2",
+      "extremo": {
+        "componente": "37fd964fc5874738bf13a049d41da2f9",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "rl2",
+      "extremo": {
+        "componente": "37fd964fc5874738bf13a049d41da2f9",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "rl2",
+      "extremo": {
+        "componente": "4817ea848ae846a89d93c274b5748ed5",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    }
+  ],
+  "variables": {},
+  "osciloscopios": [],
+  "solver": {
+    "tiempo_final": 0.04,
+    "paso_max": 5e-06,
+    "adaptativo": 0
+  },
+  "metadatos": {
+    "origen": "tests/test_accionamiento.py:accionamiento",
+    "descripcion": "Rectificador trifásico, bus DC e inversor IGBT con diodos, carga RL y tiempo muerto"
+  }
+}

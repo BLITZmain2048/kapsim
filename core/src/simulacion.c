@@ -198,7 +198,15 @@ int ks_avanzar(ks_circuito *c,double hasta) {
             continue;
         }
         if(c->op.adaptativo) {
-            if(integrar(c,c->t,c->z,c->t+h/2,metodo,1,medio,tmp)||integrar(c,c->t+h/2,medio,fin,metodo,lado,fino,tmp)) {
+            double mitad=c->t+h/2;
+            /* §I.9: sin mitad representable se compara Euler con trapecio en
+             * el intervalo completo. El estimador O(h²) es conservador; no
+             * se altera la norma ni se acepta un paso sin comprobar error. */
+            if(mitad<=c->t||mitad>=fin) {
+                if(integrar(c,c->t,c->z,fin,metodo==0?1:0,lado,fino,tmp))err=10;
+                else err=error_paso(c,cand,fino,c->z,1);
+            }
+            else if(integrar(c,c->t,c->z,mitad,metodo,1,medio,tmp)||integrar(c,mitad,medio,fin,metodo,lado,fino,tmp)) {
                 err=10;
             }
             else err=error_paso(c,cand,fino,c->z,metodo);
