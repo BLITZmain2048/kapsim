@@ -1,0 +1,25 @@
+{
+  "version": "0.3.2",
+  "base": "e273149",
+  "python": 170,
+  "C": 3,
+  "adversos": 22,
+  "riesgos": 42,
+  "variantes": 13,
+  "canales": 33,
+  "sha256_externos": {
+    "03_entregables/INFORME_V0_3_2.md": "ad09f8f2a0f11da09f6f6716ba5c34dee26fe3c8f3360fcf373c6e55f2fa5e3a",
+    "03_entregables/kapsim_v0_3_2/SHA256.json": "d8abfd80474b1c4404928e376f701a96966dc38587939c8462e3e683e058e2a7",
+    "04_notas/FASE3_BITACORA.md": "d85bd464bd80aea91d2c346463170fcc57c18ca6ac0d31a9f353677029b726ec",
+    "02_trabajo/v0_3_2/comprobar_revision.py": "c7b38f0ef38a485fe3d41c59a0bcae73f7c7638bcf72917df52a453b0e5731fb",
+    "02_trabajo/v0_3_2/cerrar_evidencia.py": "e3ad9ce4c646d5f063a442c36bc4debdcb410cfd2a5f635f979a14412e5dea3a",
+    "02_trabajo/fase3/v032_definitivo_pares/alternado.json": "4106af66ff7e702c243827d637cdeb5ee5931b5dbb81f967b3a3eac3822a69f8",
+    "02_trabajo/fase3/v032_definitivo/fidelidad.json": "5d0ec06d180a8f539e7a26c3b259d227f26ac9a86af2d6d9b9444b59b629a6b5",
+    "02_trabajo/v0_3_2/aceptacion_revision3.json": "bec96acd52020babe0bb678affe989074638d793a38541340275fa0ee39d5f14"
+  },
+  "limites": [
+    "Intervalos generales sin certificado interior advertidos, no garantía universal",
+    "FOC: tiempo +5.93% frente a v0.3.1 en dos pares alternados",
+    "Conteos FOC conservan excepción casi nula y PI declarada frente a v0.2.0"
+  ]
+}

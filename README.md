@@ -146,3 +146,18 @@ referencia inmutable. `--version-actual 1ec07ff` permite medir v0.3.0.
 La batería actual tiene 152 pruebas Python y tres ejecutables C, más 22 casos
 adversos del revisor. Consulte [el informe de etapa 2](../../03_entregables/INFORME_FASE3_ETAPA2.md)
 y [la documentación numérica](docs/RENDIMIENTO.md).
+
+
+## Raíces y diagnóstico — v0.3.2
+
+El comparador a 1 kHz detecta 20 cruces en 10 ms con todos los pasos solicitados
+por el revisor, incluido 1,3 ms. El paso efectivo de fuentes seno con superficies
+activas se limita a T/8; Hall limita el avance a 15 grados eléctricos.
+Los intervalos generales sin certificado interior se advierten en la bitácora.
+Consulte las clases 5–8 y sus limitaciones en [arquitectura](docs/ARQUITECTURA.md).
+
+`c.simular(..., newton_sin_reuso=True)` fuerza factores frescos por corrección,
+independientemente de `cache_max`. `aciertos_cache` mide LRU y
+`reutilizaciones_newton` mide el factor privado. Véase el
+[informe v0.3.2](../../03_entregables/INFORME_V0_3_2.md) para regresiones,
+dos pares alternados FOC/BLDC y 33 canales de fidelidad.

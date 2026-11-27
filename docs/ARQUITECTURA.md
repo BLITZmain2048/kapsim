@@ -144,8 +144,10 @@ no depende del orden accidental de declaración. El PI emplea exactamente
 salida con I_k, saturación, y preparación de I_(k+1) de §IV.4.
 
 Los eventos de estado usan superficies de corriente, tensión, límites de
-saturación o comparación. Al detectar pérdida de validez se hace bisección con
-reintegración desde el estado confirmado, hasta `min(evento_tol,1e-13 s)`.
+saturación o comparación. En v0.3.2 se aísla primero el primer subintervalo con cambio de signo
+entre ocho muestras de las superficies; Illinois trabaja sólo ahí.
+La raíz propuesta se verifica integrando desde el estado confirmado, hasta
+`min(evento_tol,1e-13 s)`.
 Las raíces dentro de `evento_tol` de la primera se agrupan y confirman en un
 solo instante antes de iterar modos. El extremo canónico y su lado se pasan
 explícitamente a todos los subpasos: no se reconstruye t como dos sumas de h/2.
@@ -174,8 +176,10 @@ Las medias y energías de pruebas se integran ponderando por tiempo (§IV.13).
 `ks_guardar/ks_restaurar` incluyen estados físicos, todas las memorias discretas,
 cola, generaciones, reloj, paso, reinicio, opciones, resultados y bitácora.
 Se puede restaurar después de otra inicialización del mismo circuito. La
-caché de factorizaciones se invalida: los contadores de rendimiento posteriores
-pueden diferir, pero la trayectoria reproducida se comprueba bit a bit.
+caché de factorizaciones, los factores de rango y el factor privado de Newton
+se copian con sus patrones, claves y orden LRU. Se restauran también el modo
+de diagnóstico y los contadores. La continuación reproduce resultados,
+bitácora y estadísticas bit a bit, incluso después de reinicializar.
 Los snapshots son objetos en memoria, no un formato persistente entre procesos.
 
 `ks_agregar_modelo_dinamico` ofrece un descriptor suave con vectores de tamaño
@@ -292,3 +296,54 @@ El residual Newton de un candidato aceptado se conserva sólo para el mismo
 punto en la siguiente iteración. La estimación temporal de raíces mantiene
 la cara negativa y requiere integrar hasta el evento. Los riesgos y sus
 regresiones están en el informe de fase 3, etapa 2 y RENDIMIENTO.md.
+
+
+## Localizador y diagnóstico, v0.3.2
+
+Las fuentes seno nativas con superficies activas limitan el paso efectivo
+por T/8, incluso con adaptativo=0. El límite es conservador: considera
+la menor T de las fuentes presentes, sin podar todo el grafo de dependencias.
+PWM, muestreo y tiempo muerto ya tienen tiempos exactos en la cola. Un reloj
+inerte no añade disipación ni reinicios. Las máquinas con eventos angulares
+limitan el avance previsto a 15 grados eléctricos; se rechaza el candidato
+si excede ese ángulo, para cubrir aceleraciones. Los senos y su DAG simple
+(constante, ganancia, suma y producto) se evalúan analíticamente dentro de
+la búsqueda; los estados continuos usan el interpolante.
+
+El muestreo cronológico elige el primer subintervalo entre las superficies.
+Si muestra un cruce interior con extremos válidos se subdivide y reintenta.
+En ramas afines de diodo/SCR/IGBT se comprueba el signo de la derivada de la
+cúbica (incluido su vértice): sólo con certificado de monotonía se permiten
+las anclas físicas del paso original en la corrección secante. Las demás
+correcciones permanecen en el subintervalo aislado; si no convergen se reduce
+el paso. No se confirma un vector interpolado.
+
+No hay garantía universal de detectar pares de raíces de callbacks arbitrarios
+o transiciones más estrechas que la partición. Para preservar el costo de los
+circuitos de potencia, los pasos sin candidato por extremos ni comparador o
+saturación no construyen Hermite completo: dejan una advertencia tipo 8 de
+intervalo no certificado. Un medio paso Euler que viole una superficie con
+extremos válidos deja una advertencia tipo 5; no se subdivide indefinidamente
+una cancelación algebraica cercana a cero. Esa advertencia también puede
+corresponder a un cruce real y exige refinamiento del usuario. Se eligió la
+alternativa de diagnóstico permitida por I1; no se afirma que esos intervalos
+estén libres de eventos. El interpolante lineal de respaldo, usado si no se
+pueden calcular derivadas consistentes, deja una advertencia tipo 7.
+
+La bitácora CSV conserva estos diagnósticos (una advertencia por clase e
+inicialización, además de los rechazos efectivos). Tipo 5: subdivisión o
+violación interior; tipo 6: límite periódico/angular aplicado (`paso` solicitado,
+`error` límite efectivo); tipo 7: respaldo lineal; tipo 8: intervalo general
+sin certificado interior (`paso` = ancho). No producen caras t−/t+ ni una
+actualización discreta. El banco compara eventos discretos de tipos 0–3 y
+presenta los tipos >=4 por separado, sin quitarlos del CSV ni del contador total.
+
+`c.simular(..., newton_sin_reuso=True)` o `c.iniciar` con esa opción fuerza
+Jacobiano y LU nuevos en cada corrección Newton, tanto de paso como algebraica.
+No fuerza correcciones si el residual ya cumple el criterio, ni desactiva
+las cachés de circuitos lineales o de matrices E/K. Es independiente de
+`cache_max`. En C se usa `ks_newton_sin_reuso(c, 1)` antes de iniciar.
+La estructura ABI de opciones permanece intacta. `aciertos_cache` cuenta
+ahora sólo aciertos LRU; `ks_reutilizaciones_newton` y la clave Python
+`reutilizaciones_newton` cuentan el factor privado. En v0.3.1 estaban mezclados.
+Save/restore incluye esta configuración, ambos contadores y los factores.

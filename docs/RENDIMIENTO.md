@@ -87,8 +87,8 @@ y fallos. Una reutilización o solución triangular no es una factorización.
 `uint64_t`: llamadas a `ks_paso`, LU reales, eliminaciones de rango, pruebas de
 masa, llamadas a consistencia y refrescos de LU de Newton (paso/proyección).
 `factorizaciones = lu_reales + rango`; las pruebas de masa ya están incluidas
-en LU. `aciertos_cache` cuenta reutilizaciones efectivamente usadas, tanto en
-pasos como en proyecciones. `iteraciones_newton` cuenta evaluaciones de las
+en LU. Desde v0.3.2, `aciertos_cache` cuenta sólo aciertos LRU en pasos y
+proyecciones. `reutilizaciones_newton` distingue el factor privado de Newton. `iteraciones_newton` cuenta evaluaciones de las
 rutas Newton; no significa necesariamente una factorización por iteración.
 
 ## Contratos de parámetros
@@ -150,3 +150,25 @@ informe de etapa 2 se obtuvo como suplemento diagnóstico sin sustituir los
 tiempos alternados originales. Las futuras corridas del banco lo incluyen
 directamente; los evaluadores N y las verificaciones lineales no se confunden
 con iteraciones de Newton.
+
+
+## Localización y control de Newton — v0.3.2
+
+Se aísla el primer subintervalo entre ocho muestras antes de Illinois; el
+estado se confirma mediante integración. Los límites periódicos/angular y
+los diagnósticos de intervalos sin certificado se explican en
+[ARQUITECTURA.md](ARQUITECTURA.md). No se cambiaron tolerancias.
+
+```powershell
+python -B herramientas/benchmark.py alternado --version-base e273149 --etiqueta v032/otra_corrida --pares 2 --casos foc bldc
+```
+
+A se compila desde v0.3.1. La fidelidad de B sigue usando la referencia
+inmutable v0.2.0, la unión de mallas y ambas caras. Los tipos 0–3 cuentan
+como eventos discretos; los diagnósticos >=4 aparecen por separado en JSON
+y permanecen en el CSV y en el contador total de eventos.
+
+La opción `newton_sin_reuso=True` fuerza Jacobiano/LU nuevos en cada
+corrección no lineal, tanto de paso como de proyección. Es independiente
+de `cache_max`, y no invalida las cachés lineales. Se conservan el criterio
+de residual verdadero, el amortiguamiento y las tolerancias de producción.

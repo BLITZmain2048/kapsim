@@ -20,7 +20,7 @@ int ks_iniciar(ks_circuito *c,const ks_opciones *p) {
     }
     c->op=*p;
     if(ks_preparar_espacios(c))return -1;
-    c->t=0;
+    c->t=0;c->limite_anotado=0;c->aviso_interior=0;c->reusos_newton=0;
     c->h=p->paso_max;
     c->reinicio=0;
     c->masa_comprobada=0;
@@ -161,6 +161,13 @@ int ks_avanzar(ks_circuito *c,double hasta) {
             temporal=1;
         }
         h=MINIMO(c->h,limite-c->t);
+        {
+            double seguro=ks_limite_superficies(c,c->z);
+            if(h>seguro){
+                h=seguro;
+                if(!c->limite_anotado){if(ks_anotar(c,-1,0,0,6)){rc=-1;break;}c->reg[c->nreg-1].paso=c->op.paso_max;c->reg[c->nreg-1].error=seguro;c->limite_anotado=1;}
+            }
+        }
         /* A1: disponer de un evento futuro no significa haberlo alcanzado. */ temporal=temporal&&c->t+h>=limite;
         if(h<=0) {
             rc=ks_error(c,"Calendario estancado en %.17g",c->t);
@@ -198,7 +205,15 @@ int ks_avanzar(ks_circuito *c,double hasta) {
         /* Hito 2 / §I.10: una sola búsqueda agrupada sobre salida densa.
          * El localizador original queda de respaldo para índice superior,
          * callbacks temporales o una corrección física que no converja. */
-        if(ks_localizar_denso(c,c->t,c->z,&fin,metodo,&temporal,cand,tmp,activar,&evento_id)) {
+        int localizado=ks_localizar_denso(c,c->t,c->z,&fin,metodo,&temporal,cand,tmp,activar,&evento_id);
+        if(localizado==2) {
+            if(ks_anotar(c,evento_id,0,0,5)){rc=-1;break;}
+            c->reg[c->nreg-1].paso=h;c->h=h/2;
+            if(c->h<c->op.paso_min){rc=ks_error(c,"Superficie no resuelta: cruces interiores en t=%.17g; reducir paso_min",c->t);break;}
+            continue;
+        }
+        if(localizado<0){rc=-1;break;}
+        if(localizado) {
         /* §I.10: reintegración desde el estado confirmado, jamás interpolación
    * lineal de corrientes. Se busca la primera superficie que invalida el modo. */
         {
@@ -355,6 +370,7 @@ ks_estado *ks_guardar(const ks_circuito *c) {
     s->filas=c->resultado.filas;
     s->op=c->op;
     s->nc=c->nc;
+    s->aviso_interior=c->aviso_interior;s->limite_anotado=c->limite_anotado;s->newton_sin_reuso=c->newton_sin_reuso;s->reusos_newton=c->reusos_newton;
     s->ncache=c->ncache;s->uso=c->uso;
     s->nr_valido=c->nr_valido;s->nr_metodo=c->nr_metodo;s->nr_h=c->nr_h;s->nr_firma=c->nr_firma;
     s->nr_modos=calloc(MAXIMO((size_t)c->nc,1),sizeof(int));
@@ -418,6 +434,7 @@ int ks_restaurar(ks_circuito *c,const ks_estado *s) {
     if(s->nr_valido&&ks_copiar_lineal(&nr,&s->nr)){ks_liberar_cache(cache,s->ncache);ks_lu_densa.liberar(&nr);return ks_error(c,"Sin memoria para restaurar Newton");}
     ks_liberar_cache(c->cache,c->ncache);c->cache=cache;c->ncache=s->ncache;c->uso=s->uso;
     if(s->nr_valido){ks_lu_densa.liberar(&c->w_paso.lu);c->w_paso.lu=nr;memcpy(c->w_paso.indices,s->nr_modos,(size_t)c->nc*sizeof(int));}
+    c->aviso_interior=s->aviso_interior;c->limite_anotado=s->limite_anotado;c->newton_sin_reuso=s->newton_sin_reuso;c->reusos_newton=s->reusos_newton;
     c->t=s->t;
     c->h=s->h;
     c->reinicio=s->reinicio;
@@ -459,4 +476,15 @@ void ks_liberar_estado(ks_estado *s) {
 int ks_contadores_rendimiento(const ks_circuito *c,uint64_t *v,size_t cantidad) {
     if(!c||!v||cantidad<6)return -1;
     memcpy(v,c->rendimiento,sizeof(c->rendimiento));return 0;
+}
+
+int ks_newton_sin_reuso(ks_circuito *c,int activo) {
+    if(!c)return -1;
+    if(activo!=0&&activo!=1)return ks_error(c,"newton_sin_reuso debe ser 0 o 1");
+    if(c->newton_sin_reuso!=activo)c->nr_valido=0;
+    c->newton_sin_reuso=activo;return 0;
+}
+int ks_reutilizaciones_newton(const ks_circuito *c,uint64_t *cantidad) {
+    if(!c||!cantidad)return -1;
+    *cantidad=c->reusos_newton;return 0;
 }

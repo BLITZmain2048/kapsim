@@ -66,6 +66,10 @@ extern "C" {
         int cache_max, pasos_max;
     }
     ks_opciones;
+    /* Diagnóstico: 1 fuerza Jacobiano/LU nuevos por corrección Newton; 0 restaura el reuso.
+     * Independiente de cache_max. El accesor cuenta sólo reusos privados. */
+    KS_API int ks_newton_sin_reuso(ks_circuito *c,int activo);
+    KS_API int ks_reutilizaciones_newton(const ks_circuito *c,uint64_t *cantidad);
     KS_API const char *ks_version(void);
     KS_API ks_circuito *ks_crear(void);
     KS_API void ks_destruir(ks_circuito *c);

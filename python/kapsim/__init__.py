@@ -53,7 +53,12 @@ def _cargar():
 _lib = _cargar()
 
 def opciones(**valores):
+    valores=dict(valores)
+    diagnostico=valores.pop('newton_sin_reuso',False)
+    if type(diagnostico) is not bool and (type(diagnostico) is not int or diagnostico not in (0,1)):
+        raise ValueError('newton_sin_reuso requiere bool o 0/1')
     op = Opciones()
+    op._newton_sin_reuso=bool(diagnostico)
     _lib.ks_opciones_defecto(ct.byref(op))
     for key, valor in valores.items():
         if key == 'metodo' and isinstance(valor, str):
@@ -227,15 +232,23 @@ class Circuito:
         c = cls()
         c._comprobar(_lib.ks_leer(c.ptr, str(ruta).encode('utf-8'), ct.byref(c.op)))
         return c
+    def _configurar_newton(self):
+        activo=getattr(self.op,'_newton_sin_reuso',False)
+        if hasattr(_lib,'ks_newton_sin_reuso'):
+            fn=_lib.ks_newton_sin_reuso;fn.argtypes=[ct.c_void_p,ct.c_int];fn.restype=ct.c_int
+            self._comprobar(fn(self.ptr,int(activo)))
+        elif activo:raise ValueError('La biblioteca no admite newton_sin_reuso')
     def simular(self, **valores):
         if valores:
             self.op = opciones(**valores)
+        self._configurar_newton()
         r = _lib.ks_simular(self.ptr, ct.byref(self.op))
         if not r:
             raise RuntimeError(_lib.ks_ultimo_error(self.ptr).decode('utf-8'))
         return Resultado(r)
     def iniciar(self, **valores):
         self.op = opciones(**valores)
+        self._configurar_newton()
         self._comprobar(_lib.ks_iniciar(self.ptr, ct.byref(self.op)))
     def avanzar(self, hasta):
         self._comprobar(_lib.ks_avanzar(self.ptr, hasta))
@@ -254,6 +267,9 @@ class Circuito:
             fn.argtypes=[ct.c_void_p,ct.POINTER(ct.c_uint64),ct.c_size_t];fn.restype=ct.c_int
             self._comprobar(fn(self.ptr,valores,6))
             datos.update(zip(['llamadas_paso','lu_reales','rango','pruebas_masa','consistencias','refrescos_newton'],map(int,valores)))
+        if hasattr(_lib,'ks_reutilizaciones_newton'):
+            v=ct.c_uint64();fn=_lib.ks_reutilizaciones_newton;fn.argtypes=[ct.c_void_p,ct.POINTER(ct.c_uint64)];fn.restype=ct.c_int
+            self._comprobar(fn(self.ptr,ct.byref(v)));datos['reutilizaciones_newton']=int(v.value)
         return datos
     def csv(self, ruta):
         self._comprobar(_lib.ks_escribir_csv(_lib.ks_resultados(self.ptr), str(ruta).encode('utf-8')))

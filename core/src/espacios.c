@@ -106,9 +106,10 @@ int ks_preparar_espacios(ks_circuito *c) {
     if(espacio(&c->w_paso,3*n2+10*(size_t)n,c->nc,n)||
        espacio(&c->w_alg,4*n2+7*(size_t)n,n,n)||
        espacio(&c->w_inicio,10*n2+14*(size_t)n,0,0)||
-       espacio(&c->w_denso,3*n2+8*(size_t)n+3*(size_t)c->nc,c->nc,n))return ks_error(c,"Sin memoria de trabajo numérico");
+       espacio(&c->w_denso,3*n2+8*(size_t)n+4*(size_t)c->nc,c->nc,n))return ks_error(c,"Sin memoria de trabajo numérico");
     memset(c->w_paso.datos,0,(3*n2+10*(size_t)n)*sizeof(double));
     c->mat_n=0;c->nr_valido=0;
+    if(ks_preparar_superficies(c))return -1;
     if(ks_reservar((void**)&c->modos_work,&c->cap_modos_work,((size_t)c->max_iter_modos+1)*c->nc,sizeof(int)))return ks_error(c,"Sin memoria de historial de modos");
     for(i=0;i<c->nc;i++)if(c->comp[i].externo&&c->comp[i].externo->contrato.no_lineal) {
         ModeloExterno *m=c->comp[i].externo;size_t local=(size_t)m->contrato.puertos+m->contrato.internas;
@@ -119,6 +120,7 @@ int ks_preparar_espacios(ks_circuito *c) {
 void ks_liberar_espacios(ks_circuito *c) {
     Espacio *w[4]={&c->w_paso,&c->w_alg,&c->w_denso,&c->w_inicio};int i;
     for(i=0;i<4;i++){free(w[i]->datos);free(w[i]->indices);ks_lu_densa.liberar(&w[i]->lu);}
+    free(c->superficies);
     free(c->modos_work);free(c->modos_lineales);
     free(c->pos_no_lineales);free(c->mascara_no_lineal);
     free(c->mat_mem);free(c->pos_lineales);free(c->mascara_lineal);free(c->filas_nl);

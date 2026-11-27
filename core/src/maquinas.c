@@ -611,3 +611,16 @@ int ks_agregar_maquina(ks_circuito *c,const char *nombre,const int *nodos,int ca
 int ks_agregar_maquina_ideal(ks_circuito *c,const char *nombre,const int *nodos,int cantidad,const ks_maquina_config *p) {
     return construir_maquina(c,nombre,nodos,cantidad,p,1);
 }
+
+/* §III.9 / I.10: no avanzar más de 15 grados eléctricos antes de volver a
+ * inspeccionar Hall y los quiebres de fcem. El sensor expresa rad eléctricos. */
+double ks_limite_superficies(ks_circuito *c,const double *z) {
+    double h=c->limite_periodico;int i;
+    for(i=0;i<c->nc;i++)if(c->comp[i].externo&&c->comp[i].externo->eventos_angulares) {
+        Componente *m=&c->comp[i];const Contexto *ctx=m->externo->propiedad;
+        int a=c->nodos[m->externo->nodos[ctx->np-2]].z,b=c->nodos[m->externo->nodos[ctx->np-1]].z;
+        double w=fabs((a<0?0:z[a])-(b<0?0:z[b]))*ctx->p.pares_polos;
+        if(w>0)h=MINIMO(h,KS_PI_NUM/(12*w));
+    }
+    return h;
+}

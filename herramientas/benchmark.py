@@ -103,12 +103,13 @@ def trabajador(args):
         np.savez_compressed(salida.with_suffix('.npz'),datos=datos,nombres=np.asarray(['t','lado']+canales))
         c.eventos(salida.with_suffix('.eventos.csv'))
         eventos=np.genfromtxt(salida.with_suffix('.eventos.csv'),delimiter=',',names=True,dtype=None,encoding='utf-8',ndmin=1)
-        conteos={}
+        conteos={};diagnosticos={}
         for e in eventos:
-            if int(e['tipo'])==4:continue
+            if int(e['tipo'])>=4:
+                clave=str(e['tipo']);diagnosticos[clave]=diagnosticos.get(clave,0)+1;continue
             clave=str(e['componente'])+'|'+str(e['tipo'])
             conteos[clave]=conteos.get(clave,0)+1
-        resumen=dict(caso=args.caso,h=h,tiempo_final=tf,segundos=segundos,estadisticas=estad,contadores=detalle,cuentas_eventos=conteos,filas=len(datos),biblioteca_sha256=sha(Path(args.biblioteca)),politica=control)
+        resumen=dict(caso=args.caso,h=h,tiempo_final=tf,segundos=segundos,estadisticas=estad,contadores=detalle,cuentas_eventos=conteos,diagnosticos=diagnosticos,filas=len(datos),biblioteca_sha256=sha(Path(args.biblioteca)),politica=control)
         guardar(salida.with_suffix('.json'),resumen)
         if getattr(args,'perfil_ruta',None):
             _lib.rev_dump.argtypes=[ct.c_char_p];_lib.rev_dump(str(Path(args.perfil_ruta).resolve()).encode('utf-8'))
@@ -196,6 +197,7 @@ def main():
     p.add_argument('--caso',choices=list(CASOS));p.add_argument('--biblioteca');p.add_argument('--salida');p.add_argument('--divisor',type=float,default=1)
     p.add_argument('--pares',type=int,default=3)
     p.add_argument('--version-actual',default='actual')
+    p.add_argument('--version-base',default='v020')
     p.add_argument('--perfil-ruta')
     args=p.parse_args()
     if args.accion=='trabajador':trabajador(args)

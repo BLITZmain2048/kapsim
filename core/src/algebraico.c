@@ -22,7 +22,7 @@ int ks_algebraico(ks_circuito *c,double t,int lado,double *z) {
     for(i=0;i<n;i++)if(!c->dinamica[i])indices[m++]=i;
     ks_estampar(c,t,lado,e,k,b);
     for(i=0;i<c->nc;i++){clave^=(uint64_t)((nl?c->comp[i].modo:ks_modo_matriz(&c->comp[i]))+2);clave*=1099511628211ULL;}
-    for(i=0;i<c->ncache;i++)if(c->cache[i].valido&&c->cache[i].metodo==2&&c->cache[i].clave==clave) {
+    for(i=0;i<c->ncache&&!(nl&&c->newton_sin_reuso);i++)if(c->cache[i].valido&&c->cache[i].metodo==2&&c->cache[i].clave==clave) {
         int igual=1;
         for(j=0;j<c->nc;j++)if(c->cache[i].modos[j]!=(nl?c->comp[j].modo:ks_modo_matriz(&c->comp[j])))igual=0;
         if(igual){ca=&c->cache[i];lu=&ca->sistema;disponible=1;break;}
@@ -53,11 +53,11 @@ int ks_algebraico(ks_circuito *c,double t,int lado,double *z) {
     }
     for(it=0;it<30;it++) {
         double error=norma(c,t,k,b,z,r,jac,1),lambda=1;
-        int refrescar=!disponible||(isfinite(anterior)&&error>.3*anterior);
+        int refrescar=c->newton_sin_reuso||!disponible||(isfinite(anterior)&&error>.3*anterior);
         c->estad.iteraciones_newton++;
         if(error<1e-11){rc=0;break;}
         if(refrescar) {
-            if(!ca&&c->ncache) {
+            if(!ca&&c->ncache&&!c->newton_sin_reuso) {
                 int lru=0;
                 for(i=0;i<c->ncache;i++)if(!c->cache[i].valido){lru=i;break;}
                 else if(c->cache[i].uso<c->cache[lru].uso)lru=i;
@@ -75,7 +75,7 @@ int ks_algebraico(ks_circuito *c,double t,int lado,double *z) {
                 ca->clave=clave;ca->h=0;ca->metodo=2;ca->valido=1;
                 for(i=0;i<c->nc;i++)ca->modos[i]=c->comp[i].modo;
             }
-        }else c->estad.aciertos_cache++;
+        }else {if(ca)c->estad.aciertos_cache++;else c->reusos_newton++;}
         for(i=0;i<m;i++)rhs[i]=-r[indices[i]];
         ks_lu_densa.resolver(lu,rhs,m);
         if(ca)ca->uso=++c->uso;

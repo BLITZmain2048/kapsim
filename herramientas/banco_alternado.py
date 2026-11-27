@@ -1,4 +1,4 @@
-﻿"""Medición alternada en procesos nuevos, sin modificar la referencia congelada."""
+"""Medición alternada en procesos nuevos, sin modificar la referencia congelada."""
 from pathlib import Path
 import ctypes as ct
 import io,json,os,shutil,statistics,subprocess,sys,tarfile
@@ -59,7 +59,7 @@ def alternado(args):
     destino=(b.TRABAJO/args.etiqueta).resolve()
     if not destino.is_relative_to(b.TRABAJO.resolve()) or destino.exists():raise SystemExit('Elija una etiqueta nueva dentro de fase3')
     destino.mkdir(parents=True)
-    libs={k:biblioteca(v,destino/k) for k,v in [('A','v020'),('B',args.version_actual)]}
+    libs={k:biblioteca(v,destino/k) for k,v in [('A',args.version_base),('B',args.version_actual)]}
     resumen={}
     for caso in args.casos:
         resultados={'A':[],'B':[]}

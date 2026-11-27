@@ -282,7 +282,7 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
              * Reutilizarlo evita evaluar N y A*z dos veces en el mismo punto. */
             double norm=residuo_guardado?norma_guardada:residual(c,fin,a,rhs,out,r,NULL),lambda=1,norma_trial=INFINITY;
             residuo_guardado=0;
-            int refrescar=!c->nr_valido||(isfinite(norma_anterior)&&norm>.3*norma_anterior);
+            int refrescar=c->newton_sin_reuso||!c->nr_valido||(isfinite(norma_anterior)&&norm>.3*norma_anterior);
             c->estad.iteraciones_newton++;
             if(norm<1e-11)break;
             if(refrescar) {
@@ -292,7 +292,7 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
                 if(ks_factorizar(c,local,jac,n)){rc=-1;break;}
                 c->nr_valido=1;c->nr_h=h;c->nr_metodo=metodo;c->nr_firma=clave;
                 for(i=0;i<c->nc;i++)c->w_paso.indices[i]=c->comp[i].modo;
-            }else c->estad.aciertos_cache++;
+            }else c->reusos_newton++;
             for(i=0;i<n;i++)delta[i]=-r[i];
             ks_lu_densa.resolver(local,delta,n);
             do {

@@ -94,6 +94,9 @@ struct ks_circuito {
     int reinicio,cambio_evento;
     int masa_comprobada,masa_regular;
     int nr_valido,nr_metodo;double nr_h;uint64_t nr_firma;
+    int *superficies,nsuperficies,curva_control,hay_seno,limite_anotado,aviso_interior,newton_sin_reuso;
+    double limite_periodico;
+    uint64_t reusos_newton;
     Espacio w_paso,w_alg,w_denso,w_inicio;
     int *modos_work;size_t cap_modos_work;
     double *mat_mem;
@@ -139,6 +142,7 @@ struct ks_estado {
     ks_opciones op;
     double *historial;
     Registro *registro;
+    int limite_anotado,aviso_interior,newton_sin_reuso;uint64_t reusos_newton;
     Cache *cache;int ncache;uint64_t uso;
     Lineal nr;int nr_valido,nr_metodo,*nr_modos;double nr_h;uint64_t nr_firma;
 };
@@ -196,3 +200,7 @@ int ks_rango_copiar(Rango *d,const Rango *s);
 
 int ks_modo_matriz(const Componente *m);
 uint64_t ks_firma_lineal(const ks_circuito *c);
+
+int ks_preparar_superficies(ks_circuito *c);
+double ks_limite_superficies(ks_circuito *c,const double *z);
+void ks_fuentes_densas(ks_circuito *c,double t,int lado,double *z);
