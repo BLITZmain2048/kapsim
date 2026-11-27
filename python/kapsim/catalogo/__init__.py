@@ -42,6 +42,9 @@ class Definicion:
         from .compilacion import compilar_tipo
         return compilar_tipo(self,*args,**kw)
     def puertos_activos(self,p):
+        if self.constructor=='subsistema':
+            return tuple(Puerto(x['nombre'],x['dominio'],x['direccion'],tuple(x['posicion']),False) for x in p['interfaz'])
+        if self.constructor=='interfaz':return (Puerto('p',p['dominio'],p['direccion'],(40,0),False),)
         if self.constructor=='externo':
             return tuple(Puerto('p'+str(i),dom,posicion=(-40,20*i)) for i,dom in enumerate(p['dominios']))
         return tuple(q for q in self.puertos if not q.condicion or bool(p.get(q.condicion)))
@@ -149,3 +152,9 @@ def actualizar_esquema(ruta):
     panel=d['properties']['osciloscopios']['items']['properties']
     for clave in ('cursores','rango_t','rango_y'):panel[clave]={'type':'array','minItems':2,'maxItems':2,'items':{'type':'number'}}
     p.write_text(json.dumps(d,ensure_ascii=False,indent=2),'utf-8')
+
+# Bloques estructurales: se eliminan al aplanar, nunca se estampan en C.
+agregar('subsistema','Subsistema','Jerarquía',(),[par('interfaz',[],t='interfaz'),par('mascara',{},t='mascara')],constructor='subsistema',directo=False)
+agregar('puerto_subsistema','Puerto de subsistema','Jerarquía',(),[par('dominio','senal',t='enum',op=('electrico','rotacional','senal')),par('direccion','salida',t='enum',op=('entrada','salida','bidireccional'))],constructor='interfaz',directo=False)
+agregar('goto','Goto · enviar señal','Jerarquía',entradas(1),[par('etiqueta','senal',t='texto'),par('alcance','local',t='enum',op=('local','global'))],constructor='etiqueta',directo=False)
+agregar('from','From · recibir señal','Jerarquía',salida(),[par('etiqueta','senal',t='texto'),par('alcance','local',t='enum',op=('local','global'))],constructor='etiqueta',directo=False)

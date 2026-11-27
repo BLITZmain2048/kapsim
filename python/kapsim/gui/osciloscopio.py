@@ -26,6 +26,8 @@ def senal(res,doc,nombre):
  if nombre.startswith('v:'):
   _,nets,_=validar(doc);net=next((x for x in nets if x['nombre']==nombre[2:]),None)
   if net and net['referencia']:return np.zeros_like(res.t),'rad/s' if net['dominio']=='rotacional' else 'V'
+ from ..modelo.jerarquia import aplanar
+ doc=aplanar(doc)
  if nombre.startswith(('v@','i@','w@','T@')):
   pref,n=nombre.split('@',1);c=next(c for c in doc.componentes if c.nombre==n);ps,nets,mapa=validar(doc)
   ports=[q for q in obtener(c.tipo).puertos_activos(ps[c.id]) if q.dominio!='senal']
@@ -42,6 +44,8 @@ def senal(res,doc,nombre):
 def paneles_documento(doc):
  from ..modelo.documento import validar
  from ..catalogo import obtener
+ from ..modelo.jerarquia import aplanar
+ doc=aplanar(doc)
  _,nets,_=validar(doc);paneles=[dict(p) for p in doc.osciloscopios]
  for c in doc.componentes:
   if c.tipo!='osciloscopio':continue

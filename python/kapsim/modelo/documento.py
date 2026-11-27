@@ -1,4 +1,4 @@
-"""Documento JSON v1 y conectividad independiente del núcleo y de Qt."""
+"""Documento JSON v2 y conectividad independiente del núcleo y de Qt."""
 from dataclasses import dataclass,field,asdict
 from pathlib import Path
 import json,math,re,copy,uuid
@@ -14,6 +14,9 @@ class Componente:
     posicion:list=field(default_factory=lambda:[0,0])
     rotacion:int=0
     espejo:bool=False
+    contenido:dict|None=None
+    def __post_init__(self):
+        if self.tipo=="subsistema" and self.contenido is None:self.contenido={"formato":"kapsim","version":2}
 @dataclass
 class Cable:
     id:str
@@ -30,10 +33,12 @@ class Etiqueta:
     extremo:dict
     dominio:str='electrico'
     referencia:bool=False
+    alcance:str='local'
+    id:str=''
 @dataclass
 class Documento:
     formato:str='kapsim'
-    version:int=1
+    version:int=2
     componentes:list=field(default_factory=list)
     cables:list=field(default_factory=list)
     uniones:list=field(default_factory=list)
@@ -69,7 +74,8 @@ def migrar(d):
         for a,b in [('elementos','componentes'),('conexiones','cables')]:
             if a in d:d[b]=d.pop(a)
         d['version']=1
-    elif v!=1:raise ValueError('Versión no admitida: '+str(v))
+    elif v not in (1,2):raise ValueError('Versión no admitida: '+str(v))
+    d['version']=2
     return d
 
 def parametros(c,e):
@@ -77,7 +83,7 @@ def parametros(c,e):
     if not isinstance(c.parametros,dict):raise ValueError(c.nombre+': parámetros deben ser un objeto')
     if set(c.parametros)-set(permitidos):raise ValueError(c.nombre+': parámetro desconocido '+str(set(c.parametros)-set(permitidos)))
     def resolver(v,t):
-        if t in ('texto','enum'):return v
+        if t in ('texto','enum','interfaz','mascara'):return v
         if t=='booleano':
             if type(v) is not bool:raise ValueError('requiere booleano explícito')
             return v
@@ -114,6 +120,9 @@ def parametros(c,e):
         res['diferenciales']=[int(x) for x in res['diferenciales']]
         n=len(res['dominios'])+len(res['diferenciales'])
         if any(len(res[x])!=n or any(len(f)!=n for f in res[x]) for x in ('E','K')) or len(res['b'])!=n or (res['ic'] and len(res['ic'])!=len(res['diferenciales'])):raise ValueError(c.nombre+': dimensiones de descriptor incompatibles')
+    if c.tipo in ('subsistema','puerto_subsistema','goto','from'):
+        from .jerarquia import validar_especial
+        validar_especial(c,res)
     return res
 
 def extremo_clave(x):
@@ -171,7 +180,7 @@ def extraer_nodos(doc,ps=None):
 
 def validar(doc):
     """Valida estructura, parámetros, puertos, dominios y lazos de señales."""
-    if doc.formato!='kapsim' or doc.version!=1:raise ValueError('Formato o versión no admitidos')
+    if doc.formato!='kapsim' or doc.version!=2:raise ValueError('Formato o versión no admitidos')
     if len(doc.componentes)>512 or len(doc.cables)>8192 or len(doc.uniones)>8192:raise ValueError('Documento excede límites de tamaño')
     if not isinstance(doc.variables,dict) or not isinstance(doc.solver,dict) or not isinstance(doc.metadatos,dict) or not isinstance(doc.osciloscopios,list):raise ValueError('Variables, solver, metadatos u osciloscopios inválidos')
     if len(doc.variables)>512:raise ValueError('Demasiadas variables')
@@ -196,7 +205,7 @@ def validar(doc):
         if not isinstance(w.puntos,list) or any(not punto(p) for p in w.puntos):raise ValueError('Cable '+w.id+': puntos inválidos')
         if any(a[0]!=b[0] and a[1]!=b[1] for a,b in zip(w.puntos,w.puntos[1:])):raise ValueError('Cable '+w.id+': polilínea no ortogonal')
     for l in doc.etiquetas:
-        if l.dominio not in ('electrico','rotacional','senal') or not isinstance(l.nombre,str) or not re.fullmatch(r'[\w.-]{1,40}',l.nombre) or type(l.referencia) is not bool:raise ValueError('Etiqueta de nodo inválida')
+        if l.alcance not in ('local','global') or l.dominio not in ('electrico','rotacional','senal') or not isinstance(l.nombre,str) or not re.fullmatch(r'[\w.-]{1,40}',l.nombre) or type(l.referencia) is not bool:raise ValueError('Etiqueta de nodo inválida')
     if len(doc.osciloscopios)>32:raise ValueError('Máximo 32 paneles de osciloscopio')
     for panel in doc.osciloscopios:
         if not isinstance(panel,dict) or not isinstance(panel.get('nombre'),str) or len(panel['nombre'])>128 or not isinstance(panel.get('senales'),list) or len(panel['senales'])>64 or any(not isinstance(x,str) or len(x)>128 for x in panel['senales']):raise ValueError('Panel de osciloscopio inválido')
@@ -212,6 +221,9 @@ def validar(doc):
         elif k=='newton_sin_reuso':
             if type(v) is not bool:raise ValueError('newton_sin_reuso requiere bool')
         elif type(v) not in (int,float) or not math.isfinite(v) or v<0:raise ValueError('Opción de solver inválida: '+k)
+    if any(c.tipo in ('subsistema','goto','from') for c in doc.componentes):
+        from .jerarquia import aplanar
+        validar(aplanar(doc));nodos,mapa=extraer_nodos(doc,ps);return ps,nodos,mapa
     nodos,mapa=extraer_nodos(doc,ps);grafo={c.id:[] for c in doc.componentes}
     for nodo in nodos:
         if nodo['dominio']=='senal' and nodo['driver']:

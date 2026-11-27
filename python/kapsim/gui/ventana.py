@@ -6,7 +6,7 @@ from PySide6.QtCore import Qt,QTimer,QSettings,QMimeData,QSize
 from PySide6.QtGui import QAction,QKeySequence,QDrag,QShortcut
 from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QDockWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QLineEdit,QLabel,QTreeWidget,QTreeWidgetItem,QListWidget,QListWidgetItem,QScrollArea,QFileDialog,QMessageBox,QInputDialog,QDialog,QDialogButtonBox,QPlainTextEdit,QComboBox,QCheckBox,QSpinBox,QToolBar,QPushButton,QProgressBar,QStackedWidget,QListView,QToolButton)
 from ..catalogo import CATALOGO,obtener
-from ..modelo.documento import Documento,parametros,validar
+from ..modelo.documento import Documento,Etiqueta,parametros,validar
 from ..modelo.expresiones import Expresiones
 from ..modelo.netlist import importar
 from .documento import Sesion,guardar_borrador,carpeta_local,dominio_extremo,validar_para_editor
@@ -57,8 +57,28 @@ class Ventana(QMainWindow):
         estado=self.preferencias.value('estado_docks')
         if estado:self.restoreState(estado)
         self.dock_problemas.hide()
+        self.migas=QToolBar('Ruta de subsistemas',self);self.migas.setObjectName('Jerarquía');self.addToolBar(Qt.BottomToolBarArea,self.migas);self.lienzo.subsistemaSolicitado.connect(lambda id:self.entrar_subsistema(id));self.actualizar_migas()
         if archivo:self.abrir_archivo(archivo,confirmar=False)
         elif recuperar:QTimer.singleShot(0,self.ofrecer_recuperacion)
+    def actualizar_migas(self):
+        if not hasattr(self,'migas'):return
+        self.migas.clear();a=self.migas.addAction('⌂ Modelo');a.triggered.connect(lambda:self.volver_nivel(0));actual=self.sesion.raiz
+        for j,id in enumerate(self.sesion.ruta):
+            c=next(c for c in actual.componentes if c.id==id);a=self.migas.addAction('› '+c.nombre);a.triggered.connect(lambda marcado=False,n=j+1:self.volver_nivel(n));actual=self.sesion.en_ruta(self.sesion.raiz,self.sesion.ruta[:j+1])
+    def entrar_subsistema(self,id):
+        self.sesion.navegar(self.sesion.ruta+[id]);self.lienzo.ajustar()
+    def volver_nivel(self,n):
+        self.sesion.navegar(self.sesion.ruta[:n]);self.lienzo.ajustar()
+    def agrupar(self):
+        nombre,ok=QInputDialog.getText(self,'Agrupar selección','Nombre del subsistema',text=self.sesion.nombre_unico('Subsistema'))
+        if ok:
+            try:id=self.sesion.agrupar(self.lienzo.seleccion(),nombre);self.lienzo.seleccionar([id]);self.lienzo.ajustar()
+            except ValueError as e:self.aviso(str(e))
+    def desagrupar(self):
+        ids=self.lienzo.seleccion()
+        if len(ids)==1:
+            try:self.sesion.desagrupar(next(iter(ids)))
+            except ValueError as e:self.aviso(str(e))
     def dock(self,titulo,widget,area):
         d=QDockWidget(titulo,self);d.setObjectName(titulo);d.setWidget(widget);d.setMinimumWidth(245);self.addDockWidget(area,d);return d
     def crear_biblioteca(self):
@@ -90,12 +110,13 @@ class Ventana(QMainWindow):
         self.accion('variables','Variables del modelo…',None,self.variables);self.accion('opciones','Opciones del solver…',None,self.opciones)
         self.accion('tema','Cambiar tema',None,lambda:self.tema(not self.oscuro));self.accion('etiqueta','Etiqueta de nodo…','L',self.etiqueta_seleccion)
         self.accion('cancelar','Cancelar cable/selección','Escape',self.cancelar,'cable')
+        self.accion('agrupar','Agrupar en subsistema','Ctrl+G',self.agrupar,'duplicar');self.accion('desagrupar','Desagrupar subsistema','Ctrl+Shift+G',self.desagrupar,'duplicar')
     def crear_menus(self):
         archivo=self.menuBar().addMenu('Archivo')
         for n in ('nuevo','abrir','guardar','guardar_como','importar'):archivo.addAction(self.acciones[n])
         self.menu_recientes=archivo.addMenu('Recientes');archivo.addSeparator();salir=archivo.addAction('Salir');salir.setShortcut('Ctrl+Q');salir.triggered.connect(self.close)
         editar=self.menuBar().addMenu('Editar')
-        for n in ('deshacer','rehacer','copiar','pegar','duplicar','borrar','rotar','espejo'):editar.addAction(self.acciones[n])
+        for n in ('deshacer','rehacer','copiar','pegar','duplicar','borrar','rotar','espejo','agrupar','desagrupar'):editar.addAction(self.acciones[n])
         modelo=self.menuBar().addMenu('Modelo')
         for n in ('variables','opciones','cable','etiqueta'):modelo.addAction(self.acciones[n])
         ver=self.menuBar().addMenu('Vista');ver.addAction(self.acciones['ajustar']);ver.addAction(self.acciones['tema']);ver.addSeparator()
@@ -108,7 +129,8 @@ class Ventana(QMainWindow):
     def titulo(self):
         nombre=self.sesion.archivo.name if self.sesion.archivo else 'Sin título';self.setWindowTitle(nombre+(' *' if not self.sesion.pila.isClean() else '')+' — KAPSIM · Editor')
     def actualizar(self):
-        self._error_motor=None
+        self._error_motor=None;self.actualizar_migas()
+        self.actualizar_migas()
         if hasattr(self,'central') and self.sesion.doc.componentes:self.central.setCurrentIndex(0)
         self.titulo();self.estado_numero.setText(f'{len(self.sesion.doc.componentes)} componentes');self.inspeccionar();self.timer_problemas.start()
     def insertar(self,tipo):
@@ -218,9 +240,11 @@ class Ventana(QMainWindow):
         id=item.data(Qt.UserRole)
         if id and id in self.lienzo.escena.componentes:self.lienzo.seleccionar([id]);self.lienzo.ensureVisible(self.lienzo.escena.componentes[id],80,80)
     def etiqueta(self,extremo):
-        dom=dominio_extremo(self.sesion.doc,extremo) or 'electrico';nombre,ok=QInputDialog.getText(self,'Etiqueta de nodo','Nombre de red ('+dom+')')
+        dom=dominio_extremo(self.sesion.doc,extremo) or 'electrico';nombre,ok=QInputDialog.getText(self,'Etiqueta de nodo','Nombre de red ('+dom+', local; global:nombre para alcance global)')
         if ok and nombre:
-            try:self.sesion.etiquetar(extremo,nombre,dom,nombre in ('g','GND','ref'))
+            try:
+                alcance='global' if nombre.startswith('global:') else 'local';nombre=nombre.removeprefix('global:')
+                self.sesion.editar('Etiqueta de nodo',lambda d:d.etiquetas.append(Etiqueta(nombre,copy.deepcopy(extremo),dom,nombre in ('g','GND','ref'),alcance)))
             except ValueError as e:self.aviso(str(e))
     def etiqueta_seleccion(self):
         cs=[c for c in self.sesion.doc.componentes if c.id in self.lienzo.seleccion()]
@@ -261,7 +285,7 @@ class Ventana(QMainWindow):
             if p.suffix.lower()!='.kapsim':p=p.with_suffix('.kapsim')
         return self.guardar_en(p)
     def guardar_en(self,ruta):
-        try:guardar_borrador(self.sesion.doc,ruta);self.sesion.archivo=Path(ruta);self.sesion.pila.setClean();self.agregar_reciente(ruta);self.titulo();self.aviso('Esquema guardado');return True
+        try:guardar_borrador(self.sesion.raiz,ruta);self.sesion.archivo=Path(ruta);self.sesion.pila.setClean();self.agregar_reciente(ruta);self.titulo();self.aviso('Esquema guardado');return True
         except (OSError,ValueError) as e:QMessageBox.critical(self,'No se pudo guardar',str(e));return False
     def agregar_reciente(self,p):
         recientes=self.preferencias.value('recientes',[],type=list);s=str(Path(p).resolve());recientes=[s]+[x for x in recientes if x!=s];self.preferencias.setValue('recientes',recientes[:8]);self.cargar_recientes()
@@ -271,7 +295,7 @@ class Ventana(QMainWindow):
     def autoguardar(self):
         if self.sesion.pila.isClean():return
         try:
-            d=Documento.desde_dict(self.sesion.doc.a_dict());d.metadatos['_recuperacion']={'archivo':str(self.sesion.archivo or ''),'fecha':datetime.now(timezone.utc).isoformat()};guardar_borrador(d,self.archivo_recuperacion);self.aviso('Copia de recuperación actualizada')
+            d=Documento.desde_dict(self.sesion.raiz.a_dict());d.metadatos['_recuperacion']={'archivo':str(self.sesion.archivo or ''),'fecha':datetime.now(timezone.utc).isoformat()};guardar_borrador(d,self.archivo_recuperacion);self.aviso('Copia de recuperación actualizada')
         except (OSError,ValueError) as e:self.aviso('No se pudo autoguardar: '+str(e))
     def ofrecer_recuperacion(self):
         archivos=sorted((p for p in self.recuperacion.glob('*.kapsim') if p!=self.archivo_recuperacion),key=lambda p:p.stat().st_mtime,reverse=True)

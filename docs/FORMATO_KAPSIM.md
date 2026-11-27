@@ -30,3 +30,32 @@ exportación se prueban contra la misma API C. Ningún texto contiene callbacks.
 Desde 4B los documentos buck/boost recuperan exactamente 0.04 s. El reinicio usa
 un solo Euler si su punto medio no es representable. El ajuste histórico de 4A
 queda documentado en su informe; no se usa en el formato actual.
+
+
+## Versión 2: jerarquía y enlaces nominales
+
+La lectura migra automáticamente v0/v1 a v2. Un componente `subsistema` contiene
+`contenido` (otro documento), una lista `interfaz` de puertos con nombre, dominio,
+dirección, posición e id del `puerto_subsistema` interno, y `mascara` con variables
+numéricas/expresiones seguras aplicadas al contenido. Máximo 16 niveles; no se
+ejecuta código. Los parámetros de máscara se editan en el inspector y el nombre
+del bloque es su nombre de componente. El compilador aplana antes de crear C.
+
+Las etiquetas tienen `alcance: local|global` explícito (predeterminado local). Las
+locales se prefijan con la ruta del nivel; las globales unen niveles. `goto` recibe
+u0 y `from` entrega y; ambos llevan `etiqueta` y `alcance`. Se rechazan From sin
+Goto, emisores duplicados, dominios incompatibles y lazos algebraicos del plano.
+Los enlaces nominales no introducen incógnitas ni estados. En el diálogo de
+etiquetas, `global:nombre` selecciona el alcance global.
+
+Ctrl+G agrupa selección, Ctrl+Shift+G desagrupa un nivel. Doble clic entra y la
+barra inferior de migas vuelve a cualquier ancestro. La pila de deshacer pertenece
+al documento completo, también al editar dentro. Guardar conserva toda la raíz.
+Al agrupar un esquema previo se promueven sus etiquetas existentes a globales
+explícitas para conservar exactamente las conexiones previas; las nuevas siguen
+siendo locales por defecto. Se guardan el orden de componentes y etiquetas para
+conservar orden de estampado, columnas y caras de eventos.
+
+`esquema_v2.json` describe el formato recursivo; `esquema_v1.json` conserva la
+lectura anterior. Nombres de motor/red tienen el límite heredado de 40 bytes;
+los nombres locales duplicados de componentes se prefijan al aplanar.

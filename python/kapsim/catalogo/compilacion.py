@@ -24,6 +24,8 @@ def compilar_tipo(d,circuito,c,p,nodos,contexto):
 def compilar(doc):
     """Valida y compila el documento completo; libera el circuito ante cualquier error."""
     from .._motor import Circuito
+    from ..modelo.jerarquia import aplanar
+    doc=aplanar(doc)
     ps,nets,mapa=validar(doc);motor=Circuito();handles={};componentes={c.nombre:c for c in doc.componentes}
     try:
         for net in nets:

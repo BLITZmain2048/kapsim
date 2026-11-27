@@ -82,6 +82,7 @@ def validar_para_editor(doc):
     if not isinstance(grupos,list) or len(grupos)>128 or any(not isinstance(g,dict) or not isinstance(g.get('texto'),str) or len(g['texto'])>256 or not punto(g.get('posicion')) for g in grupos):raise ValueError('Grupos visuales inválidos')
     ids=[]
     for c in doc.componentes:
+        if c.tipo=='subsistema':validar_para_editor(c.contenido if isinstance(c.contenido,Documento) else Documento.desde_dict(c.contenido))
         obtener(c.tipo);ids.append(c.id)
         if not isinstance(c.nombre,str):raise ValueError('Nombre de componente inválido')
         if type(c.rotacion) is not int or c.rotacion not in (0,90,180,270) or type(c.espejo) is not bool or not punto(c.posicion):raise ValueError(c.nombre+': geometría inválida')
@@ -104,7 +105,8 @@ def guardar_borrador(doc,ruta):
 class Cambio(QUndoCommand):
     def __init__(self,sesion,texto,antes,despues):
         super().__init__(texto);self.sesion=sesion;self.antes=antes;self.despues=despues
-    def aplicar(self,d):self.sesion.doc=Documento.desde_dict(copy.deepcopy(d));self.sesion.cambiado.emit()
+    def aplicar(self,d):
+        self.sesion.raiz=Documento.desde_dict(copy.deepcopy(d));self.sesion.asegurar_ruta();self.sesion.cambiado.emit()
     def redo(self):self.aplicar(self.despues)
     def undo(self):self.aplicar(self.antes)
 
@@ -112,13 +114,42 @@ class Sesion(QObject):
     cambiado=Signal()
     aviso=Signal(str)
     def __init__(self,parent=None):
-        super().__init__(parent);self.doc=Documento();self.pila=QUndoStack(self);self.archivo=None
+        super().__init__(parent);self.raiz=Documento();self.ruta=[];self.pila=QUndoStack(self);self.archivo=None
+    @property
+    def doc(self):
+        return self.en_ruta(self.raiz,self.ruta)
+    @doc.setter
+    def doc(self,valor):
+        if not self.ruta:self.raiz=valor
+        else:
+            padre=self.en_ruta(self.raiz,self.ruta[:-1]);next(c for c in padre.componentes if c.id==self.ruta[-1]).contenido=valor
+    def en_ruta(self,raiz,ruta):
+        actual=raiz
+        for id in ruta:
+            c=next(c for c in actual.componentes if c.id==id and c.tipo=='subsistema')
+            if not isinstance(c.contenido,Documento):c.contenido=Documento.desde_dict(c.contenido)
+            actual=c.contenido
+        return actual
+    def asegurar_ruta(self):
+        while self.ruta:
+            try:self.en_ruta(self.raiz,self.ruta);break
+            except (StopIteration,ValueError):self.ruta.pop()
+    def navegar(self,ruta):
+        self.en_ruta(self.raiz,ruta);self.ruta=list(ruta);self.cambiado.emit()
+    def agrupar(self,ids,nombre='Subsistema'):
+        from ..modelo.jerarquia import agrupar
+        nuevos=[]
+        self.editar('Agrupar en subsistema',lambda d:nuevos.append(agrupar(d,ids,nombre)))
+        return nuevos[0]
+    def desagrupar(self,id):
+        from ..modelo.jerarquia import desagrupar
+        self.editar('Desagrupar subsistema',lambda d:desagrupar(d,id))
     def editar(self,texto,funcion):
-        antes=self.doc.a_dict();candidato=Documento.desde_dict(copy.deepcopy(antes));funcion(candidato);validar_para_editor(candidato);despues=candidato.a_dict()
+        antes=self.raiz.a_dict();candidato=Documento.desde_dict(copy.deepcopy(antes));funcion(self.en_ruta(candidato,self.ruta));validar_para_editor(candidato);despues=candidato.a_dict()
         if antes!=despues:self.pila.push(Cambio(self,texto,antes,despues))
     def establecer(self,doc,archivo=None):
         validar_para_editor(doc)
-        self.doc=doc;self.archivo=Path(archivo) if archivo else None;self.pila.clear();self.pila.setClean();self.cambiado.emit()
+        self.raiz=doc;self.ruta=[];self.archivo=Path(archivo) if archivo else None;self.pila.clear();self.pila.setClean();self.cambiado.emit()
     def nombre_unico(self,tipo,existentes=None):
         nombres=set(existentes or [c.nombre for c in self.doc.componentes]);prefijo=re.sub(r'[^A-Za-z0-9_]','',tipo) or 'C'
         prefijo={'tierra':'G','referencia_rotacional':'Ref','interruptor':'S','constante':'K'}.get(tipo,prefijo)

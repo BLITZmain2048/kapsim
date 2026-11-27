@@ -106,7 +106,7 @@ def crear_app(directorio,*,token=None,simultaneas=2,max_cola=32,max_duracion=300
     @app.get('/v1/info')
     def info():
         from .. import __version__
-        return {'producto':'KAPSIM','version':__version__,'formato_documento':1,'limites':{'simultaneas':simultaneas,'max_cola':max_cola,'segundos':max_duracion,'bytes':max_bytes}}
+        return {'producto':'KAPSIM','version':__version__,'formato_documento':2,'limites':{'simultaneas':simultaneas,'max_cola':max_cola,'segundos':max_duracion,'bytes':max_bytes}}
     @app.get('/v1/catalogo')
     def catalogo():return [d.a_dict() for d in CATALOGO.values()]
     @app.post('/v1/validar')

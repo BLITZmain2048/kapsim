@@ -30,7 +30,7 @@ class SimulacionGUI(QObject):
   if self.ids:return
   try:
    self.w._error_motor=None;self.w.validar_en_vivo()
-   self.resultados=[];self.documento=Documento.desde_dict(self.w.sesion.doc.a_dict());validar(self.documento)
+   self.resultados=[];self.documento=Documento.desde_dict(self.w.sesion.raiz.a_dict());validar(self.documento)
    docs=documentos or [self.documento]
    if self.gestor is None:self.gestor=Gestor(self.w.ruta_config/'simulaciones',simultaneas=2,max_duracion=300)
    self.ids=self.gestor.crear_lote(docs);self.etiquetas=etiquetas or ['Simulación'];self.t0=time.monotonic();self.resultados=[];self.w.lienzo.escena.errores=set();self.w.lienzo.escena.update();self.timer.start();self.ejecutar.setEnabled(False);self.detener.setEnabled(True);self.progreso.show();self.reloj.setText('Iniciando trabajador…')
@@ -70,10 +70,14 @@ class SimulacionGUI(QObject):
   if ids:w.lienzo.seleccionar(ids);w.lienzo.ensureVisible(w.lienzo.escena.componentes[ids[0]])
  def mostrar(self):
   if not self.resultados:self.w.aviso('Ejecute una simulación para abrir resultados.');return
-  v=Osciloscopio(self.resultados,self.documento,oscuro=self.w.oscuro,parent=self.w);v.configuracionCambiada.connect(lambda ps:self.w.sesion.editar('Configurar osciloscopios',lambda d:setattr(d,'osciloscopios',ps)));self.ventanas.append(v);dock=QDockWidget('Osciloscopio',self.w);dock.setObjectName('Osciloscopio'+str(len(self.docks)));v.setWindowFlags(Qt.Widget);dock.setWidget(v);self.w.addDockWidget(Qt.BottomDockWidgetArea,dock);dock.setFloating(True);dock.resize(1100,650);self.docks.append(dock);dock.show();v.show()
+  v=Osciloscopio(self.resultados,self.documento,oscuro=self.w.oscuro,parent=self.w);v.configuracionCambiada.connect(lambda ps:self.guardar_paneles(ps));self.ventanas.append(v);dock=QDockWidget('Osciloscopio',self.w);dock.setObjectName('Osciloscopio'+str(len(self.docks)));v.setWindowFlags(Qt.Widget);dock.setWidget(v);self.w.addDockWidget(Qt.BottomDockWidgetArea,dock);dock.setFloating(True);dock.resize(1100,650);self.docks.append(dock);dock.show();v.show()
+ def guardar_paneles(self,ps):
+  ruta=list(self.w.sesion.ruta);self.w.sesion.ruta=[]
+  try:self.w.sesion.editar('Configurar osciloscopios',lambda d:setattr(d,'osciloscopios',ps))
+  finally:self.w.sesion.ruta=ruta
  def sincronizar_config(self):
   if not self.resultados:return
-  try:ps=paneles_documento(self.w.sesion.doc)
+  try:ps=paneles_documento(self.w.sesion.raiz)
   except (ValueError,KeyError):return
   from .osciloscopio import senal
   for v in self.ventanas:
@@ -115,7 +119,7 @@ class SimulacionGUI(QObject):
   if not 1<=len(valores)<=32:raise ValueError('Use entre 1 y 32 valores')
   docs=[]
   for x in valores:
-   m=Modelo(Documento.desde_dict(self.w.sesion.doc.a_dict()));m.parametro(parametro,x);m.validar();docs.append(m.documento)
+   m=Modelo(Documento.desde_dict(self.w.sesion.raiz.a_dict()));m.parametro(parametro,x);m.validar();docs.append(m.documento)
   self.iniciar(documentos=docs,etiquetas=[parametro+'='+str(x) for x in valores])
  def tema(self,oscuro):
   for v in self.ventanas:v.tema(oscuro)

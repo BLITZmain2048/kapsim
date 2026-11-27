@@ -1,6 +1,6 @@
 {
   "formato": "kapsim",
-  "version": 1,
+  "version": 2,
   "componentes": [
     {
       "id": "fb447ef55c7f4b85b1c1ffbad75040d3",
@@ -14,7 +14,8 @@
         240
       ],
       "rotacion": 90,
-      "espejo": false
+      "espejo": false,
+      "contenido": null
     },
     {
       "id": "f318836837774e448094fe7a1634a4d2",
@@ -28,7 +29,8 @@
         700
       ],
       "rotacion": 0,
-      "espejo": false
+      "espejo": false,
+      "contenido": null
     },
     {
       "id": "8064fe709c4b4191bc402f05c993c113",
@@ -42,7 +44,8 @@
         860
       ],
       "rotacion": 0,
-      "espejo": false
+      "espejo": false,
+      "contenido": null
     },
     {
       "id": "bdfb767a9f434634bf40113962712dd5",
@@ -56,7 +59,8 @@
         700
       ],
       "rotacion": 0,
-      "espejo": false
+      "espejo": false,
+      "contenido": null
     },
     {
       "id": "f0ca25512ddb4deeb6db5d4f74a95821",
@@ -79,7 +83,8 @@
         860
       ],
       "rotacion": 0,
-      "espejo": false
+      "espejo": false,
+      "contenido": null
     },
     {
       "id": "124423df59d645bd805d9cd39ffb275b",
@@ -93,7 +98,8 @@
         700
       ],
       "rotacion": 0,
-      "espejo": false
+      "espejo": false,
+      "contenido": null
     },
     {
       "id": "74dba7446a05482c9802c70effb41e09",
@@ -107,7 +113,8 @@
         860
       ],
       "rotacion": 0,
-      "espejo": false
+      "espejo": false,
+      "contenido": null
     },
     {
       "id": "a5cebd8cee48400e8c05c32dec152efb",
@@ -123,7 +130,8 @@
         140
       ],
       "rotacion": 90,
-      "espejo": false
+      "espejo": false,
+      "contenido": null
     },
     {
       "id": "0cfc75f6508b427ca0227da366d927e9",
@@ -139,7 +147,8 @@
         400
       ],
       "rotacion": 90,
-      "espejo": false
+      "espejo": false,
+      "contenido": null
     },
     {
       "id": "932da299c273446d84f09e95dc1b3b2d",
@@ -155,7 +164,8 @@
         140
       ],
       "rotacion": 90,
-      "espejo": false
+      "espejo": false,
+      "contenido": null
     },
     {
       "id": "be9b348e423a4b4cbfd2ef59552e2d38",
@@ -171,7 +181,8 @@
         400
       ],
       "rotacion": 90,
-      "espejo": false
+      "espejo": false,
+      "contenido": null
     },
     {
       "id": "cdb3a8d95e634c01b347d20c39488518",
@@ -186,7 +197,8 @@
         270
       ],
       "rotacion": 0,
-      "espejo": false
+      "espejo": false,
+      "contenido": null
     },
     {
       "id": "747d95211e794182b19b582465272ff4",
@@ -200,7 +212,8 @@
         270
       ],
       "rotacion": 0,
-      "espejo": false
+      "espejo": false,
+      "contenido": null
     },
     {
       "id": "688846377f434caaa656acb204e02d68",
@@ -212,295 +225,251 @@
         530
       ],
       "rotacion": 0,
-      "espejo": false
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "f04d728ece2740c6a750cbea5c32ad1b",
+      "tipo": "goto",
+      "nombre": "Goto_0",
+      "parametros": {
+        "etiqueta": "d_y",
+        "alcance": "global"
+      },
+      "posicion": [
+        260,
+        700
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "67559a87157e45d2810db4866628f584",
+      "tipo": "from",
+      "nombre": "From_1",
+      "parametros": {
+        "etiqueta": "d_y",
+        "alcance": "global"
+      },
+      "posicion": [
+        280,
+        700
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "cf3203a184aa442b9441f88e1eee856d",
+      "tipo": "goto",
+      "nombre": "Goto_2",
+      "parametros": {
+        "etiqueta": "uno_y",
+        "alcance": "global"
+      },
+      "posicion": [
+        260,
+        860
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "18ebd4e074ba4bf69082c5450b313967",
+      "tipo": "from",
+      "nombre": "From_3",
+      "parametros": {
+        "etiqueta": "uno_y",
+        "alcance": "global"
+      },
+      "posicion": [
+        520,
+        860
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "456ba51c27124466acdccce350b9c7af",
+      "tipo": "goto",
+      "nombre": "Goto_4",
+      "parametros": {
+        "etiqueta": "PWM_y",
+        "alcance": "global"
+      },
+      "posicion": [
+        500,
+        700
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "0ee7f2a36dab4434bfed94bb1cad68f5",
+      "tipo": "from",
+      "nombre": "From_5",
+      "parametros": {
+        "etiqueta": "PWM_y",
+        "alcance": "global"
+      },
+      "posicion": [
+        520,
+        880
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "8852a07759164d5aae7c7576aae514f0",
+      "tipo": "from",
+      "nombre": "From_6",
+      "parametros": {
+        "etiqueta": "PWM_y",
+        "alcance": "global"
+      },
+      "posicion": [
+        770,
+        700
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "d269f461ff7140c598de5abfefa3e3e6",
+      "tipo": "goto",
+      "nombre": "Goto_7",
+      "parametros": {
+        "etiqueta": "complemento_y",
+        "alcance": "global"
+      },
+      "posicion": [
+        740,
+        860
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "68b4cfb8c2954f66b1250efe3dbfd1af",
+      "tipo": "from",
+      "nombre": "From_8",
+      "parametros": {
+        "etiqueta": "complemento_y",
+        "alcance": "global"
+      },
+      "posicion": [
+        990,
+        860
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "21b01343d0ae47868092df5734f50dc4",
+      "tipo": "goto",
+      "nombre": "Goto_9",
+      "parametros": {
+        "etiqueta": "G1_y",
+        "alcance": "global"
+      },
+      "posicion": [
+        990,
+        700
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "5af7346760bc4bc0a6e71b7f1bb208c8",
+      "tipo": "from",
+      "nombre": "From_10",
+      "parametros": {
+        "etiqueta": "G1_y",
+        "alcance": "global"
+      },
+      "posicion": [
+        370,
+        140
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "7d7ef2d7568c4abe9ffef1852a27cefe",
+      "tipo": "from",
+      "nombre": "From_11",
+      "parametros": {
+        "etiqueta": "G1_y",
+        "alcance": "global"
+      },
+      "posicion": [
+        1070,
+        400
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "5b25ecc1caa94d63820860828095cc82",
+      "tipo": "goto",
+      "nombre": "Goto_12",
+      "parametros": {
+        "etiqueta": "G2_y",
+        "alcance": "global"
+      },
+      "posicion": [
+        1210,
+        860
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "88d9cb7444e04323b95be1d388ec3ee1",
+      "tipo": "from",
+      "nombre": "From_13",
+      "parametros": {
+        "etiqueta": "G2_y",
+        "alcance": "global"
+      },
+      "posicion": [
+        370,
+        400
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "7bc1923d98e741fb940c6ec17a43f204",
+      "tipo": "from",
+      "nombre": "From_14",
+      "parametros": {
+        "etiqueta": "G2_y",
+        "alcance": "global"
+      },
+      "posicion": [
+        1070,
+        140
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
     }
   ],
   "cables": [
-    {
-      "id": "9d2e674b62cc4d228e0fdc1c0f55b2c7",
-      "desde": {
-        "componente": "f318836837774e448094fe7a1634a4d2",
-        "puerto": "y"
-      },
-      "hasta": {
-        "componente": "bdfb767a9f434634bf40113962712dd5",
-        "puerto": "u0"
-      },
-      "puntos": [
-        [
-          190,
-          700
-        ],
-        [
-          270,
-          700
-        ],
-        [
-          270,
-          700
-        ],
-        [
-          350,
-          700
-        ]
-      ]
-    },
-    {
-      "id": "9091e003498f4f1ea29fbd425496377a",
-      "desde": {
-        "componente": "8064fe709c4b4191bc402f05c993c113",
-        "puerto": "y"
-      },
-      "hasta": {
-        "componente": "f0ca25512ddb4deeb6db5d4f74a95821",
-        "puerto": "u0"
-      },
-      "puntos": [
-        [
-          190,
-          860
-        ],
-        [
-          390,
-          860
-        ],
-        [
-          390,
-          860
-        ],
-        [
-          590,
-          860
-        ]
-      ]
-    },
-    {
-      "id": "749b6091995a4f9e9ee2fb181780fd9d",
-      "desde": {
-        "componente": "bdfb767a9f434634bf40113962712dd5",
-        "puerto": "y"
-      },
-      "hasta": {
-        "componente": "f0ca25512ddb4deeb6db5d4f74a95821",
-        "puerto": "u1"
-      },
-      "puntos": [
-        [
-          430,
-          700
-        ],
-        [
-          510,
-          700
-        ],
-        [
-          510,
-          880
-        ],
-        [
-          590,
-          880
-        ]
-      ]
-    },
-    {
-      "id": "e5f89b71d71c4355933897ae2eca5e27",
-      "desde": {
-        "componente": "bdfb767a9f434634bf40113962712dd5",
-        "puerto": "y"
-      },
-      "hasta": {
-        "componente": "124423df59d645bd805d9cd39ffb275b",
-        "puerto": "u0"
-      },
-      "puntos": [
-        [
-          430,
-          700
-        ],
-        [
-          640,
-          700
-        ],
-        [
-          640,
-          700
-        ],
-        [
-          840,
-          700
-        ]
-      ]
-    },
-    {
-      "id": "67cdb6eb37154314b7f3ee5f73c4190a",
-      "desde": {
-        "componente": "f0ca25512ddb4deeb6db5d4f74a95821",
-        "puerto": "y"
-      },
-      "hasta": {
-        "componente": "74dba7446a05482c9802c70effb41e09",
-        "puerto": "u0"
-      },
-      "puntos": [
-        [
-          670,
-          860
-        ],
-        [
-          860,
-          860
-        ],
-        [
-          860,
-          860
-        ],
-        [
-          1060,
-          860
-        ]
-      ]
-    },
-    {
-      "id": "f3f33aaa83a64526a5a4ed5853656176",
-      "desde": {
-        "componente": "124423df59d645bd805d9cd39ffb275b",
-        "puerto": "y"
-      },
-      "hasta": {
-        "componente": "a5cebd8cee48400e8c05c32dec152efb",
-        "puerto": "u0"
-      },
-      "puntos": [
-        [
-          920,
-          700
-        ],
-        [
-          950,
-          700
-        ],
-        [
-          950,
-          810
-        ],
-        [
-          410,
-          810
-        ],
-        [
-          410,
-          140
-        ],
-        [
-          440,
-          140
-        ]
-      ]
-    },
-    {
-      "id": "577eec7d345e47438f64cba42e3cdf68",
-      "desde": {
-        "componente": "74dba7446a05482c9802c70effb41e09",
-        "puerto": "y"
-      },
-      "hasta": {
-        "componente": "0cfc75f6508b427ca0227da366d927e9",
-        "puerto": "u0"
-      },
-      "puntos": [
-        [
-          1140,
-          860
-        ],
-        [
-          1170,
-          860
-        ],
-        [
-          1170,
-          990
-        ],
-        [
-          410,
-          990
-        ],
-        [
-          410,
-          400
-        ],
-        [
-          440,
-          400
-        ]
-      ]
-    },
-    {
-      "id": "d84cce6b7c0a469c85847b524b3181b4",
-      "desde": {
-        "componente": "74dba7446a05482c9802c70effb41e09",
-        "puerto": "y"
-      },
-      "hasta": {
-        "componente": "932da299c273446d84f09e95dc1b3b2d",
-        "puerto": "u0"
-      },
-      "puntos": [
-        [
-          1140,
-          860
-        ],
-        [
-          1170,
-          860
-        ],
-        [
-          1170,
-          1010
-        ],
-        [
-          1110,
-          1010
-        ],
-        [
-          1110,
-          140
-        ],
-        [
-          1140,
-          140
-        ]
-      ]
-    },
-    {
-      "id": "588eae0bed794e4b92e27ab97c0c7a1c",
-      "desde": {
-        "componente": "124423df59d645bd805d9cd39ffb275b",
-        "puerto": "y"
-      },
-      "hasta": {
-        "componente": "be9b348e423a4b4cbfd2ef59552e2d38",
-        "puerto": "u0"
-      },
-      "puntos": [
-        [
-          920,
-          700
-        ],
-        [
-          1030,
-          700
-        ],
-        [
-          1030,
-          400
-        ],
-        [
-          1140,
-          400
-        ]
-      ]
-    },
     {
       "id": "937b1e8f0540483fbafcd807a2bfd5ae",
       "desde": {
@@ -511,6 +480,10 @@
         "union": "c2617f0bb23e4e2ba191871fc024bd98"
       },
       "puntos": [
+        [
+          80,
+          280
+        ],
         [
           80,
           280
@@ -537,6 +510,10 @@
         ],
         [
           400,
+          440
+        ],
+        [
+          400,
           530
         ]
       ]
@@ -551,6 +528,10 @@
         "union": "ea5942524c8041db9687c34e91db6e82"
       },
       "puntos": [
+        [
+          1100,
+          440
+        ],
         [
           1100,
           440
@@ -577,6 +558,10 @@
         [
           400,
           530
+        ],
+        [
+          400,
+          530
         ]
       ]
     },
@@ -596,6 +581,10 @@
         [
           1100,
           530
+        ],
+        [
+          1100,
+          530
         ]
       ]
     },
@@ -609,6 +598,10 @@
         "union": "3ee1ac502c374169897a832bf57353f7"
       },
       "puntos": [
+        [
+          80,
+          200
+        ],
         [
           80,
           200
@@ -635,6 +628,10 @@
         ],
         [
           400,
+          100
+        ],
+        [
+          400,
           20
         ]
       ]
@@ -649,6 +646,10 @@
         "union": "64848300d6b5426fb9bd5da24c6bf9b2"
       },
       "puntos": [
+        [
+          1100,
+          100
+        ],
         [
           1100,
           100
@@ -675,6 +676,10 @@
         [
           400,
           20
+        ],
+        [
+          400,
+          20
         ]
       ]
     },
@@ -689,6 +694,10 @@
       "puntos": [
         [
           400,
+          20
+        ],
+        [
+          1100,
           20
         ],
         [
@@ -713,6 +722,10 @@
         ],
         [
           400,
+          180
+        ],
+        [
+          400,
           270
         ]
       ]
@@ -727,6 +740,10 @@
         "union": "b1f1f1147c354dd189c69383d51f4a21"
       },
       "puntos": [
+        [
+          400,
+          360
+        ],
         [
           400,
           360
@@ -754,6 +771,10 @@
         [
           580,
           270
+        ],
+        [
+          580,
+          270
         ]
       ]
     },
@@ -766,6 +787,10 @@
         "union": "b1f1f1147c354dd189c69383d51f4a21"
       },
       "puntos": [
+        [
+          400,
+          270
+        ],
         [
           400,
           270
@@ -792,6 +817,10 @@
         [
           580,
           270
+        ],
+        [
+          580,
+          270
         ]
       ]
     },
@@ -805,6 +834,10 @@
         "union": "5287a946f4e04e768f560780ea09bd4a"
       },
       "puntos": [
+        [
+          1100,
+          180
+        ],
         [
           1100,
           180
@@ -825,6 +858,10 @@
         "union": "945f33098ae74c5e8fd3503059287e56"
       },
       "puntos": [
+        [
+          1100,
+          360
+        ],
         [
           1100,
           360
@@ -852,6 +889,10 @@
         [
           890,
           270
+        ],
+        [
+          890,
+          270
         ]
       ]
     },
@@ -871,6 +912,10 @@
         [
           1100,
           270
+        ],
+        [
+          1100,
+          270
         ]
       ]
     },
@@ -883,6 +928,10 @@
         "union": "945f33098ae74c5e8fd3503059287e56"
       },
       "puntos": [
+        [
+          1100,
+          270
+        ],
         [
           1100,
           270
@@ -910,6 +959,10 @@
         [
           660,
           270
+        ],
+        [
+          660,
+          270
         ]
       ]
     },
@@ -923,6 +976,10 @@
         "union": "039ad13b260342ed95020aaff700cb72"
       },
       "puntos": [
+        [
+          810,
+          270
+        ],
         [
           810,
           270
@@ -944,6 +1001,10 @@
       "puntos": [
         [
           660,
+          270
+        ],
+        [
+          810,
           270
         ],
         [
@@ -973,6 +1034,381 @@
         [
           80,
           530
+        ]
+      ]
+    },
+    {
+      "id": "422002acfab240a1a729043db9902f0d",
+      "desde": {
+        "componente": "f318836837774e448094fe7a1634a4d2",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "f04d728ece2740c6a750cbea5c32ad1b",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          190,
+          700
+        ],
+        [
+          220,
+          700
+        ],
+        [
+          220,
+          700
+        ]
+      ]
+    },
+    {
+      "id": "54cf0011388143b4a91834655e46c832",
+      "desde": {
+        "componente": "67559a87157e45d2810db4866628f584",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "bdfb767a9f434634bf40113962712dd5",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          320,
+          700
+        ],
+        [
+          350,
+          700
+        ],
+        [
+          350,
+          700
+        ]
+      ]
+    },
+    {
+      "id": "6461468ce2d54535b65487e08237d12c",
+      "desde": {
+        "componente": "8064fe709c4b4191bc402f05c993c113",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "cf3203a184aa442b9441f88e1eee856d",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          190,
+          860
+        ],
+        [
+          220,
+          860
+        ],
+        [
+          220,
+          860
+        ]
+      ]
+    },
+    {
+      "id": "8771b616468e41068e06fa48ffa7d3e3",
+      "desde": {
+        "componente": "18ebd4e074ba4bf69082c5450b313967",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "f0ca25512ddb4deeb6db5d4f74a95821",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          560,
+          860
+        ],
+        [
+          590,
+          860
+        ],
+        [
+          590,
+          860
+        ]
+      ]
+    },
+    {
+      "id": "a4986419f80d4fafbfe9a760e856bc10",
+      "desde": {
+        "componente": "bdfb767a9f434634bf40113962712dd5",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "456ba51c27124466acdccce350b9c7af",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          430,
+          700
+        ],
+        [
+          460,
+          700
+        ],
+        [
+          460,
+          700
+        ]
+      ]
+    },
+    {
+      "id": "c1ff12a0308b42d0af5877c772544917",
+      "desde": {
+        "componente": "0ee7f2a36dab4434bfed94bb1cad68f5",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "f0ca25512ddb4deeb6db5d4f74a95821",
+        "puerto": "u1"
+      },
+      "puntos": [
+        [
+          560,
+          880
+        ],
+        [
+          590,
+          880
+        ],
+        [
+          590,
+          880
+        ]
+      ]
+    },
+    {
+      "id": "5c5d38d2f32e479f995201d8ff6262ad",
+      "desde": {
+        "componente": "8852a07759164d5aae7c7576aae514f0",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "124423df59d645bd805d9cd39ffb275b",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          810,
+          700
+        ],
+        [
+          840,
+          700
+        ],
+        [
+          840,
+          700
+        ]
+      ]
+    },
+    {
+      "id": "b22cf9b51f8f4dcfb6f41101025cc33b",
+      "desde": {
+        "componente": "f0ca25512ddb4deeb6db5d4f74a95821",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "d269f461ff7140c598de5abfefa3e3e6",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          670,
+          860
+        ],
+        [
+          700,
+          860
+        ],
+        [
+          700,
+          860
+        ]
+      ]
+    },
+    {
+      "id": "af5d5cd3847f4175b154e09192471aff",
+      "desde": {
+        "componente": "68b4cfb8c2954f66b1250efe3dbfd1af",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "74dba7446a05482c9802c70effb41e09",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          1030,
+          860
+        ],
+        [
+          1060,
+          860
+        ],
+        [
+          1060,
+          860
+        ]
+      ]
+    },
+    {
+      "id": "7f949773870f40ae99cadbd82ec2adc1",
+      "desde": {
+        "componente": "124423df59d645bd805d9cd39ffb275b",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "21b01343d0ae47868092df5734f50dc4",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          920,
+          700
+        ],
+        [
+          950,
+          700
+        ],
+        [
+          950,
+          700
+        ]
+      ]
+    },
+    {
+      "id": "3712fcda10074687b2743fdc7933fbb0",
+      "desde": {
+        "componente": "5af7346760bc4bc0a6e71b7f1bb208c8",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "a5cebd8cee48400e8c05c32dec152efb",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          410,
+          140
+        ],
+        [
+          440,
+          140
+        ],
+        [
+          440,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "e917d81955244364b71599cd91f61528",
+      "desde": {
+        "componente": "7d7ef2d7568c4abe9ffef1852a27cefe",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "be9b348e423a4b4cbfd2ef59552e2d38",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          1110,
+          400
+        ],
+        [
+          1140,
+          400
+        ],
+        [
+          1140,
+          400
+        ]
+      ]
+    },
+    {
+      "id": "5087761ea0b54d269b1220425231ea6a",
+      "desde": {
+        "componente": "74dba7446a05482c9802c70effb41e09",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "5b25ecc1caa94d63820860828095cc82",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          1140,
+          860
+        ],
+        [
+          1170,
+          860
+        ],
+        [
+          1170,
+          860
+        ]
+      ]
+    },
+    {
+      "id": "6580d8f44ab24220adb03aefdcf6c98d",
+      "desde": {
+        "componente": "88d9cb7444e04323b95be1d388ec3ee1",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "0cfc75f6508b427ca0227da366d927e9",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          410,
+          400
+        ],
+        [
+          440,
+          400
+        ],
+        [
+          440,
+          400
+        ]
+      ]
+    },
+    {
+      "id": "5e38099bb5fb4dd8ad648346ca939426",
+      "desde": {
+        "componente": "7bc1923d98e741fb940c6ec17a43f204",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "932da299c273446d84f09e95dc1b3b2d",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          1110,
+          140
+        ],
+        [
+          1140,
+          140
+        ],
+        [
+          1140,
+          140
         ]
       ]
     }
@@ -1085,7 +1521,9 @@
         "puerto": "n"
       },
       "dominio": "electrico",
-      "referencia": true
+      "referencia": true,
+      "alcance": "local",
+      "id": ""
     },
     {
       "nombre": "g",
@@ -1094,7 +1532,9 @@
         "puerto": "n"
       },
       "dominio": "electrico",
-      "referencia": true
+      "referencia": true,
+      "alcance": "local",
+      "id": ""
     },
     {
       "nombre": "g",
@@ -1103,7 +1543,9 @@
         "puerto": "n"
       },
       "dominio": "electrico",
-      "referencia": true
+      "referencia": true,
+      "alcance": "local",
+      "id": ""
     },
     {
       "nombre": "bus",
@@ -1112,7 +1554,9 @@
         "puerto": "p"
       },
       "dominio": "electrico",
-      "referencia": false
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
     },
     {
       "nombre": "bus",
@@ -1121,7 +1565,9 @@
         "puerto": "p"
       },
       "dominio": "electrico",
-      "referencia": false
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
     },
     {
       "nombre": "bus",
@@ -1130,7 +1576,9 @@
         "puerto": "p"
       },
       "dominio": "electrico",
-      "referencia": false
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
     },
     {
       "nombre": "a",
@@ -1139,7 +1587,9 @@
         "puerto": "n"
       },
       "dominio": "electrico",
-      "referencia": false
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
     },
     {
       "nombre": "a",
@@ -1148,7 +1598,9 @@
         "puerto": "p"
       },
       "dominio": "electrico",
-      "referencia": false
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
     },
     {
       "nombre": "a",
@@ -1157,7 +1609,9 @@
         "puerto": "p"
       },
       "dominio": "electrico",
-      "referencia": false
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
     },
     {
       "nombre": "b",
@@ -1166,7 +1620,9 @@
         "puerto": "n"
       },
       "dominio": "electrico",
-      "referencia": false
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
     },
     {
       "nombre": "b",
@@ -1175,7 +1631,9 @@
         "puerto": "p"
       },
       "dominio": "electrico",
-      "referencia": false
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
     },
     {
       "nombre": "b",
@@ -1184,7 +1642,9 @@
         "puerto": "n"
       },
       "dominio": "electrico",
-      "referencia": false
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
     },
     {
       "nombre": "rl",
@@ -1193,7 +1653,9 @@
         "puerto": "n"
       },
       "dominio": "electrico",
-      "referencia": false
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
     },
     {
       "nombre": "rl",
@@ -1202,7 +1664,9 @@
         "puerto": "p"
       },
       "dominio": "electrico",
-      "referencia": false
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
     }
   ],
   "variables": {},

@@ -1263,3 +1263,61 @@ Categoría: Medidores. Constructor: scope.
 |---|---|---|---|---|---|
 
 Medibles: Sin columna propia; utilice potenciales de red o medidores
+
+## subsistema — Subsistema
+
+Categoría: Jerarquía. Constructor: subsistema.
+
+| Puerto | Dominio | Dirección | Posición |
+|---|---|---|---|
+
+| Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
+|---|---|---|---|---|---|
+| interfaz | interfaz | 1 | [] | None .. None | True |
+| mascara | mascara | 1 | {} | None .. None | True |
+
+Medibles: Sin columna propia; utilice potenciales de red o medidores
+
+## puerto_subsistema — Puerto de subsistema
+
+Categoría: Jerarquía. Constructor: interfaz.
+
+| Puerto | Dominio | Dirección | Posición |
+|---|---|---|---|
+
+| Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
+|---|---|---|---|---|---|
+| dominio | enum | 1 | senal | None .. None | False |
+| direccion | enum | 1 | salida | None .. None | False |
+
+Medibles: Sin columna propia; utilice potenciales de red o medidores
+
+## goto — Goto · enviar señal
+
+Categoría: Jerarquía. Constructor: etiqueta.
+
+| Puerto | Dominio | Dirección | Posición |
+|---|---|---|---|
+| u0 | senal | entrada | (-40, 0) |
+
+| Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
+|---|---|---|---|---|---|
+| etiqueta | texto | 1 | senal | None .. None | False |
+| alcance | enum | 1 | local | None .. None | False |
+
+Medibles: Sin columna propia; utilice potenciales de red o medidores
+
+## from — From · recibir señal
+
+Categoría: Jerarquía. Constructor: etiqueta.
+
+| Puerto | Dominio | Dirección | Posición |
+|---|---|---|---|
+| y | senal | salida | (40, 0) |
+
+| Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
+|---|---|---|---|---|---|
+| etiqueta | texto | 1 | senal | None .. None | False |
+| alcance | enum | 1 | local | None .. None | False |
+
+Medibles: Sin columna propia; utilice potenciales de red o medidores

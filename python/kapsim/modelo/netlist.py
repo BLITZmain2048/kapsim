@@ -116,7 +116,8 @@ def importar(ruta):
 
 def exportar(modelo,ruta):
     """Exporta a .ksim sin máquinas. Rechaza extensiones sin sintaxis C equivalente."""
-    doc=modelo.documento;ps,nodos,mapa=validar(doc);lineas=['ksim 1']
+    from .jerarquia import aplanar
+    doc=aplanar(modelo.documento);ps,nodos,mapa=validar(doc);lineas=['ksim 1']
     if any(obtener(c.tipo).constructor=='maquina' for c in doc.componentes):raise ValueError('El formato .ksim no admite máquinas; utilice .kapsim')
     for n in nodos:
         if n['dominio']!='senal':lineas.append('nodo '+n['nombre']+' '+n['dominio']+(' referencia' if n['referencia'] else ''))

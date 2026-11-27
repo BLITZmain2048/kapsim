@@ -36,23 +36,28 @@ class ComponenteItem(QGraphicsItem):
         self.setFlags(QGraphicsItem.ItemIsSelectable|QGraphicsItem.ItemIsMovable|QGraphicsItem.ItemSendsGeometryChanges)
         self.setPos(*c.posicion);self.setZValue(2);self.setToolTip(c.nombre+' · '+obtener(c.tipo).nombre)
     def boundingRect(self):
-        pts=[puerto_local(self.c,q) for q in self.puertos];xs=[-70,100]+[p.x() for p in pts];ys=[-80,65]+[p.y()+20 for p in pts]
+        pts=[puerto_local(self.c,q) for q in self.puertos];xs=([-115,115] if self.c.tipo=='subsistema' else [-70,100])+[p.x() for p in pts];ys=[-80,65]+[p.y()+20 for p in pts]
         return QRectF(min(xs)-10,min(ys)-10,max(xs)-min(xs)+30,max(ys)-min(ys)+20)
     def shape(self):
-        p=QPainterPath();p.addRect(QRectF(-34,-34,68,68));return p
+        p=QPainterPath();p.addRect(QRectF(-100,-max(110,2*max((abs(q.posicion[1]) for q in self.puertos),default=30))/2,200,max(110,2*max((abs(q.posicion[1]) for q in self.puertos),default=30))) if self.c.tipo=='subsistema' else QRectF(-34,-34,68,68));return p
     def paint(self,p,opcion,widget=None):
         escena=self.scene();texto=QColor('#e5edf7' if escena.oscuro else '#24334a');p.setRenderHint(QPainter.Antialiasing)
         if self.isSelected():p.setPen(QPen(QColor('#60a5fa'),1.2,Qt.DashLine));p.setBrush(QColor(96,165,250,20));p.drawRoundedRect(QRectF(-46,-46,92,92),8,8)
         if self.id in getattr(escena,'errores',set()):p.setPen(QPen(QColor('#ef4444'),3));p.setBrush(Qt.NoBrush);p.drawRoundedRect(QRectF(-43,-43,86,86),5,5)
         p.save();p.rotate(self.c.rotacion);p.scale(-1 if self.c.espejo else 1,1);p.setPen(QPen(texto,1.8));p.setBrush(Qt.NoBrush)
         params=dict(self.c.parametros)
+        params['_nombre']=self.c.nombre
+        if self.c.tipo=='subsistema':params['_alto']=max(110,2*max((abs(q.posicion[1]) for q in self.puertos),default=30))
         params['_controlada']='u0' in self.conectados
         if self.glifo:params['_glifo']=self.glifo
         pintar(p,self.c.tipo,params,texto.name(),self.c.rotacion,self.c.espejo)
         p.restore()
         for q in self.puertos:
             if not q.obligatorio and q.nombre not in self.conectados and not self.isSelected():continue
-            xy=puerto_local(self.c,q);p.setPen(QPen(QColor(COLORES[q.dominio]),1.5));p.setBrush(QBrush(QColor(escena.fondo)));p.drawEllipse(xy,3.5,3.5)
+            xy=puerto_local(self.c,q)
+            if self.c.tipo=='subsistema':
+                alto=max(110,2*max((abs(q.posicion[1]) for q in self.puertos),default=30));b=QPointF(max(-100,min(100,xy.x())),max(-alto/2,min(alto/2,xy.y())));p.setPen(QPen(QColor(COLORES[q.dominio]),1.5));p.drawLine(xy,b)
+            p.setPen(QPen(QColor(COLORES[q.dominio]),1.5));p.setBrush(QBrush(QColor(escena.fondo)));p.drawEllipse(xy,3.5,3.5)
             if self.isSelected():
                 fuente=p.font();fuente.setPointSizeF(9);p.setFont(fuente);ancho=p.fontMetrics().horizontalAdvance(q.nombre)
                 p.drawText(QPointF(xy.x()-ancho-7 if xy.x()<0 else xy.x()+7,xy.y()+4),q.nombre)
@@ -140,9 +145,9 @@ class Escena(QGraphicsScene):
                 t.setData(2,color or 'auto');t.setCacheMode(QGraphicsItem.DeviceCoordinateCache);t.setZValue(5);return t
             for c in self.sesion.doc.componentes:
                 x,y=c.posicion;vertical=c.rotacion in (90,270);base=[x+45,y-28] if vertical else [x-35,y-69]
-                t=rotulo(c.nombre,base);t.setParentItem(self.componentes[c.id]);t.setPos(t.pos()-QPointF(x,y))
+                t=rotulo(c.nombre if c.tipo not in ('subsistema','goto','from') else '',base);t.setParentItem(self.componentes[c.id]);t.setPos(t.pos()-QPointF(x,y))
                 d=obtener(c.tipo)
-                if d.parametros:
+                if d.parametros and c.tipo not in ('constante','subsistema','goto','from','puerto_subsistema'):
                     q=d.parametros[0];v=c.parametros.get(q.nombre,q.defecto)
                     if not isinstance(v,(dict,list)):
                         valor=f'{v:g}' if type(v) in (float,int) else str(v)
@@ -194,6 +199,7 @@ class Lienzo(QGraphicsView):
     zoomCambiado=Signal(float)
     etiquetaSolicitada=Signal(object)
     medirSolicitado=Signal(object)
+    subsistemaSolicitado=Signal(str)
     def __init__(self,sesion,parent=None):
         self.escena=Escena(sesion);super().__init__(self.escena,parent);self.escena.setParent(self);self.sesion=sesion;self.inicio=None;self.quiebres=[];self.previa=None;self.espacio=False;self.paneo=None
         self.setRenderHints(QPainter.Antialiasing|QPainter.TextAntialiasing);self.setViewportUpdateMode(QGraphicsView.BoundingRectViewportUpdate)
@@ -228,6 +234,10 @@ class Lienzo(QGraphicsView):
     def cancelar_cable(self):
         if self.previa and self.previa.scene():self.escena.removeItem(self.previa)
         self.previa=None;self.inicio=None;self.quiebres=[];self.unsetCursor()
+    def mouseDoubleClickEvent(self,e):
+        item=next((i for i in self.items(e.position().toPoint()) if isinstance(i,ComponenteItem) and i.c.tipo=='subsistema'),None)
+        if item:self.subsistemaSolicitado.emit(item.id);e.accept();return
+        super().mouseDoubleClickEvent(e)
     def mousePressEvent(self,e):
         pos=self.mapToScene(e.position().toPoint());extremo=self.puerto_en(pos)
         if e.button()==Qt.MiddleButton or (e.button()==Qt.LeftButton and self.espacio):self.paneo=e.position().toPoint();self.setCursor(Qt.ClosedHandCursor);e.accept();return

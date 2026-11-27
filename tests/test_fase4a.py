@@ -26,7 +26,7 @@ def test_roundtrip_migracion(tmp_path):
     assert mm.documento.a_dict()==m.documento.a_dict()
     d=m.documento.a_dict();d['version']=0;d['elementos']=d.pop('componentes');d['conexiones']=d.pop('cables')
     assert Documento.desde_dict(d).a_dict()==m.documento.a_dict()
-    d['version']=2
+    d['version']=99
     with pytest.raises(ValueError,match='Versión'):Documento.desde_dict(d)
 
 @pytest.mark.parametrize('expresion',["__import__('os')",'x.__class__','[1][0]','open(1)','2**1000','exp(10000)','nan'])
@@ -236,7 +236,7 @@ def test_api_barridos_y_ejemplos(tmp_path):
     app=crear_app(tmp_path,token='abc',ejemplos=RAIZ/'examples')
     with TestClient(app,base_url='http://127.0.0.1',headers={'Authorization':'Bearer abc'}) as c:
         ejemplos=c.get('/v1/ejemplos').json();assert len(ejemplos)==10
-        assert c.get('/v1/ejemplos/pmsm_foc').json()['version']==1
+        assert c.get('/v1/ejemplos/pmsm_foc').json()['version']==2
         r=c.post('/v1/barridos',json={'documento':rc().documento.a_dict(),'barrido':{'R.R':[100,200]}})
         assert r.status_code==202 and len(r.json()['ids'])==2
         for id in r.json()['ids']:app.state.gestor.esperar(id)

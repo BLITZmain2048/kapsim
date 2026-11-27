@@ -75,7 +75,9 @@ def _trabajador(documento,ruta,cola,cancelar,fallo_prueba=False):
             with (carpeta/'eventos.csv').open(encoding='utf-8') as f:res.eventos=list(csv.DictReader(f))
             # Unidades de señales de máquina y potenciales de dominio rotacional.
             from ..catalogo import obtener
-            for comp in doc.componentes:
+            from ..modelo.jerarquia import aplanar
+            plano=aplanar(doc)
+            for comp in plano.componentes:
                 d=obtener(comp.tipo)
                 if any(q.dominio=='rotacional' for q in d.puertos):
                     for prefijo in ('i:','i2:'):
@@ -84,7 +86,7 @@ def _trabajador(documento,ruta,cola,cancelar,fallo_prueba=False):
                 if comp.tipo in estados:res.unidades['x:'+comp.nombre+':0']=estados[comp.tipo]
                 for q in d.puertos:
                     if q.direccion=='salida':res.unidades['y:'+comp.nombre+('.'+q.nombre if d.constructor=='maquina' else '')]=q.unidad
-            for label in doc.etiquetas:
+            for label in plano.etiquetas:
                 if label.dominio=='rotacional':res.unidades['v:'+label.nombre]='rad/s'
             res.exportar(carpeta/'resultado.npz')
             estadisticas=c.estadisticas
