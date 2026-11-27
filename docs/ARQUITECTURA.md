@@ -266,3 +266,11 @@ para retrocálculo. Los bloques que coinciden temporalmente leen el mismo t−,
 se confirman una vez y sus salidas forman t+. El PWM y tiempo muerto siguen
 la cola canónica de eventos de fase 1.1. Los detalles físicos, unidades,
 inicialización y restricciones están en [MODELOS_MAQUINAS.md](MODELOS_MAQUINAS.md).
+
+## Rendimiento, fase 3
+
+La proyección algebraica, localización densa verificada, espacios por circuito,
+Newton modificado y cachés se describen en [RENDIMIENTO.md](RENDIMIENTO.md).
+Conservan el descriptor, los estados físicos y la semántica de eventos. Los
+factores numéricos también se respaldan para reproducir exactamente una
+continuación después de reinicializar.

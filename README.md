@@ -86,7 +86,7 @@ Genera arranque directo de inducción, PMSM con inversor PWM y FOC, generador
 síncrono con carga y BLDC con conmutación Hall. `--caso pmsm_foc` ejecuta sólo
 ese ejemplo; `--solo-graficos` vuelve a dibujar los datos conservados. El FOC
 simula 0,2 s con PWM de 10 kHz, paso máximo de 10 µs y tiempo muerto de 2 µs;
-puede requerir varios minutos con LU densa.
+su rendimiento se mide con el banco de fase 3 descrito abajo.
 
 Los PNG quedan en `examples/maquinas/` y en
 `03_entregables/ejemplos_fase2/`. Esa entrega contiene CSV con columnas
@@ -105,3 +105,22 @@ python -B 02_trabajo/fase1_1/ejecutar_revision.py
 
 El ejecutor conserva una carpeta nueva por corrida y usa copias idénticas de
 los scripts protegidos de revisión, sin editar `04_notas/revision_fase1/`.
+
+## Rendimiento — fase 3 (v0.3.0)
+
+Desde esta carpeta:
+
+```powershell
+python -B herramientas/compilar.py --probar
+python -B herramientas/benchmark.py referencia
+python -B herramientas/benchmark.py medir --etiqueta mi_medicion
+```
+
+El banco conserva trayectorias h/h2 de fase 2 y mide seis casos, con mediana
+de tres ejecuciones salvo FOC. Elija una etiqueta nueva para cada medición.
+Compara todos los canales seleccionados y los conteos discretos; conserva
+las diferencias justificadas de eventos a corriente cero como datos visibles.
+Consulte [rutas y contratos numéricos](docs/RENDIMIENTO.md) y el
+[informe de fase 3](../../03_entregables/INFORME_FASE3.md) para tiempos,
+fidelidad y límites. Se mantienen los mismos ejemplos y opciones de paso.
+Las resistencias de máquina nulas requieren ahora `ideal=True` explícito.

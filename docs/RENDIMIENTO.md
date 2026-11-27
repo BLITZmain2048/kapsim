@@ -1,0 +1,105 @@
+# Rendimiento y reproducción — v0.3.0
+
+El núcleo conserva C99, libc/libm, el descriptor monolítico y LU densa con
+pivoteo parcial. No se cambiaron las ecuaciones de máquinas ni el horizonte,
+PWM, tiempo muerto o paso de los ejemplos. El informe medido está en
+`03_entregables/INFORME_FASE3.md`, relativo a la raíz del proyecto canónico.
+
+## Banco
+
+Desde `02_trabajo/kapsim`:
+
+```powershell
+python -B herramientas/compilar.py --probar
+python -B herramientas/benchmark.py referencia
+python -B herramientas/benchmark.py medir --etiqueta mi_medicion
+```
+
+La primera orden ejecuta toda la batería. La segunda extrae el commit
+`e3accde` (fase 2), instrumenta sólo cuentas y compila una DLL independiente.
+Conserva las referencias completas existentes; no las reemplaza. Necesita
+GCC y el historial Git local. La tercera exige una etiqueta nueva. Todo queda
+dentro de `02_trabajo/fase3/`; los temporales permanecen en ese proyecto.
+
+Se miden buck, rectificador/inversor de 18 unilaterales, inducción (2,5 s),
+BLDC Hall, síncrona y PMSM FOC (0,2 s, 10 kHz, hmax=10 µs). Se conserva la
+mediana de tres tiempos, salvo FOC con una ejecución. La ventana incluye
+inicialización, integración y copia NumPy; excluye CSV/NPZ y gráficos. Los
+tiempos de una máquina compartida dependen de la carga del sistema.
+
+Las referencias h y h/2 almacenan los canales físicos relevantes y las
+bitácoras completas. La comparación interpola conservando caras, en la unión
+de las tres mallas. Para cada canal exige literalmente:
+
+```text
+max|nueva(h) − referencia(h)| ≤ 0,5 max|referencia(h) − referencia(h/2)|
+```
+
+No añade un suelo de tolerancia. Los conteos discretos se comparan por nombre
+y tipo. `eventos_iguales=false` queda visible cuando existe una diferencia,
+aunque el informe aporte una justificación física de corriente cero.
+
+## Rutas numéricas
+
+- `algebraico.c`: en eventos regulares mantiene todos los estados
+  diferenciales exactamente fijos y resuelve las restricciones del modo nuevo.
+  Un fallo o masa diferencial singular vuelve a la consistencia completa de
+  `numerico.c`. La prueba de masa se calcula una vez por inicialización, pues
+  E es constante. No se agregan caminos eléctricos de regularización.
+- `denso.c`: agrupa superficies que cruzan en el paso candidato y localiza la
+  primera mediante Hermite cúbica e Illinois. Las derivadas se obtienen del
+  descriptor. En reinicio Euler usa interpolación lineal por medio paso. La
+  interpolación propone tiempo, nunca un estado confirmado: se integra hasta
+  ese extremo y se verifica la superficie. Si hace falta, corrige por secante;
+  si falla, conserva la bisección con reintegración anterior. Se confirma la
+  cara negativa para evitar eventos sin avance físico por redondeo. Los
+  callbacks externos genéricos con dependencia temporal no declarada conservan
+  la ruta anterior. No detecta tangencias o varios cruces ocultos en un paso.
+- `espacios.c`: reserva memoria por circuito para pasos, proyecciones,
+  localización y consistencia. E se conserva; K se reconstruye al cambiar el
+  vector completo de modos; b(t) siempre se actualiza. Patrones conservadores
+  de entradas posibles evitan multiplicar o limpiar ceros estructurales. Los
+  callbacks nativos y la diferenciación automática reutilizan memoria propia.
+  Los caminos de rango excepcionales y el crecimiento de resultados/cola
+  todavía pueden asignar memoria; no se afirma ausencia universal de malloc.
+- `numerico.c`: Newton modificado reutiliza LU entre iteraciones y pasos con
+  el mismo modo, método y h. Refresca ante tasa de reducción >0,3, cambio de
+  clave, fallo de Armijo o fallo numérico. Cada iteración calcula el residual
+  verdadero y mantiene el umbral 1e-11. La LRU algebraica usa el modo como
+  precondicionador y verifica con jacobiano verdadero antes de aceptar.
+- La comparación de h admite diferencia relativa ≤1e-10 por redondeo. La ruta
+  lineal corrige una vez con el residual de la matriz del h real, para conservar
+  el LC ideal. No se redondea el tiempo ni se desplazan los eventos canónicos.
+- Save/restore conserva factores, claves, orden LRU y metadatos Newton con
+  copia propia: restaurar tras reinicializar reproduce incluso el último bit.
+
+La semántica t−/t+ y el reinicio Euler tras discontinuidad real siguen siendo
+los de §I.7–I.10. Los relojes coincidentes leen el mismo t− y se confirman una
+sola vez. La localización densa no cambia esa regla.
+
+## Contadores públicos
+
+`ks_estadisticas` conserva su disposición ABI. `factorizaciones` ahora cuenta
+LU y eliminaciones de rango realmente intentadas, incluidas pruebas de masa
+y fallos. Una reutilización o solución triangular no es una factorización.
+
+`ks_contadores_rendimiento(c, valores, cantidad)` requiere al menos seis
+`uint64_t`: llamadas a `ks_paso`, LU reales, eliminaciones de rango, pruebas de
+masa, llamadas a consistencia y refrescos de LU de Newton (paso/proyección).
+`factorizaciones = lu_reales + rango`; las pruebas de masa ya están incluidas
+en LU. `aciertos_cache` cuenta reutilizaciones efectivamente usadas, tanto en
+pasos como en proyecciones. `iteraciones_newton` cuenta evaluaciones de las
+rutas Newton; no significa necesariamente una factorización por iteración.
+
+## Contratos de parámetros
+
+Los campos enteros se validan antes de ctypes: tipo integral, representación
+en C int y rango semántico. Se admiten enteros NumPy; se rechazan flotantes y
+bool en campos enteros. Los indicadores booleanos explícitos `referencia` e
+`ideal` conservan su significado. Use `adaptativo=0` o `adaptativo=1`.
+
+Las conversiones de placa combinan factores antes de multiplicar y comprueban
+salidas finitas. Los devanados activos requieren R>0 salvo `ideal=True` en
+Python o `ks_agregar_maquina_ideal` en C. Esa opción permite R=0 y conserva el
+rechazo de resistencias negativas. La estructura pública de máquina mantiene
+su ABI; la función alternativa expresa la decisión ideal explícitamente.

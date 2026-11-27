@@ -44,9 +44,13 @@ medida de 100 MΩ cuando el puente puede abrir sus seis canales.
 `neutro=1` agrega n en PMSM/BLDC; `cero=1` habilita el estado cero de PMSM con
 neutro. `rotor_bobinado=1` agrega los tres puertos de rotor en inducción.
 `La` y `Ke` son alias explícitos de `Ld` y `psi_m` en el constructor Python.
-Los datos escalares se validan finitos, R≥0 y L>0; también se validan dominios,
+Los datos escalares se validan finitos, R>0 y L>0; también se validan dominios,
 número de puertos, estados iniciales y pasividad magnética. No se regularizan
-automáticamente los datos inválidos.
+automáticamente los datos inválidos. En fase 3, R=0 requiere `ideal=True` en
+Python o `ks_agregar_maquina_ideal` en C; se aplica también a los devanados
+de rotor y amortiguadores activos. Las resistencias negativas se rechazan
+incluso en el modelo ideal. Los enteros de configuración se validan antes
+de ctypes (tipo, rango y representación ABI); bool no representa un entero.
 
 ## Máquina DC (§III.5)
 
@@ -230,5 +234,6 @@ Los nuevos modelos se construyen por API C/Python; el parser `.ksim` de fase
 esta fase son constructores Python reproducibles. No hay interfaz gráfica,
 solver disperso, saturación, histéresis, pérdidas de hierro, ranurado, modelos
 térmicos ni validación experimental/comparación ejecutada con PLECS. El solver
-es LU denso y el FOC conmutado es costoso. Las pruebas cuantifican los límites
+es LU denso, con reutilización y localización densa verificadas en fase 3
+(véase `RENDIMIENTO.md`). Las pruebas cuantifican los límites
 numéricos; no constituyen certificación de parámetros de una máquina real.
