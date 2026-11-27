@@ -72,6 +72,8 @@ def preparar():
 
 def trabajador(args):
     import numpy as np
+    from banco_alternado import politica
+    control=politica()
     os.environ['KAPSIM_LIB']=str(Path(args.biblioteca).resolve())
     sys.path[:0]=[str(CODIGO/'python'),str(CODIGO/'tests'),str(CODIGO/'examples/maquinas')]
     from kapsim import _lib
@@ -90,6 +92,9 @@ def trabajador(args):
             detalle=dict(llamadas_paso=int(cuentas[0]),lu_reales=int(cuentas[1]),rango=int(cuentas[2]),pruebas_masa=int(cuentas[3]))
         else:
             detalle={k:estad[k] for k in ['llamadas_paso','lu_reales','rango','pruebas_masa']}
+        if hasattr(_lib,'ks_metricas_etapa'):
+            mc=(ct.c_uint64*3)();fl=ct.c_double();_lib.ks_metricas_etapa.argtypes=[ct.POINTER(ct.c_uint64),ct.POINTER(ct.c_double)];_lib.ks_metricas_etapa(mc,ct.byref(fl))
+            detalle.update(residuales_paso=int(mc[0]),residuales_algebraicos=int(mc[1]),evaluaciones_no_lineales=int(mc[2]),flops_lu_estimados=fl.value)
         detalle['factorizaciones_reales']=detalle['lu_reales']+detalle['rango']
         datos=np.column_stack([r['t'],r['lado']]+[r['v:p']-r['v:n'] if n=='bus' else r[n] for n in canales])
         salida=Path(args.salida);salida.parent.mkdir(parents=True,exist_ok=True)
@@ -101,8 +106,10 @@ def trabajador(args):
             if int(e['tipo'])==4:continue
             clave=str(e['componente'])+'|'+str(e['tipo'])
             conteos[clave]=conteos.get(clave,0)+1
-        resumen=dict(caso=args.caso,h=h,tiempo_final=tf,segundos=segundos,estadisticas=estad,contadores=detalle,cuentas_eventos=conteos,filas=len(datos),biblioteca_sha256=sha(Path(args.biblioteca)))
+        resumen=dict(caso=args.caso,h=h,tiempo_final=tf,segundos=segundos,estadisticas=estad,contadores=detalle,cuentas_eventos=conteos,filas=len(datos),biblioteca_sha256=sha(Path(args.biblioteca)),politica=control)
         guardar(salida.with_suffix('.json'),resumen)
+        if getattr(args,'perfil_ruta',None):
+            _lib.rev_dump.argtypes=[ct.c_char_p];_lib.rev_dump(str(Path(args.perfil_ruta).resolve()).encode('utf-8'))
         print(json.dumps(dict(caso=args.caso,h=h,segundos=segundos,contadores=detalle),ensure_ascii=False),flush=True)
 
 
@@ -181,12 +188,18 @@ def ejecutar(args):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('accion',choices=['referencia','medir','trabajador'])
+    p.add_argument('accion',choices=['referencia','medir','trabajador','alternado'])
     p.add_argument('--etiqueta',default='actual')
     p.add_argument('--casos',nargs='+',choices=list(CASOS),default=list(CASOS))
     p.add_argument('--caso',choices=list(CASOS));p.add_argument('--biblioteca');p.add_argument('--salida');p.add_argument('--divisor',type=float,default=1)
+    p.add_argument('--pares',type=int,default=3)
+    p.add_argument('--version-actual',default='actual')
+    p.add_argument('--perfil-ruta')
     args=p.parse_args()
     if args.accion=='trabajador':trabajador(args)
+    elif args.accion=='alternado':
+        from banco_alternado import alternado
+        alternado(args)
     else:ejecutar(args)
 
 
