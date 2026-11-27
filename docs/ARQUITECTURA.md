@@ -397,8 +397,7 @@ El proceso servidor escucha solo loopback; token Bearer, filtro Host/Origin,
 archivos relativos y resueltos dentro del directorio, sin CORS ni evaluación de
 código. El perfil de sesión permanece dentro del proyecto por la restricción de
 escritura de este encargo. Se aplican límites al cuerpo, cola, simultaneidad y
-plazo. La GUI Qt del editor (4B), historial de comandos/selección/enrutado y
-osciloscopios Qt (4C) aún no están implementados.
+plazo. El editor Qt y sus osciloscopios usan este servicio sin cargar el motor en el hilo GUI.
 
 El parser C también reconoce descriptores lineales y las cargas/reductor existentes; son nuevas rutas de construcción, con las mismas estampas y sin cambiar el algoritmo numérico.
 
@@ -445,4 +444,17 @@ El Scope es un constructor gráfico sin estampa ni incógnitas. Sus entradas se 
 
 El catálogo define nombres, glifos y variantes de fuentes; el mismo pintor produce lienzo y miniaturas. Los textos de nombre/valor son hijos del componente para seguir su arrastre y se colocan evitando símbolos/textos/caminos. Al cambiar tema se invalida cada caché de Qt. La pantalla de inicio conserva PNG de miniaturas como bytes, sin objetos QPixmap globales después de finalizar Qt.
 
-Las curvas completas se muestran al terminar; el progreso actual contiene solo una última fila parcial y no se presenta como historial completo. Los osciloscopios usan pyqtgraph y pueden flotar o acoplarse. No cambia el núcleo numérico ni su ABI.
+Las curvas completas se muestran al terminar; el progreso transmite bloques originales, conservando ambas caras de eventos. Los osciloscopios usan pyqtgraph y pueden flotar o acoplarse. No cambia el núcleo numérico ni su ABI.
+
+
+## Jerarquía, ciclo de vida y flujo — 4D
+
+Documento v2 es la fuente única. Sesion mantiene raíz/ruta; todos los comandos guardan antes/después de la raíz, incluso desde un hijo. El compilador aplana puertos, etiquetas y máscaras antes de crear el circuito, sin agregar estados. Metadatos de orden preservan estampado y columnas. El índice de escena, los cachés de símbolos, fondo, formas de cables y rótulos son vistas descartables; movimientos sólo actualizan objetos incidentes.
+
+El tema QSS pertenece a QApplication y se aplica sólo cuando cambia el tema. Cerrar una ventana detiene sus timers y trabajadores y programa su destrucción con WA_DeleteOnClose. close/deleteLater toleran repetición de clientes; no se conservan widgets de ventanas cerradas. La prueba independiente que provocaba access violation y la destrucción de 60 ventanas cubren esta ruta; no sustituyen una garantía sobre todos los fallos internos de Qt.
+
+El trabajador escribe bloques confirmados a flujo.bin y publica el número de filas disponibles después de flush. Gestor.parcial lee bloques limitados; WebSocket los transmite en orden y la GUI consulta a 4 Hz. La vista GUI conserva hasta 100.000 filas recientes; Resultado final conserva el registro completo. No se modifican C, estados, tiempos ni tolerancias. Cancelación y fallos siguen aislados por proceso.
+
+Los Scope conservan curvas, ejes y cursores durante actualizaciones. La reducción min/max ordena por tiempo y conserva picos; connect=all con segmentación desactivada dibuja una línea continua. Autoescala Y usa los datos originales del intervalo X visible. Medidas ponderadas usan muestras originales, no el dibujo reducido.
+
+Las entradas numéricas se comprueban antes de convertir a double; los enteros enormes producen ValueError contextual/HTTP422. La ABI Python conserva RuntimeError para opciones float NaN/Inf del método simular por compatibilidad. Los errores REST de archivo exponen nombres relativos; sólo el registro local contiene el detalle de sistema.

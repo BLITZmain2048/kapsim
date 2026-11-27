@@ -1,13 +1,13 @@
-# Documento .kapsim v1
+# Documento .kapsim v2
 
-JSON UTF-8 con `formato: "kapsim"` y `version: 1`. El esquema publicable está en `python/kapsim/modelo/esquema_v1.json`; las comprobaciones semánticas viven en `validar`, que usa exclusivamente el catálogo. Se conservan los metadatos al guardar/cargar. No se acepta una versión futura; v0 experimental migra elementos/conexiones a componentes/cables.
+JSON UTF-8 con `formato: "kapsim"` y `version: 2`. El esquema publicable está en `python/kapsim/modelo/esquema_v2.json`; las comprobaciones semánticas viven en `validar`, que usa exclusivamente el catálogo. Se conservan los metadatos al guardar/cargar. No se acepta una versión futura; v0 experimental migra elementos/conexiones a componentes/cables.
 
 - Componentes: id estable independiente del nombre, tipo de catálogo, parámetros, posición, rotación 0/90/180/270 y espejo.
 - Puertos físicos eléctricos y rotacionales; señales con dirección entrada/salida. Los puertos condicionales de neutro/rotor se activan con parámetros. El descriptor externo genera p0…pN desde su lista de dominios.
 - Cables: extremos `{componente, puerto}` o `{union}` y polilínea ortogonal. Las coordenadas no deciden conectividad; un cruce geométrico sin unión no conecta.
 - Etiquetas: nombre, extremo, dominio, referencia. Etiquetas iguales del mismo dominio conectan aunque estén separadas; una red no puede mezclar dominios ni dos salidas de señal. Los puertos físicos requieren conexión o etiqueta. Una etiqueta aislada no sustituye la validación topológica del motor: el trabajador diagnostica islas, cortes y restricciones incompatibles.
 - Variables: números o expresiones. Analizador propio de +, -, *, /, %, ** o ^, paréntesis, pi/e, sqrt/sin/cos/exp/log y referencias. Sin atributos, índices, importaciones ni código ejecutable; dependencias cíclicas y números no finitos son errores. Límites de profundidad/costo evitan expresiones descontroladas.
-- Osciloscopios: lista de paneles `{nombre, senales}`; cada señal usa un nombre medible del catálogo/motor. Su disposición visual se añadirá en 4C.
+- Osciloscopios: lista de paneles `{nombre, senales}`; cada señal usa un nombre medible del catálogo/motor. También conserva rangos, cursores y autoescala por panel.
 - Solver: nombres de `opciones()`; parámetros en SI. Metadatos libres JSON para contexto, sin ejecución.
 
 `kapsim.modelo.netlist.importar` convierte .ksim 1 y conserva orden/nombres de nodos y componentes. La disposición inicial usa cuadrícula y etiquetas para evitar cables físicos que atraviesen toda la hoja. `exportar` produce texto sin máquinas para tipos nativos y PR (expandido a transferencia). Rechaza explícitamente máquinas, descriptores externos, cargas no lineales y reductores, que el parser C .ksim actual no representa; no los elimina silenciosamente.
@@ -59,3 +59,7 @@ conservar orden de estampado, columnas y caras de eventos.
 `esquema_v2.json` describe el formato recursivo; `esquema_v1.json` conserva la
 lectura anterior. Nombres de motor/red tienen el límite heredado de 40 bytes;
 los nombres locales duplicados de componentes se prefijan al aplanar.
+
+Al insertar un puerto de subsistema en su contenido, el editor sincroniza la interfaz del padre. `nombre_externo` permite nombrarlo; cambiar dominio/dirección o borrarlo actualiza el contenedor mediante un único comando deshacible.
+
+El límite semántico de 512 componentes aplica al plano compilado, incluidos los contenidos. La jerarquía no amplía ese presupuesto.

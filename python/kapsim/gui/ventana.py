@@ -193,7 +193,8 @@ class Ventana(QMainWindow):
         if self._actualizando or not any(c.id==id for c in self.sesion.doc.componentes):return
         nombre=campo.text().strip()
         if not re.fullmatch(r'[\w.-]+',nombre) or len(nombre.encode())>40 or any(c.nombre==nombre and c.id!=id for c in self.sesion.doc.componentes):self.error_campo(campo,'Nombre vacío, duplicado o inválido');return
-        self.sesion.propiedad(id,'nombre',nombre)
+        try:self.sesion.propiedad(id,'nombre',nombre)
+        except ValueError as e:self.error_campo(campo,str(e))
     def cambiar_parametro(self,id,q,campo):
         if self._actualizando or not any(c.id==id for c in self.sesion.doc.componentes):return
         texto=campo.text().strip()

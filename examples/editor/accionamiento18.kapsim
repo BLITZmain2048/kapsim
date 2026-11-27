@@ -13,7 +13,7 @@
             "dominio": "electrico",
             "direccion": "bidireccional",
             "posicion": [
-              -110,
+              -90,
               -30
             ],
             "interno": "d819f35536ff4b15a3d19ec7e7abd560"
@@ -23,7 +23,7 @@
             "dominio": "electrico",
             "direccion": "bidireccional",
             "posicion": [
-              110,
+              90,
               0
             ],
             "interno": "75f19920d40e47668ffdea51f0a93fae"
@@ -33,7 +33,7 @@
             "dominio": "electrico",
             "direccion": "bidireccional",
             "posicion": [
-              110,
+              90,
               30
             ],
             "interno": "8d223e659c66488281fd7fa67c25089e"
@@ -2441,7 +2441,7 @@
         "mascara": {}
       },
       "posicion": [
-        400,
+        350,
         150
       ],
       "rotacion": 0,
@@ -2786,7 +2786,7 @@
             "dominio": "electrico",
             "direccion": "bidireccional",
             "posicion": [
-              110,
+              90,
               30
             ],
             "interno": "bd0502dde4df4c04b75e284e22e5b632"
@@ -2796,7 +2796,7 @@
             "dominio": "electrico",
             "direccion": "bidireccional",
             "posicion": [
-              110,
+              90,
               60
             ],
             "interno": "317bf9fa1921430a9424a6bec9681dfa"
@@ -2806,7 +2806,7 @@
             "dominio": "electrico",
             "direccion": "bidireccional",
             "posicion": [
-              110,
+              90,
               90
             ],
             "interno": "7636bd7931cb4b7c8b825cae4b614b37"
@@ -2816,7 +2816,7 @@
             "dominio": "senal",
             "direccion": "entrada",
             "posicion": [
-              -110,
+              -90,
               -80
             ],
             "interno": "3bd5de4c7cf842bfbfe480878b6cb685"
@@ -2826,7 +2826,7 @@
             "dominio": "senal",
             "direccion": "entrada",
             "posicion": [
-              -110,
+              -90,
               -40
             ],
             "interno": "f3e55784d1784eada1a1d54b60253f4c"
@@ -2836,7 +2836,7 @@
             "dominio": "senal",
             "direccion": "entrada",
             "posicion": [
-              -110,
+              -90,
               -20
             ],
             "interno": "ead4394a824f46a98b0477b4cd00aade"
@@ -2846,7 +2846,7 @@
             "dominio": "senal",
             "direccion": "entrada",
             "posicion": [
-              -110,
+              -90,
               20
             ],
             "interno": "88a8c24da88c4940bcd2beca2334aa4d"
@@ -2856,7 +2856,7 @@
             "dominio": "senal",
             "direccion": "entrada",
             "posicion": [
-              -110,
+              -90,
               40
             ],
             "interno": "1ba65a9f12194f33a8326ad787c98508"
@@ -2866,7 +2866,7 @@
             "dominio": "senal",
             "direccion": "entrada",
             "posicion": [
-              -110,
+              -90,
               80
             ],
             "interno": "7a7f636adbce4d539437f25f7ebb441e"
@@ -2875,7 +2875,7 @@
         "mascara": {}
       },
       "posicion": [
-        800,
+        700,
         150
       ],
       "rotacion": 0,
@@ -4374,7 +4374,7 @@
             "dominio": "electrico",
             "direccion": "bidireccional",
             "posicion": [
-              -110,
+              -90,
               -45
             ],
             "interno": "bf4f34ecce5f473da910b7b305dbb3ec"
@@ -4384,7 +4384,7 @@
             "dominio": "electrico",
             "direccion": "bidireccional",
             "posicion": [
-              -110,
+              -90,
               -15
             ],
             "interno": "2499626b286045fe9c9e390668953593"
@@ -4394,7 +4394,7 @@
             "dominio": "electrico",
             "direccion": "bidireccional",
             "posicion": [
-              -110,
+              -90,
               15
             ],
             "interno": "6174f3ae68de4d4da6b938dfe5595e15"
@@ -4404,7 +4404,7 @@
             "dominio": "electrico",
             "direccion": "bidireccional",
             "posicion": [
-              -110,
+              -90,
               45
             ],
             "interno": "1e01fb67f7aa4daab2897c9aeb967636"
@@ -4413,7 +4413,7 @@
         "mascara": {}
       },
       "posicion": [
-        1200,
+        1050,
         150
       ],
       "rotacion": 0,
@@ -5026,7 +5026,7 @@
             "dominio": "senal",
             "direccion": "salida",
             "posicion": [
-              110,
+              90,
               -80
             ],
             "interno": "6e564ee991e444ac968d695dd054aabf"
@@ -5036,7 +5036,7 @@
             "dominio": "senal",
             "direccion": "salida",
             "posicion": [
-              110,
+              90,
               -40
             ],
             "interno": "e075e7450eb741928fdf49368dc1242c"
@@ -5046,7 +5046,7 @@
             "dominio": "senal",
             "direccion": "salida",
             "posicion": [
-              110,
+              90,
               -20
             ],
             "interno": "24943b0179504f41acbcbf67fb671508"
@@ -5056,7 +5056,7 @@
             "dominio": "senal",
             "direccion": "salida",
             "posicion": [
-              110,
+              90,
               20
             ],
             "interno": "9e1ee9f5a47e4d79a8d3f3587f755877"
@@ -5066,7 +5066,7 @@
             "dominio": "senal",
             "direccion": "salida",
             "posicion": [
-              110,
+              90,
               40
             ],
             "interno": "7b4810f0aa7d4887a1134dd6dd7c07de"
@@ -5076,7 +5076,7 @@
             "dominio": "senal",
             "direccion": "salida",
             "posicion": [
-              110,
+              90,
               80
             ],
             "interno": "306dd8bb41234ad98c6f4fa6b1bfd47d"
@@ -5085,8 +5085,8 @@
         "mascara": {}
       },
       "posicion": [
-        600,
-        650
+        520,
+        600
       ],
       "rotacion": 0,
       "espejo": false,
@@ -6132,8 +6132,8 @@
         "alcance": "global"
       },
       "posicion": [
-        760,
-        570
+        650,
+        520
       ],
       "rotacion": 0,
       "espejo": false,
@@ -6148,7 +6148,7 @@
         "alcance": "global"
       },
       "posicion": [
-        640,
+        570,
         70
       ],
       "rotacion": 0,
@@ -6164,8 +6164,8 @@
         "alcance": "global"
       },
       "posicion": [
-        760,
-        610
+        650,
+        560
       ],
       "rotacion": 0,
       "espejo": false,
@@ -6180,7 +6180,7 @@
         "alcance": "global"
       },
       "posicion": [
-        640,
+        570,
         110
       ],
       "rotacion": 0,
@@ -6196,8 +6196,8 @@
         "alcance": "global"
       },
       "posicion": [
-        760,
-        630
+        650,
+        580
       ],
       "rotacion": 0,
       "espejo": false,
@@ -6212,7 +6212,7 @@
         "alcance": "global"
       },
       "posicion": [
-        640,
+        570,
         130
       ],
       "rotacion": 0,
@@ -6228,8 +6228,8 @@
         "alcance": "global"
       },
       "posicion": [
-        760,
-        670
+        650,
+        620
       ],
       "rotacion": 0,
       "espejo": false,
@@ -6244,7 +6244,7 @@
         "alcance": "global"
       },
       "posicion": [
-        640,
+        570,
         170
       ],
       "rotacion": 0,
@@ -6260,8 +6260,8 @@
         "alcance": "global"
       },
       "posicion": [
-        760,
-        690
+        650,
+        640
       ],
       "rotacion": 0,
       "espejo": false,
@@ -6276,7 +6276,7 @@
         "alcance": "global"
       },
       "posicion": [
-        640,
+        570,
         190
       ],
       "rotacion": 0,
@@ -6292,8 +6292,8 @@
         "alcance": "global"
       },
       "posicion": [
-        760,
-        730
+        650,
+        680
       ],
       "rotacion": 0,
       "espejo": false,
@@ -6308,7 +6308,7 @@
         "alcance": "global"
       },
       "posicion": [
-        640,
+        570,
         230
       ],
       "rotacion": 0,
@@ -6329,15 +6329,15 @@
       },
       "puntos": [
         [
-          -110,
+          -90,
           120
         ],
         [
-          500,
+          450,
           120
         ],
         [
-          500,
+          450,
           130
         ]
       ]
@@ -6354,15 +6354,15 @@
       },
       "puntos": [
         [
-          110,
+          90,
           150
         ],
         [
-          500,
+          450,
           150
         ],
         [
-          500,
+          450,
           170
         ]
       ]
@@ -6379,19 +6379,19 @@
       },
       "puntos": [
         [
-          110,
+          90,
           150
         ],
         [
-          110,
+          90,
           -40
         ],
         [
-          770,
+          670,
           -40
         ],
         [
-          770,
+          670,
           60
         ]
       ]
@@ -6408,15 +6408,15 @@
       },
       "puntos": [
         [
-          110,
+          90,
           180
         ],
         [
-          500,
+          450,
           180
         ],
         [
-          500,
+          450,
           210
         ]
       ]
@@ -6433,19 +6433,19 @@
       },
       "puntos": [
         [
-          110,
+          90,
           180
         ],
         [
-          110,
+          90,
           -40
         ],
         [
-          830,
+          730,
           -40
         ],
         [
-          830,
+          730,
           60
         ]
       ]
@@ -6462,15 +6462,15 @@
       },
       "puntos": [
         [
-          110,
+          90,
           180
         ],
         [
-          1090,
+          960,
           180
         ],
         [
-          1090,
+          960,
           105
         ]
       ]
@@ -6487,15 +6487,15 @@
       },
       "puntos": [
         [
-          910,
+          790,
           180
         ],
         [
-          1090,
+          960,
           180
         ],
         [
-          1090,
+          960,
           135
         ]
       ]
@@ -6512,15 +6512,15 @@
       },
       "puntos": [
         [
-          910,
+          790,
           210
         ],
         [
-          1090,
+          960,
           210
         ],
         [
-          1090,
+          960,
           165
         ]
       ]
@@ -6537,15 +6537,15 @@
       },
       "puntos": [
         [
-          910,
+          790,
           240
         ],
         [
-          1090,
+          960,
           240
         ],
         [
-          1090,
+          960,
           195
         ]
       ]
@@ -6562,16 +6562,16 @@
       },
       "puntos": [
         [
-          710,
-          570
+          610,
+          520
         ],
         [
-          720,
-          570
+          610,
+          520
         ],
         [
-          720,
-          570
+          610,
+          520
         ]
       ]
     },
@@ -6587,15 +6587,15 @@
       },
       "puntos": [
         [
-          680,
+          610,
           70
         ],
         [
-          690,
+          610,
           70
         ],
         [
-          690,
+          610,
           70
         ]
       ]
@@ -6612,16 +6612,16 @@
       },
       "puntos": [
         [
-          710,
-          610
+          610,
+          560
         ],
         [
-          720,
-          610
+          610,
+          560
         ],
         [
-          720,
-          610
+          610,
+          560
         ]
       ]
     },
@@ -6637,15 +6637,15 @@
       },
       "puntos": [
         [
-          680,
+          610,
           110
         ],
         [
-          690,
+          610,
           110
         ],
         [
-          690,
+          610,
           110
         ]
       ]
@@ -6662,16 +6662,16 @@
       },
       "puntos": [
         [
-          710,
-          630
+          610,
+          580
         ],
         [
-          720,
-          630
+          610,
+          580
         ],
         [
-          720,
-          630
+          610,
+          580
         ]
       ]
     },
@@ -6687,15 +6687,15 @@
       },
       "puntos": [
         [
-          680,
+          610,
           130
         ],
         [
-          690,
+          610,
           130
         ],
         [
-          690,
+          610,
           130
         ]
       ]
@@ -6712,16 +6712,16 @@
       },
       "puntos": [
         [
-          710,
-          670
+          610,
+          620
         ],
         [
-          720,
-          670
+          610,
+          620
         ],
         [
-          720,
-          670
+          610,
+          620
         ]
       ]
     },
@@ -6737,15 +6737,15 @@
       },
       "puntos": [
         [
-          680,
+          610,
           170
         ],
         [
-          690,
+          610,
           170
         ],
         [
-          690,
+          610,
           170
         ]
       ]
@@ -6762,16 +6762,16 @@
       },
       "puntos": [
         [
-          710,
-          690
+          610,
+          640
         ],
         [
-          720,
-          690
+          610,
+          640
         ],
         [
-          720,
-          690
+          610,
+          640
         ]
       ]
     },
@@ -6787,15 +6787,15 @@
       },
       "puntos": [
         [
-          680,
+          610,
           190
         ],
         [
-          690,
+          610,
           190
         ],
         [
-          690,
+          610,
           190
         ]
       ]
@@ -6812,16 +6812,16 @@
       },
       "puntos": [
         [
-          710,
-          730
+          610,
+          680
         ],
         [
-          720,
-          730
+          610,
+          680
         ],
         [
-          720,
-          730
+          610,
+          680
         ]
       ]
     },
@@ -6837,15 +6837,15 @@
       },
       "puntos": [
         [
-          680,
+          610,
           230
         ],
         [
-          690,
+          610,
           230
         ],
         [
-          690,
+          610,
           230
         ]
       ]

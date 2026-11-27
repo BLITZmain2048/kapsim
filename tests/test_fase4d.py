@@ -88,12 +88,13 @@ def test_60_ventanas_temas_y_destruccion(qapp,tmp_path):
  from PySide6.QtCore import QCoreApplication,QEvent
  from kapsim.gui.ventana import Ventana
  import shiboken6
+ from PySide6.QtWidgets import QWidget
  vivos=[]
  for j in range(60):
-  w=Ventana(directorio=tmp_path/'perfil',recuperar=False);w._cerrar_sin_preguntar=True;w.show();w.tema(False);w.tema(True);qapp.processEvents();w.close();QCoreApplication.sendPostedEvents(None,QEvent.DeferredDelete);qapp.processEvents()
-  assert not shiboken6.isValid(w),j
-  vivos.append(len(qapp.topLevelWidgets()))
- assert max(vivos)-min(vivos)<5,vivos
+  w=Ventana(directorio=tmp_path/'perfil',recuperar=False);w._cerrar_sin_preguntar=True;w.show();w.tema(False);w.tema(True);qapp.processEvents();propios=[w,*w.findChildren(QWidget)];w.close();QCoreApplication.sendPostedEvents(None,QEvent.DeferredDelete);qapp.processEvents()
+  assert all(not shiboken6.isValid(x) for x in propios),j
+  vivos.append(sum(shiboken6.isValid(x) for x in propios))
+ assert vivos==[0]*60
 
 def test_enteros_enormes_python_y_errores_contexto(tmp_path):
  for campo in ('parametro','solver','posicion'):
@@ -203,3 +204,25 @@ def test_enteros_enormes_ctypes():
  with Circuito() as c:
   with pytest.raises(ValueError,match='p\\[0\\]'):c.agregar('constante','K',p=[10**400])
  with pytest.raises(ValueError,match='solver.paso_max'):opciones(paso_max=10**400)
+
+def test_puerto_interno_actualiza_interfaz(qapp):
+ s=Sesion();id=s.insertar('subsistema',(0,0));s.navegar([id]);p=s.insertar('puerto_subsistema',(0,0));bloque=s.raiz.componentes[0];assert bloque.parametros['interfaz'][0]['interno']==p
+ s.propiedad(p,'nombre_externo','Referencia');s.propiedad(p,'dominio','electrico');s.propiedad(p,'direccion','bidireccional');q=s.raiz.componentes[0].parametros['interfaz'][0];assert (q['nombre'],q['dominio'],q['direccion'])==('Referencia','electrico','bidireccional')
+ s.borrar([p]);assert not s.raiz.componentes[0].parametros['interfaz'];s.pila.undo();assert len(s.raiz.componentes[0].parametros['interfaz'])==1
+
+
+def test_tres_niveles_bit_a_bit_y_migracion_diez():
+ m=abrir(R/'examples/buck.kapsim')
+ with m.compilar() as c:a=c.simular(**m.documento.solver)
+ a1=agrupar(m.documento,[c.id for c in m.documento.componentes if c.nombre in ('R','C')],'Uno');agrupar(m.documento,[a1],'Dos');agrupar(m.documento,[c.id for c in m.documento.componentes if c.nombre=='Dos'],'Tres');validar(m.documento)
+ with m.compilar() as c:b=c.simular(**m.documento.solver)
+ assert a.nombres==b.nombres;np.testing.assert_array_equal(a.datos,b.datos)
+ for nombre in ['buck','boost','rectificador','rectificador_puente','puente_h','arranque_induccion','pmsm_foc','generador_sincrono','bldc_hall','control_trifasico']:
+  p=R/'examples'/(nombre+'.kapsim')
+  assert p.exists(),nombre
+  d=abrir(p).documento;validar(d);raw=d.a_dict();raw['version']=1;v=Documento.desde_dict(raw);assert v.version==2;validar(v)
+
+
+def test_goto_sin_receptor_diagnosticado():
+ m=etiquetas_modelo();f=next(c.id for c in m.documento.componentes if c.tipo=='from');m.documento.componentes=[c for c in m.documento.componentes if c.id!=f];m.documento.cables=[w for w in m.documento.cables if f not in (w.desde.get('componente'),w.hasta.get('componente'))]
+ with pytest.raises(ValueError,match='Goto sin From'):validar(m.documento)

@@ -22,15 +22,6 @@ def finito(valor):
 
 
 def real_abi(valor,nombre):
-    """Rechaza magnitudes no representables antes de convertir a c_double."""
-    import math,sys
-    if isinstance(valor,bool) or not isinstance(valor,numbers.Real) or abs(valor)>sys.float_info.max:raise ValueError(nombre+': real no representable')
-    v=float(valor)
-    if not math.isfinite(v):raise ValueError(nombre+': real no finito')
-    return v
-
-
-def real_abi(valor,nombre):
     """Valida un escalar representable antes de ctypes, con contexto del campo."""
     import math,sys
     if isinstance(valor,bool) or not isinstance(valor,numbers.Real):raise ValueError(nombre+': requiere número real')

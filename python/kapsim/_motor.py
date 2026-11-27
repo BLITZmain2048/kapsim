@@ -229,7 +229,10 @@ class Circuito:
         elif activo:raise ValueError('La biblioteca no admite newton_sin_reuso')
     def simular(self, **valores):
         if valores:
-            self.op = opciones(**valores)
+            try:self.op = opciones(**valores)
+            except ValueError:
+                if any(isinstance(v,(float,np.floating)) and not np.isfinite(v) for v in valores.values()):raise RuntimeError('Opción no finita o inválida') from None
+                raise
         self._configurar_newton()
         r = _lib.ks_simular(self.ptr, ct.byref(self.op))
         if not r:

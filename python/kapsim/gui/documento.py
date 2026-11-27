@@ -166,7 +166,9 @@ class Sesion(QObject):
         from ..modelo.jerarquia import desagrupar
         self.editar('Desagrupar subsistema',lambda d:desagrupar(d,id))
     def editar(self,texto,funcion,*,raiz=False):
-        antes=self.raiz.a_dict();candidato=Documento.desde_dict(copy.deepcopy(antes));activo=candidato if raiz else self.en_ruta(candidato,self.ruta);activo._variables_contexto=dict(candidato.variables) if raiz else self.contexto(candidato);funcion(activo);validar_para_editor(candidato);despues=candidato.a_dict()
+        antes=self.raiz.a_dict();candidato=Documento.desde_dict(copy.deepcopy(antes));activo=candidato if raiz else self.en_ruta(candidato,self.ruta);activo._variables_contexto=dict(candidato.variables) if raiz else self.contexto(candidato);funcion(activo)
+        from ..modelo.jerarquia import sincronizar_interfaces
+        sincronizar_interfaces(candidato);validar_para_editor(candidato);despues=candidato.a_dict()
         if antes!=despues:self.pila.push(Cambio(self,texto,antes,despues))
     def establecer(self,doc,archivo=None):
         validar_para_editor(doc)

@@ -218,3 +218,8 @@ operativo. La corrección del reinicio a un ULP permite buck/boost exactamente a
 ## Escritorio — fase 4C, versión 0.4.0
 
 Abra `KAPSIM.lnk` o `KAPSIM.bat`; `kapsim gui examples/buck.kapsim` abre un ejemplo. Símbolos de convención IEC, ejemplos dispuestos por topología, biblioteca con miniaturas, Simular/Detener, osciloscopios con cursores/medidas y barridos. El motor corre en trabajadores. Consulte [la guía con capturas](docs/GUIA_USUARIO.md) y [el contrato de símbolos](docs/SIMBOLOS.md). `python -B herramientas/compilar.py --probar` ejecuta C y Python/Qt offscreen. Las curvas completas se muestran al terminar; durante el cálculo se informa progreso y una última muestra.
+
+
+### Editor 0.4.1 — jerarquía y flujo de resultados
+
+`KAPSIM.bat` o `kapsim gui examples/pmsm_foc.kapsim`. Ctrl+G agrupa, doble clic entra, las migas vuelven y Ctrl+Shift+G desagrupa. El formato v2 migra v1 automáticamente. Goto/From y etiquetas admiten alcance local/global. El Scope ofrece árbol de señales, actualización parcial durante corrida y autoescala por panel; Shift+arrastrar un puerto añade una traza. Los valores se presentan con prefijos SI. La guía [GUIA_USUARIO.md](docs/GUIA_USUARIO.md) documenta límites y manejo del cableado.

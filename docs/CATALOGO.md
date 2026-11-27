@@ -1289,6 +1289,7 @@ Categoría: Jerarquía. Constructor: interfaz.
 |---|---|---|---|---|---|
 | dominio | enum | 1 | senal | None .. None | False |
 | direccion | enum | 1 | salida | None .. None | False |
+| nombre_externo | texto | 1 |  | None .. None | False |
 
 Medibles: Sin columna propia; utilice potenciales de red o medidores
 

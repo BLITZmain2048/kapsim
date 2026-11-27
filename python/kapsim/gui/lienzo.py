@@ -39,10 +39,10 @@ class ComponenteItem(QGraphicsItem):
         self.setPos(*c.posicion);self.setZValue(2);self.setToolTip(c.nombre+' · '+obtener(c.tipo).nombre)
     def boundingRect(self):
         if hasattr(self,'_limites'):return self._limites
-        pts=[puerto_local(self.c,q) for q in self.puertos];xs=([-115,115] if self.c.tipo=='subsistema' else [-70,100])+[p.x() for p in pts];ys=[-80,65]+[p.y()+20 for p in pts]
+        pts=[puerto_local(self.c,q) for q in self.puertos];xs=([-115,115] if self.c.tipo=='subsistema' else [-70,100])+[p.x() for p in pts];ys=([-max(55,max((abs(q.posicion[1]) for q in self.puertos),default=30)),max(55,max((abs(q.posicion[1]) for q in self.puertos),default=30))] if self.c.tipo=='subsistema' else [-80,65])+[p.y()+20 for p in pts]
         self._limites=QRectF(min(xs)-10,min(ys)-10,max(xs)-min(xs)+30,max(ys)-min(ys)+20);return self._limites
     def shape(self):
-        p=QPainterPath();p.addRect(QRectF(-100,-max(110,2*max((abs(q.posicion[1]) for q in self.puertos),default=30))/2,200,max(110,2*max((abs(q.posicion[1]) for q in self.puertos),default=30))) if self.c.tipo=='subsistema' else QRectF(-34,-34,68,68));return p
+        p=QPainterPath();p.addRect(QRectF(-80,-max(110,2*max((abs(q.posicion[1]) for q in self.puertos),default=30))/2,160,max(110,2*max((abs(q.posicion[1]) for q in self.puertos),default=30))) if self.c.tipo=='subsistema' else QRectF(-34,-34,68,68));return p
     def paint(self,p,opcion,widget=None):
         escena=self.scene();texto=QColor('#e5edf7' if escena.oscuro else '#24334a');p.setRenderHint(QPainter.Antialiasing)
         if self.isSelected():p.setPen(QPen(QColor('#60a5fa'),1.2,Qt.DashLine));p.setBrush(QColor(96,165,250,20));p.drawRoundedRect(QRectF(-46,-46,92,92),8,8)
@@ -59,9 +59,9 @@ class ComponenteItem(QGraphicsItem):
             if not q.obligatorio and q.nombre not in self.conectados and not self.isSelected():continue
             xy=puerto_local(self.c,q)
             if self.c.tipo=='subsistema':
-                alto=max(110,2*max((abs(q.posicion[1]) for q in self.puertos),default=30));b=QPointF(max(-100,min(100,xy.x())),max(-alto/2,min(alto/2,xy.y())));p.setPen(QPen(QColor(COLORES[q.dominio]),1.5));p.drawLine(xy,b)
+                alto=max(110,2*max((abs(q.posicion[1]) for q in self.puertos),default=30));b=QPointF(max(-80,min(80,xy.x())),max(-alto/2,min(alto/2,xy.y())));p.setPen(QPen(QColor(COLORES[q.dominio]),1.5));p.drawLine(xy,b)
             p.setPen(QPen(QColor(COLORES[q.dominio]),1.5));p.setBrush(QBrush(QColor(escena.fondo)));p.drawEllipse(xy,3.5,3.5)
-            if self.isSelected():
+            if self.isSelected() or (self.c.tipo=='subsistema' and q.dominio!='senal'):
                 fuente=p.font();fuente.setPointSizeF(9);p.setFont(fuente);ancho=p.fontMetrics().horizontalAdvance(q.nombre)
                 p.drawText(QPointF(xy.x()-ancho-7 if xy.x()<0 else xy.x()+7,xy.y()+4),q.nombre)
         p.setPen(texto)

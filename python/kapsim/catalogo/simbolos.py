@@ -44,7 +44,7 @@ def simbolo(tipo,nombre='',p=None):
   glifo=p.get('_glifo',{'dc_fija':'M =','dc_campo':'M =','pmsm':'M 3~','induccion':'M 3~','sincrona':'SM','bldc':'BLDC'}[tipo])
   return [circulo(r=30),texto(glifo,tamano=12),linea((-30,18),(-40,30)),linea((-25,24),(-40,38))]
  if tipo=='osciloscopio':return [{'tipo':'rectangulo','rectangulo':[-30,-25,60,50]},linea((-22,10),(-12,10),(-12,-10),(0,-10),(0,10),(15,10),(15,-10),(25,-10)),texto('Scope',0,37,10)]
- if tipo=='subsistema':return [{'tipo':'rectangulo','rectangulo':[-100,-p.get('_alto',110)/2,200,p.get('_alto',110)]},texto(p.get('_glifo',p.get('_nombre','Subsistema')).replace('_',' '),tamano=14)]
+ if tipo=='subsistema':return [{'tipo':'rectangulo','rectangulo':[-80,-p.get('_alto',110)/2,160,p.get('_alto',110)]},texto(p.get('_glifo',p.get('_nombre','Subsistema')).replace('_',' '),tamano=14)]
  if tipo in ('goto','from'):
   return [linea((-35,-14),(25,-14),(38,0),(25,14),(-35,14),(-35,-14)),texto(p.get('etiqueta','señal'),tamano=12)]
  if tipo=='puerto_subsistema':return [circulo(r=12),texto('↔',tamano=12),linea((12,0),(40,0))]
@@ -64,7 +64,7 @@ def simbolo(tipo,nombre='',p=None):
   return [linea((-40,0),(-15,0)),linea((-15,-20),(-15,20),(20,20),(20,-20)),linea((0,-14),(0,14)),linea((0,0),(40,0)),texto('B' if tipo=='friccion' else 'Tc' if tipo=='coulomb' else 'ω²',0,-32,10)]
  if tipo=='eje':return [linea((-40,0),(-25,0),(-20,-14),(-10,14),(0,-14),(10,14),(20,-14),(25,0),(40,0)),texto('k,c',0,30,10)]
  if tipo=='reductor':return [circulo(-10,0,17),circulo(15,0,12),texto('n',0,-30),linea((-40,-20),(-27,-20)),linea((27,-20),(40,-20))]
- if tipo=='subsistema':return [{'tipo':'rectangulo','rectangulo':[-100,-p.get('_alto',110)/2,200,p.get('_alto',110)]},texto(p.get('_glifo',p.get('_nombre','Subsistema')).replace('_',' '),tamano=14)]
+ if tipo=='subsistema':return [{'tipo':'rectangulo','rectangulo':[-80,-p.get('_alto',110)/2,160,p.get('_alto',110)]},texto(p.get('_glifo',p.get('_nombre','Subsistema')).replace('_',' '),tamano=14)]
  if tipo in ('goto','from'):
   return [linea((-35,-14),(25,-14),(38,0),(25,14),(-35,14),(-35,-14)),texto(p.get('etiqueta','señal'),tamano=12)]
  if tipo=='puerto_subsistema':return [circulo(r=12),texto('↔',tamano=12),linea((12,0),(40,0))]

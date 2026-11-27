@@ -95,6 +95,9 @@ def aplanar(doc):
     recorrer(doc,[],{})
     for tag,n in froms:
         if tag not in gotos:raise ValueError(n+': From sin Goto '+tag[1])
+    receptores={tag for tag,_ in froms}
+    for tag,n in gotos.items():
+        if tag not in receptores:raise ValueError(n+': Goto sin From '+tag[1])
     cuentas=Counter(c.nombre for c,_ in hojas);renombres={}
     for c,pref in hojas:
         anterior=c.nombre
@@ -236,3 +239,29 @@ def renovar_ids_subsistema(c):
         for clave in ('_orden_compilacion','_orden_etiquetas'):
             if clave in d.metadatos:d.metadatos[clave]=[mapa.get(v,v) for v in d.metadatos[clave]]
     interfaz(c);actualizar(hijos);c.contenido=hijos.a_dict()
+
+
+def sincronizar_interfaces(doc,nivel=0):
+    """Deriva interfaces externas de los puertos editables del contenido."""
+    if nivel>16:raise ValueError('Máximo 16 niveles de subsistemas')
+    for bloque in doc.componentes:
+        if bloque.tipo!='subsistema':continue
+        hijo=bloque.contenido if isinstance(bloque.contenido,Documento) else Documento.desde_dict(bloque.contenido);sincronizar_interfaces(hijo,nivel+1)
+        anteriores=bloque.parametros.get('interfaz',[]);nuevos=[];cambios={}
+        for proxy in hijo.componentes:
+            if proxy.tipo!='puerto_subsistema':continue
+            viejo=next((q for q in anteriores if q['interno']==proxy.id),None);p=parametros(proxy,Expresiones({}));nombre=p['nombre_externo'] or (viejo['nombre'] if viejo else proxy.nombre)
+            if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{0,31}',nombre):raise ValueError(proxy.nombre+': nombre externo de puerto inválido')
+            direccion={'entrada':'salida','salida':'entrada','bidireccional':'bidireccional'}[p['direccion']]
+            q=copy.deepcopy(viejo) if viejo else {'posicion':[-90 if direccion!='salida' else 90,30*len(nuevos)]}
+            q.update(nombre=nombre,dominio=p['dominio'],direccion=direccion,interno=proxy.id);nuevos.append(q)
+            if viejo:cambios[viejo['nombre']]=nombre
+        eliminados={q['nombre'] for q in anteriores if q['interno'] not in {q['interno'] for q in nuevos}}
+        def borrado(e):return e.get('componente')==bloque.id and e.get('puerto') in eliminados
+        doc.cables=[w for w in doc.cables if not borrado(w.desde) and not borrado(w.hasta)];doc.etiquetas=[l for l in doc.etiquetas if not borrado(l.extremo)]
+        for w in doc.cables:
+            for e in (w.desde,w.hasta):
+                if e.get('componente')==bloque.id:e['puerto']=cambios.get(e['puerto'],e['puerto'])
+        for l in doc.etiquetas:
+            if l.extremo.get('componente')==bloque.id:l.extremo['puerto']=cambios.get(l.extremo['puerto'],l.extremo['puerto'])
+        bloque.parametros['interfaz']=nuevos;bloque.contenido=hijo.a_dict()

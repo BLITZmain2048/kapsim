@@ -127,7 +127,7 @@ class Gestor:
     def crear(self,documento,tiempo_limite=None,*,_fallo_prueba=False):
         validar(documento)
         if tiempo_limite is None:tiempo_limite=min(120,self.max_duracion)
-        if not finito(tiempo_limite) or not 0<tiempo_limite<=self.max_duracion:raise ValueError('tiempo_limite: duración de trabajador fuera de rango')
+        if not finito(tiempo_limite) or not 0<tiempo_limite<=self.max_duracion:raise ValueError('tiempo_limite: Duración de trabajador fuera de rango')
         with self._lock:
             if self._cerrado:raise RuntimeError('Gestor cerrado')
             if sum(x['estado'] not in TERMINALES for x in self.trabajos.values())>=self.max_cola:raise ValueError('Límite de simulaciones pendientes alcanzado')

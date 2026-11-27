@@ -156,6 +156,6 @@ def actualizar_esquema(ruta):
 
 # Bloques estructurales: se eliminan al aplanar, nunca se estampan en C.
 agregar('subsistema','Subsistema','Jerarquía',(),[par('interfaz',[],t='interfaz'),par('mascara',{},t='mascara')],constructor='subsistema',directo=False)
-agregar('puerto_subsistema','Puerto de subsistema','Jerarquía',(),[par('dominio','senal',t='enum',op=('electrico','rotacional','senal')),par('direccion','salida',t='enum',op=('entrada','salida','bidireccional'))],constructor='interfaz',directo=False)
+agregar('puerto_subsistema','Puerto de subsistema','Jerarquía',(),[par('dominio','senal',t='enum',op=('electrico','rotacional','senal')),par('direccion','salida',t='enum',op=('entrada','salida','bidireccional')),par('nombre_externo','',t='texto')],constructor='interfaz',directo=False)
 agregar('goto','Goto · enviar señal','Jerarquía',entradas(1),[par('etiqueta','senal',t='texto'),par('alcance','local',t='enum',op=('local','global'))],constructor='etiqueta',directo=False)
 agregar('from','From · recibir señal','Jerarquía',salida(),[par('etiqueta','senal',t='texto'),par('alcance','local',t='enum',op=('local','global'))],constructor='etiqueta',directo=False)

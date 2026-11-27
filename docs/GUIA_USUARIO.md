@@ -30,7 +30,7 @@ Ctrl+S guarda; Ctrl+Shift+S guarda como. Se admiten borradores incompletos con p
 
 Pulse **Simular** o F5. El cálculo ocurre en un proceso trabajador, separado del hilo Qt y de la DLL del padre. La barra muestra progreso, tiempo simulado, tiempo de pared y una última muestra disponible. **Detener**, Shift+F5, termina el trabajo mediante el supervisor sin esperar que la GUI ejecute el integrador. El servicio aplica un plazo de pared. Los datos y el documento usado por cada trabajo se conservan en la carpeta local de simulaciones.
 
-Las curvas completas se abren al terminar. Durante el cálculo se muestra una muestra de progreso; no se dibuja como si fuera un oscilograma completo. El servicio actual no entrega un historial parcial continuo de todos los canales. Para cambiar método, paso máximo o tolerancias use Modelo → Opciones del solver.
+Durante una corrida individual se abre una vista **parcial** que recibe bloques originales del trabajador. Conserva las últimas 100.000 filas y se actualiza hasta cuatro veces por segundo; al terminar se sustituye por el resultado completo. Cancelar conserva una vista rotulada como parcial/cancelada, nunca como éxito. Los barridos se muestran al finalizar cada conjunto. Para cambiar método, paso máximo o tolerancias use Modelo → Opciones del solver.
 
 Un fallo muestra el mensaje del motor en Problemas y resalta los componentes identificados. No se presenta una simulación fallida como curva válida. Clic en el problema centra y selecciona su componente. Por ejemplo, una fuente ideal en paralelo con un capacitor se rechaza con sus nombres.
 
@@ -50,14 +50,7 @@ Arrastre los dos cursores verticales. La barra muestra Δt, Δy y 1/|Δt| para l
 
 ![Cursores y medidas](capturas4c/cursores_oscuro.png)
 
-**Configurar paneles** edita la lista JSON de nombres y señales. Ejemplo:
-
-```json
-[
-  {"nombre": "Salida", "senales": ["v:out"]},
-  {"nombre": "Corriente", "senales": ["i:L"]}
-]
-```
+**Configurar paneles** abre un árbol de señales con búsqueda y casillas; el selector de panel permite añadir y distribuir trazas. También puede mantener **Shift** y arrastrar un puerto de señal conectado desde el lienzo al osciloscopio. Las leyendas muestran nombres y unidades de ingeniería. Autoescala calcula el rango Y de cada panel sólo sobre el intervalo temporal visible; el eje temporal es común.
 
 También se admiten sondas `v@R1`, `i@R1`, `w@B1` y `T@B1` para componentes compatibles. Los cursores y rangos modificados se guardan con el documento mediante comandos de deshacer. Exportar PNG guarda la gráfica; Exportar CSV conserva las trazas completas con sus tiempos originales, sin usar los datos reducidos del dibujo.
 
@@ -78,4 +71,22 @@ Pulse **Barrido**, indique `Componente.parámetro` y valores SI separados por co
 
 Ayuda muestra los atajos; Documentación abre esta guía local y Acerca de muestra la versión. Para API y formato consulte API_PYTHON.md, API_REST.md y FORMATO_KAPSIM.md. La instalación offline está en INSTALACION.md.
 
-Esta versión no incluye edición libre de vértices de cables existentes ni jerarquías/subesquemas. La configuración de paneles es textual; la edición visual de listas de trazas y la transmisión del historial completo durante el cálculo quedan como mejoras futuras. Los dibujos siguen la convención IEC documentada en SIMBOLOS.md; no se declara certificación normativa.
+## Subsistemas y etiquetas
+
+Seleccione componentes y pulse **Ctrl+G** para agruparlos. **Ctrl+Shift+G** desagrupa un nivel. Doble clic abre el contenido; las migas inferiores vuelven a los ancestros. Guardar, simular y deshacer siempre actúan sobre la raíz completa. Puede insertar un subsistema vacío y añadir dentro puertos de subsistema: nombre externo, dominio y dirección definen su interfaz. La dirección se expresa respecto del contenido; el padre presenta la dirección complementaria.
+
+El inspector permite editar la máscara (variables seguras) del subsistema. Sus valores prevalecen sobre los valores locales del contenido; hereda también variables del padre. La API admite rutas `Carga/R.R` para parámetros internos.
+
+Goto recibe una señal y From entrega la señal con la misma etiqueta. Su alcance es local por defecto; global une niveles. Para etiquetas de red use L; `global:nombre` solicita alcance global. Duplicados de Goto o From sin emisor se diagnostican. Al agrupar esquemas previos sus etiquetas se vuelven globales explícitas para conservar conexiones exactas: revíselas antes de reutilizar una copia como bloque independiente.
+
+![PMSM: nivel superior](capturas4d/pmsm_superior_claro.png)
+
+![Control de corriente](capturas4d/pmsm_corriente_dq_oscuro.png)
+
+## Ajustar cables
+
+Seleccione un cable; arrastre un segmento o un vértice interno. El editor mantiene la ortogonalidad y fija los extremos en sus puertos. Esc cancela la vista previa; soltar confirma un comando deshacible. El cambio geométrico no altera conectividad.
+
+## Límites de esta entrega
+
+La vista parcial durante corrida está acotada; las exportaciones finales contienen todas las muestras. El arrastre al Scope se inicia desde puertos de señal conectados, no desde cualquier nombre de componente. La colocación de rótulos usa una heurística espacial y puede requerir ajuste manual en dibujos densos. El lienzo conserva la convención gráfica descrita en SIMBOLOS.md, sin declarar certificación normativa.
