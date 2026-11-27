@@ -38,8 +38,9 @@ def aplanar(doc):
     """
     if not jerarquico(doc):return copy.deepcopy(doc)
     salida=Documento(solver=copy.deepcopy(doc.solver),osciloscopios=copy.deepcopy(doc.osciloscopios),metadatos=copy.deepcopy(doc.metadatos))
-    hojas=[];todos_ids=set();gotos={};froms=[];enlaces=[];rangos=doc.metadatos.get('_orden_compilacion',[]);orden_et=doc.metadatos.get('_orden_etiquetas',[]);etiquetas_ordenadas=[];total=[0]
-    def recorrer(actual,ruta,heredadas,interfaces=None,prof=0):
+    hojas=[];todos_ids=set();gotos={};froms=[];rangos=doc.metadatos.get('_orden_compilacion',[]);orden_et=doc.metadatos.get('_orden_etiquetas',[]);etiquetas_ordenadas=[];total=[0]
+    uniones_enlace = {}
+    def recorrer(actual,ruta,heredadas,interfaces=None,prof=0,nivel=None):
         if prof>16:raise ValueError('Jerarquía supera 16 niveles')
         total[0]+=len(actual.componentes)
         if total[0]>4096:raise ValueError('Jerarquía supera 4096 componentes')
@@ -61,13 +62,21 @@ def aplanar(doc):
                 if ps[c.id]['dominio']!=q['dominio'] or ps[c.id]['direccion']!=({'entrada':'salida','salida':'entrada'}.get(q['direccion'],'bidireccional')):raise ValueError(c.nombre+': interfaz incompatible')
                 reemplazos[c.id+'.p']=ext
             elif c.tipo in ('goto','from'):
-                p=ps[c.id];tag=(pref if p['alcance']=='local' else '',p['etiqueta']);u='tag_'+uuid.uuid5(uuid.NAMESPACE_URL,repr(tag)).hex;ext={'union':u}
-                if not any(x.id==u for x in salida.uniones):salida.uniones.append(Union(u))
-                reemplazos[c.id+('.u0' if c.tipo=='goto' else '.y')]=ext
-                if c.tipo=='goto':
-                    if tag in gotos:raise ValueError(c.nombre+': Goto duplicado '+p['etiqueta'])
-                    gotos[tag]=c.nombre
-                else:froms.append((tag,c.nombre))
+                p = ps[c.id]
+                alcance, etiqueta = p['alcance'], p['etiqueta']
+                tag = (alcance, nivel if alcance == 'local' else None, etiqueta)
+                if tag not in uniones_enlace:
+                    union = 'tag_' + uuid.uuid5(uuid.NAMESPACE_URL, repr(tag)).hex
+                    uniones_enlace[tag] = union
+                    salida.uniones.append(Union(union))
+                reemplazos[c.id + ('.u0' if c.tipo == 'goto' else '.y')] = {'union': uniones_enlace[tag]}
+                nombre = '/'.join([*ruta, c.nombre])
+                if c.tipo == 'goto':
+                    if tag in gotos:
+                        raise ValueError(f'{nombre}: Goto duplicado {alcance} {etiqueta} (emisor {gotos[tag]})')
+                    gotos[tag] = nombre
+                else:
+                    froms.append((tag, nombre))
             else:
                 cc=copy.deepcopy(c);cc.parametros=ps[c.id];hojas.append((cc,pref))
         def extremo(e):return copy.deepcopy(reemplazos.get(extremo_clave(e),e))
@@ -91,13 +100,17 @@ def aplanar(doc):
                 inter[q['interno']]=(q,reemplazos[c.id+'.'+q['nombre']])
             env=dict(valores);mascara=Expresiones({**env,**hijo.variables,**p['mascara']})
             hijo.variables.update({k:mascara.variable(k) for k in p['mascara']})
-            recorrer(hijo,ruta+[c.nombre],env,inter,prof+1)
+            recorrer(hijo,ruta+[c.nombre],env,inter,prof+1,nivel=c.id)
     recorrer(doc,[],{})
     for tag,n in froms:
-        if tag not in gotos:raise ValueError(n+': From sin Goto '+tag[1])
+        if tag not in gotos:
+            alcance, _, etiqueta = tag
+            raise ValueError(f'{n}: From sin Goto {alcance} para la etiqueta {etiqueta!r}')
     receptores={tag for tag,_ in froms}
     for tag,n in gotos.items():
-        if tag not in receptores:raise ValueError(n+': Goto sin From '+tag[1])
+        if tag not in receptores:
+            alcance, _, etiqueta = tag
+            raise ValueError(f'{n}: Goto sin From {alcance} para la etiqueta {etiqueta!r}')
     cuentas=Counter(c.nombre for c,_ in hojas);renombres={}
     for c,pref in hojas:
         anterior=c.nombre
@@ -120,8 +133,10 @@ def aplanar(doc):
     if gotos:
         ps={c.id:parametros(c,Expresiones({})) for c in salida.componentes};_,mapa=extraer_nodos(salida,ps)
         for tag,n in gotos.items():
-            u='union:tag_'+uuid.uuid5(uuid.NAMESPACE_URL,repr(tag)).hex
-            if u in mapa and not mapa[u]['driver']:raise ValueError(n+': Goto sin origen de señal '+tag[1])
+            u = 'union:' + uniones_enlace[tag]
+            if u in mapa and not mapa[u]['driver']:
+                alcance, _, etiqueta = tag
+                raise ValueError(f'{n}: Goto sin origen de señal {alcance} para la etiqueta {etiqueta!r}')
     return salida
 
 def agrupar(doc,ids,nombre='Subsistema',pos=None):
