@@ -8,4 +8,5 @@
 - Se incorporaron literales SI, paleta, búsqueda jerárquica, pestañas, alineación, distribución, guías, anotaciones, exportación y menú contextual. Las pestañas usan pilas de deshacer independientes. Durante un cálculo la pestaña permanece activa y conserva el resultado asociado.
 - La exportación usa una escena limpia de la hoja activa. Se desactivó la caché gráfica durante la exportación para que Qt escriba símbolos y rótulos en forma vectorial. Siete casos específicos de pestañas, anotaciones, salida e interacción contextual pasaron juntos.
 - La prueba automatizada de impresión usa un destino PDF de Qt. La enumeración nativa de impresoras generó `0x80040155` en esta sesión de Windows. La comprobación de un controlador físico queda pendiente.
+- La acción de impresión indica que se requiere una sesión gráfica cuando Qt usa un backend sin pantalla. La regresión comprueba esa salida y el camino de impresión PDF.
 - Evidencia, mediciones y resumen de archivos compartidos en `04_notas/mejoras/editor/`.

@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from PySide6.QtCore import QIODevice, QRectF, QSaveFile, QSize, Qt
-from PySide6.QtGui import QImage, QPageLayout, QPageSize, QPainter, QPdfWriter
+from PySide6.QtGui import QGuiApplication, QImage, QPageLayout, QPageSize, QPainter, QPdfWriter
 from PySide6.QtSvg import QSvgGenerator
 from PySide6.QtWidgets import QFileDialog, QGraphicsItem
 
@@ -140,5 +140,10 @@ def instalar_exportacion(w, archivo):
         from PySide6.QtPrintSupport import QPrintDialog, QPrinter
     except ImportError:
         return
+    def imprimir():
+        if QGuiApplication.platformName() in ('offscreen', 'minimal'):
+            w.aviso('Abra KAPSIM en una sesión gráfica para elegir una impresora.')
+            return
+        dialogo_imprimir(w, QPrinter, QPrintDialog)
     archivo.addAction(w.accion('imprimir_hoja', 'Imprimir hoja…', 'Ctrl+P',
-                               lambda: dialogo_imprimir(w, QPrinter, QPrintDialog), 'guardar'))
+                               imprimir, 'guardar'))

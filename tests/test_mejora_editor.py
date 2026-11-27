@@ -1,15 +1,10 @@
 """Regresiones de interacción para el editor de esquemas."""
-from pathlib import Path
-
 import pytest
 from PySide6.QtCore import Qt
 
 from kapsim.gui.ventana import Ventana
 from kapsim.modelo import Modelo
 from kapsim.modelo.documento import Componente, Documento
-
-
-RAIZ = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture
@@ -215,7 +210,7 @@ def test_pestanas_historial_guardado_y_cierre(editor, qtbot, tmp_path, monkeypat
 
 def test_imprimir_hoja_con_qt(editor, tmp_path):
     pytest.importorskip('PySide6.QtPrintSupport')
-    from PySide6.QtGui import QPdfWriter
+    from PySide6.QtGui import QGuiApplication, QPdfWriter
     from kapsim.gui.exportar_esquema import dialogo_imprimir
 
     ruta = tmp_path / 'impresion.pdf'
@@ -239,6 +234,9 @@ def test_imprimir_hoja_con_qt(editor, tmp_path):
 
     editor.sesion.insertar('R', (0, 0))
     assert 'imprimir_hoja' in editor.acciones
+    if QGuiApplication.platformName() == 'offscreen':
+        editor.acciones['imprimir_hoja'].trigger()
+        assert 'sesión gráfica' in editor.statusBar().currentMessage()
     dialogo_imprimir(editor, Impresora, Dialogo)
     assert ruta.read_bytes().startswith(b'%PDF-')
 
