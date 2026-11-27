@@ -272,13 +272,16 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
         }
     }
     else {
-        uint64_t clave=firma(c);double norma_anterior=INFINITY;
+        uint64_t clave=firma(c);double norma_anterior=INFINITY,norma_guardada=0;int residuo_guardado=0;
         int igual=c->nr_valido&&c->nr_firma==clave&&fabs(c->nr_h-h)<=1e-10*MAXIMO(c->nr_h,h)&&c->nr_metodo==metodo;
         if(igual)for(i=0;i<c->nc;i++)if(c->w_paso.indices[i]!=c->comp[i].modo)igual=0;
         if(!igual)c->nr_valido=0;
         memcpy(out,z,(size_t)n*sizeof(double));
         for(it=0;it<100;it++) {
-            double norm=residual(c,fin,a,rhs,out,r,NULL),lambda=1;
+            /* §I.9: el candidato aceptado es exactamente el del residual rt.
+             * Reutilizarlo evita evaluar N y A*z dos veces en el mismo punto. */
+            double norm=residuo_guardado?norma_guardada:residual(c,fin,a,rhs,out,r,NULL),lambda=1,norma_trial=INFINITY;
+            residuo_guardado=0;
             int refrescar=!c->nr_valido||(isfinite(norma_anterior)&&norm>.3*norma_anterior);
             c->estad.iteraciones_newton++;
             if(norm<1e-11)break;
@@ -295,7 +298,8 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
             do {
                 for(i=0;i<n;i++)trial[i]=out[i]+lambda*delta[i];
                 if(ks_proyectar_medidas(c,trial)){rc=-1;break;}
-                if(residual(c,fin,a,rhs,trial,rt,NULL)<norm*(1-1e-4*lambda))break;
+                norma_trial=residual(c,fin,a,rhs,trial,rt,NULL);
+                if(norma_trial<norm*(1-1e-4*lambda))break;
                 lambda*=.5;
             }while(lambda>1e-8);
             if(rc)break;
@@ -304,6 +308,7 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
                 rc=-1;break;
             }
             memcpy(out,trial,(size_t)n*sizeof(double));norma_anterior=norm;
+            memcpy(r,rt,(size_t)n*sizeof(double));norma_guardada=norma_trial;residuo_guardado=1;
         }
         if(it==100)rc=-1;
     }
