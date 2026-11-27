@@ -3,13 +3,14 @@ from pathlib import Path
 import copy
 import math,numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import Qt,Signal
+from PySide6.QtCore import Qt,Signal,QEvent,QEvent
 from PySide6.QtWidgets import QMainWindow,QWidget,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QFileDialog,QComboBox,QDialog,QPlainTextEdit,QDialogButtonBox
 from ..servicio import decimar
 from ..resultado import Resultado
 from ..modelo.documento import extraer_nodos,parametros,validar
 from ..catalogo import obtener
 from ..modelo.expresiones import Expresiones
+from .unidades import ingenieria
 
 COLORES=['#14b8a6','#f59e0b','#8b5cf6','#ef4444','#3b82f6','#ec4899']
 
@@ -56,50 +57,59 @@ def paneles_documento(doc):
   if ss and not any(p.get('componente_scope')==c.id for p in paneles):paneles.append({'nombre':c.nombre,'senales':ss,'componente_scope':c.id})
  return paneles
 
+
+def nombre_visible(n):
+ """Nombre de ingeniería, independiente del identificador persistente de columna."""
+ if n.startswith('y:'):
+  cuerpo=n[2:];base,_,canal=cuerpo.rpartition('.')
+  nombres={'velocidad':'Velocidad','par':'Par','angulo_electrico':'Ángulo eléctrico','id':'Corriente d','iq':'Corriente q','ia':'Corriente a','ib':'Corriente b','ic':'Corriente c','energia':'Energía','perdidas':'Pérdidas','psi_d':'Flujo d','psi_q':'Flujo q','hall_a':'Hall a','hall_b':'Hall b','hall_c':'Hall c'}
+  if canal in nombres:return nombres[canal]+' '+base
+  return 'Salida '+cuerpo
+ for pref,nombre in [('v:','Tensión'),('i:','Corriente'),('i2:','Corriente secundaria'),('v@','Tensión'),('i@','Corriente'),('w@','Velocidad'),('T@','Par'),('x:','Estado')]:
+  if n.startswith(pref):return nombre+' '+n[len(pref):]
+ return n
+
 class Osciloscopio(QMainWindow):
  configuracionCambiada=Signal(list)
  def __init__(self,resultados,doc,paneles=None,oscuro=True,parent=None):
-  super().__init__(parent);self.setAttribute(Qt.WA_DeleteOnClose,False);self.resize(1150,760);self.setWindowTitle('KAPSIM · Osciloscopio');self.resultados=resultados if isinstance(resultados,list) else [('Simulación',resultados)];self.doc=doc;self.oscuro=oscuro;self.paneles=paneles or paneles_documento(doc);self.trazas=[];self.plots=[];self.cursores=[]
+  super().__init__(parent);self.setAttribute(Qt.WA_DeleteOnClose,False);self.resize(1150,760);self.setWindowTitle('KAPSIM · Osciloscopio');self.resultados=resultados if isinstance(resultados,list) else [('Simulación',resultados)];self.doc=doc;self.oscuro=oscuro;self.paneles=paneles or paneles_documento(doc);self.trazas=[];self.plots=[];self.cursores=[];self._manual=False;self._cursores_manuales=any('cursores' in p for p in self.paneles);self.setAcceptDrops(True)
   if not self.paneles:
    res=self.resultados[0][1];self.paneles=[{'nombre':'Resultados','senales':[n for n in res.nombres if n not in ('t','lado')][:3]}]
   central=QWidget();v=QVBoxLayout(central);self.setCentralWidget(central);barra=QHBoxLayout();v.addLayout(barra)
   for texto,fn in [('Autoescala',self.autoescala),('Exportar PNG',self.exportar_png),('Exportar CSV',self.exportar_csv),('Configurar paneles…',self.configurar)]:b=QPushButton(texto);b.clicked.connect(fn);barra.addWidget(b)
   self.seleccion=QComboBox();barra.addWidget(self.seleccion,1);self.lectura=QLabel();self.lectura.setWordWrap(True);v.addWidget(self.lectura)
-  self.grafica=pg.GraphicsLayoutWidget();v.addWidget(self.grafica,1);self.medidas=QLabel();self.medidas.setWordWrap(True);v.addWidget(self.medidas)
+  self.grafica=pg.GraphicsLayoutWidget();self.grafica.viewport().setAcceptDrops(True);self.grafica.viewport().installEventFilter(self);v.addWidget(self.grafica,1);self.medidas=QLabel();self.medidas.setWordWrap(True);v.addWidget(self.medidas)
   self.seleccion.currentIndexChanged.connect(self.actualizar_medidas)
   self.pintar_paneles();self.tema(oscuro)
  def pintar_paneles(self):
-  self.trazas=[];self.plots=[];self.cursores=[];self.grafica.clear();self.seleccion.clear();self.faltantes=[]
+  self.trazas=[];self.curvas=[];self._panel_de_traza=[];self._auto_y=[];self._escalando=False;self.plots=[];self.cursores=[];self.grafica.clear();self.seleccion.clear();self.faltantes=[]
   indice=0
   claves=sorted({(etiqueta,n) for etiqueta,res in self.resultados for p in self.paneles for n in p['senales']});colores={k:COLORES[i%len(COLORES)] for i,k in enumerate(claves)}
   for j,panel in enumerate(self.paneles):
    plot=self.grafica.addPlot(row=j,col=0,title=panel['nombre']);plot.addLegend();plot.setLabel('bottom','Tiempo',units='s');plot.showGrid(x=True,y=True,alpha=.18)
    if self.plots:plot.setXLink(self.plots[0])
-   self.plots.append(plot)
+   self.plots.append(plot);self._auto_y.append(bool(panel.get('auto_y','rango_y' not in panel)))
    unidades=set()
    for etiqueta,res in self.resultados:
     for n in panel['senales']:
      try:y,u=senal(res,getattr(res,'documento',self.doc),n)
      except (ValueError,KeyError,StopIteration) as e:self.faltantes.append(n+': '+str(e));continue
      unidades.add(u)
-     rr=decimar(Resultado(datos=np.column_stack([res.t,y]),nombres=['t',n]),[n],2000);color=colores[etiqueta,n];indice+=1;leyenda=n+(' · '+etiqueta if len(self.resultados)>1 else '')
-     plot.plot(rr.t,rr[n],pen=pg.mkPen(color,width=1.5),name=leyenda);self.trazas.append((leyenda,res.t,y,u));self.seleccion.addItem(leyenda)
-   plot.setLabel('left',', '.join(sorted(unidades)))
+     rr=decimar(Resultado(datos=np.column_stack([res.t,y]),nombres=['t',n]),[n],2000);color=colores[etiqueta,n];indice+=1;leyenda=nombre_visible(n)+' ['+{'Nm':'N·m'}.get(u,u)+']'+(' · '+etiqueta if len(self.resultados)>1 else '')
+     curva=plot.plot(np.ascontiguousarray(rr.t),np.ascontiguousarray(rr[n]),pen=pg.mkPen(color,width=1.5),name=leyenda,connect='all',stepMode=None,antialias=True);curva.curve.setSegmentedLineMode('off');self.curvas.append((curva,etiqueta,n));self._panel_de_traza.append(j);self.trazas.append((leyenda,res.t,y,u));self.seleccion.addItem(leyenda)
+   if len(unidades)==1:plot.setLabel('left',units={'Nm':'N·m'}.get(next(iter(unidades)),next(iter(unidades))))
+   else:plot.setLabel('left',', '.join(sorted(unidades)))
+   plot.setAutoVisible(y=True)
    valores=panel.get('cursores',[self.resultados[0][1].t[-1]*.25,self.resultados[0][1].t[-1]*.65])
    for k,(x,color) in enumerate(zip(valores,['#f59e0b','#ec4899'])):
-    c=pg.InfiniteLine(pos=x,angle=90,movable=True,pen=pg.mkPen(color,width=1.5));plot.addItem(c);c.sigPositionChanged.connect(lambda linea,k=k:self.mover_cursor(k,linea.value()));c.sigPositionChangeFinished.connect(self.guardar_config);self.cursores.append(c)
-  for p in self.plots:p.sigXRangeChanged.connect(self.actualizar_medidas)
+    c=pg.InfiniteLine(pos=x,angle=90,movable=True,pen=pg.mkPen(color,width=1.5));plot.addItem(c,ignoreBounds=True);c.sigPositionChanged.connect(lambda linea,k=k:self.mover_cursor(k,linea.value()));c.sigPositionChangeFinished.connect(self.guardar_config);self.cursores.append(c)
+  for p in self.plots:p.sigXRangeChanged.connect(self._escalar_paneles);p.sigXRangeChanged.connect(self.actualizar_medidas)
   self.tema(self.oscuro);self.autoescala()
   for plot,panel in zip(self.plots,self.paneles):
    if 'rango_t' in panel:plot.setXRange(*panel['rango_t'],padding=0)
    if 'rango_y' in panel:plot.setYRange(*panel['rango_y'],padding=0)
-   plot.getViewBox().sigRangeChangedManually.connect(self.guardar_config)
-  self.actualizar_medidas()
- def guardar_config(self,*args):
-  ps=copy.deepcopy(self.paneles)
-  for j,(p,plot) in enumerate(zip(ps,self.plots)):
-   p['cursores']=[float(c.value()) for c in self.cursores[2*j:2*j+2]];p['rango_t']=list(map(float,plot.viewRange()[0]));p['rango_y']=list(map(float,plot.viewRange()[1]))
-  self.paneles=ps;self.configuracionCambiada.emit(ps)
+   plot.getViewBox().sigRangeChangedManually.connect(lambda e,j=self.plots.index(plot):self._rango_manual(j,e))
+  self._escalar_paneles();self.actualizar_medidas()
  def mover_cursor(self,k,x):
   for i,c in enumerate(self.cursores):
    if i%2==k and c.value()!=x:
@@ -109,11 +119,36 @@ class Osciloscopio(QMainWindow):
   if not self.trazas or len(self.cursores)<2:
    self.medidas.setText('Señales no disponibles: '+'; '.join(getattr(self,'faltantes',[])));return
   j=max(0,self.seleccion.currentIndex());j=min(j,len(self.trazas)-1);nombre,t,y,u=self.trazas[j];a,b=self.cursores[0].value(),self.cursores[1].value();dt=b-a;ya,yb=np.interp([a,b],t,y);f=1/abs(dt) if dt else float('inf')
-  self.lectura.setText(f'Cursores · t₁={a:.7g} s   t₂={b:.7g} s   Δt={dt:.7g} s   Δy={yb-ya:.7g} {u}   1/|Δt|={f:.7g} Hz')
+  escala=1e-3 if 0<max(abs(a),abs(b),abs(dt))<1 else 1.;tu='ms' if escala==1e-3 else 's'
+  self.lectura.setText(f'Cursores · t₁={a/escala:.7g} {tu}   t₂={b/escala:.7g} {tu}   Δt={dt/escala:.7g} {tu}   Δy={ingenieria(float(yb-ya),u)}   1/|Δt|={ingenieria(f,"Hz")}')
   lim=self.plots[0].getViewBox().viewRange()[0];m=medir(t,y,*lim);self.ultima_medida=m;self.delta_t=dt;self.delta_y=float(yb-ya)
-  self.medidas.setText(f'Ventana visible · {nombre} [{u}]   Media {m["media"]:.7g}   RMS {m["rms"]:.7g}   Mín {m["min"]:.7g}   Máx {m["max"]:.7g}   Pico {m["pico"]:.7g}')
+  self.medidas.setText('Ventana visible · '+nombre+'   '+'   '.join(et+' '+ingenieria(float(m[k]),u) for et,k in [('Media','media'),('RMS','rms'),('Mín','min'),('Máx','max'),('Pico','pico')]))
  def autoescala(self):
-  for p in self.plots:p.enableAutoRange()
+  if not self.resultados:return
+  t=self.resultados[0][1].t
+  if len(t)>1 and t[-1]>t[0]:self.plots[0].setXRange(float(t[0]),float(t[-1]),padding=.01)
+  self._auto_y=[True]*len(self.plots);self._manual=False
+  for p in self.plots:p.disableAutoRange(axis=pg.ViewBox.YAxis)
+  self._escalar_paneles()
+ def _rango_manual(self,j,ejes):
+  if len(ejes)>1 and ejes[1]:self._auto_y[j]=False
+  self.guardar_config()
+ def _escalar_paneles(self,*args):
+  if self._escalando or not self.plots:return
+  self._escalando=True
+  try:
+   a,b=self.plots[0].viewRange()[0]
+   for j,plot in enumerate(self.plots):
+    if not self._auto_y[j]:continue
+    extremos=[]
+    for k,(_,t,y,u) in enumerate(self.trazas):
+     if self._panel_de_traza[k]!=j or not len(t):continue
+     i0=np.searchsorted(t,a,'left');i1=np.searchsorted(t,b,'right');visible=y[i0:i1]
+     if len(visible):extremos.extend([float(np.min(visible)),float(np.max(visible))])
+     if b>=t[0] and a<=t[-1]:extremos.extend(np.interp([max(a,t[0]),min(b,t[-1])],t,y).tolist())
+    if extremos:
+     menor,mayor=min(extremos),max(extremos);margen=max((mayor-menor)*.06,max(abs(menor),abs(mayor))*.02,1e-9);plot.setYRange(menor-margen,mayor+margen,padding=0)
+  finally:self._escalando=False
  def tema(self,oscuro):
   self.oscuro=oscuro;self.grafica.setBackground('#111827' if oscuro else '#ffffff')
   for p in self.plots:
@@ -131,21 +166,45 @@ class Osciloscopio(QMainWindow):
     w=csv.writer(f);w.writerow(['señal','t [s]','valor','unidad'])
     for n,t,y,u in self.trazas:w.writerows((n,float(a),float(b),u) for a,b in zip(t,y))
  def configurar(self):
-  import json
-  d=QDialog(self);d.setWindowTitle('Paneles del osciloscopio');d.resize(600,420);v=QVBoxLayout(d);v.addWidget(QLabel('Lista de paneles: nombre y senales. Las señales son columnas o sondas v@R1 / i@R1.'));editor=QPlainTextEdit(json.dumps(self.paneles,ensure_ascii=False,indent=2));v.addWidget(editor);error=QLabel();v.addWidget(error);b=QDialogButtonBox(QDialogButtonBox.Ok|QDialogButtonBox.Cancel);v.addWidget(b);b.rejected.connect(d.reject)
-  def aceptar():
-   try:
-    ps=json.loads(editor.toPlainText())
-    from ..modelo.documento import Documento,validar
-    candidato=Documento.desde_dict(self.doc.a_dict());candidato.osciloscopios=ps;validar(candidato)
-    for p in ps:
-     for n in p['senales']:senal(self.resultados[0][1],self.doc,n)
-    self.paneles=ps;self.configuracionCambiada.emit(ps);self.pintar_paneles();self.tema(self.oscuro);d.accept()
-   except (ValueError,KeyError,StopIteration) as e:error.setText(str(e))
-  b.accepted.connect(aceptar);d.exec()
+  from .seleccion_senales import SelectorSenales
+  d=SelectorSenales(self.resultados[0][1],self.paneles,self)
+  if d.exec()==QDialog.Accepted:
+   self.paneles=d.paneles;self.configuracionCambiada.emit(self.paneles);self.pintar_paneles();self.tema(self.oscuro)
 
  def guardar_config(self,*args):
+  self._manual=True;self._cursores_manuales=True
   ps=copy.deepcopy(self.paneles)
   for j,(p,plot) in enumerate(zip(ps,self.plots)):
-   p['cursores']=[float(c.value()) for c in self.cursores[2*j:2*j+2]];r=plot.viewRange();p['rango_t']=list(map(float,r[0]));p['rango_y']=list(map(float,r[1]))
+   p['auto_y']=self._auto_y[j];p['cursores']=[float(c.value()) for c in self.cursores[2*j:2*j+2]];r=plot.viewRange();p['rango_t']=list(map(float,r[0]));p['rango_y']=list(map(float,r[1]))
   if ps!=self.paneles:self.paneles=ps;self.configuracionCambiada.emit(ps)
+
+ def actualizar_resultados(self,resultados,seguir=True):
+  """Actualiza curvas existentes sin recrear ejes, leyendas ni cursores."""
+  self.resultados=resultados;mapa=dict(resultados);trazas=[]
+  for curva,etiqueta,n in self.curvas:
+   res=mapa[etiqueta];y,u=senal(res,getattr(res,'documento',self.doc),n);rr=decimar(Resultado(datos=np.column_stack([res.t,y]),nombres=['t',n]),[n],2000)
+   curva.setData(np.ascontiguousarray(rr.t),np.ascontiguousarray(rr[n]),connect='all');trazas.append((nombre_visible(n)+' ['+{'Nm':'N·m'}.get(u,u)+']'+(' · '+etiqueta if len(resultados)>1 else ''),res.t,y,u))
+  self.trazas=trazas
+  if seguir and not self._manual:
+   t=resultados[0][1].t
+   if len(t)>1 and t[-1]>t[0]:self.plots[0].setXRange(float(t[0]),float(t[-1]),padding=.01)
+   if not self._cursores_manuales:
+    for j,c in enumerate(self.cursores):
+     antes=c.blockSignals(True);c.setValue(float(t[-1])*(.25 if j%2==0 else .65));c.blockSignals(antes)
+  self._escalar_paneles();self.actualizar_medidas()
+ def agregar_traza(self,n):
+  senal(self.resultados[0][1],self.doc,n)
+  if not self.paneles:self.paneles=[{'nombre':'Señales','senales':[]}]
+  if n not in self.paneles[-1]['senales']:
+   self.paneles[-1]['senales'].append(n);self.configuracionCambiada.emit(copy.deepcopy(self.paneles));self.pintar_paneles()
+ def _soltar_senal(self,e):
+  try:self.agregar_traza(bytes(e.mimeData().data('application/x-kapsim-senal')).decode('utf-8'));e.acceptProposedAction()
+  except (ValueError,KeyError,UnicodeError) as exc:self.medidas.setText('Señal rechazada: '+str(exc));e.ignore()
+ def dragEnterEvent(self,e):
+  if e.mimeData().hasFormat('application/x-kapsim-senal'):e.acceptProposedAction()
+  else:e.ignore()
+ def dropEvent(self,e):self._soltar_senal(e)
+ def eventFilter(self,obj,e):
+  if e.type() in (QEvent.DragEnter,QEvent.DragMove) and e.mimeData().hasFormat('application/x-kapsim-senal'):e.acceptProposedAction();return True
+  if e.type()==QEvent.Drop and e.mimeData().hasFormat('application/x-kapsim-senal'):self._soltar_senal(e);return True
+  return super().eventFilter(obj,e)

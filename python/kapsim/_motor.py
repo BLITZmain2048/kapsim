@@ -4,7 +4,7 @@ import ctypes as ct
 import os
 from pathlib import Path
 import numpy as np
-from .validacion import entero_abi,INT_MAX
+from .validacion import entero_abi,real_abi,INT_MAX,real_abi
 
 TIPOS = 'R C L V I transformador interruptor diodo shockley scr inercia friccion par velocidad eje amperimetro voltimetro sensor_velocidad sensor_angulo constante ganancia suma producto integrador transferencia saturacion comparador pi integrador_discreto transferencia_discreta zoh retardo pwm tiempo_muerto igbt_canal externo clarke park inversa_park modulador_trifasico sensor_maquina hall pll'.split()
 ONDAS = ['dc', 'seno_pico', 'seno_rms', 'escalon', 'pwl']
@@ -72,6 +72,7 @@ def opciones(**valores):
         if dict(Opciones._fields_)[key] is ct.c_int:
             minimo,maximo={'metodo':(0,1),'adaptativo':(0,1),'cache_max':(0,64),'pasos_max':(1,INT_MAX)}[key]
             valor=entero_abi(valor,key,minimo,maximo)
+        else:valor=real_abi(valor,'solver.'+key)
         setattr(op, key, valor)
     return op
 
@@ -134,16 +135,16 @@ class Circuito:
         for j, n in enumerate(nodos):
             q.nodos[j] = self._nodo(n)
         for j, v in enumerate(p):
-            q.p[j] = v
+            q.p[j] = real_abi(v,nombre+'.p['+str(j)+']')
         for j, n in enumerate(entradas):
             if n is not None:
                 q.entradas[j] = self._id(n)
         listas=[]
         for valores in (a,b):
-            v=np.asarray(valores,dtype=float)
+            v=np.asarray([real_abi(x,nombre+'.coeficientes') for x in valores],dtype=float)
             if v.ndim!=1 or not np.all(np.isfinite(v)):raise ValueError('Coeficientes no finitos o no vectoriales')
             listas.append((ct.c_double*len(v))(*v))
-        q.onda,q.periodo,q.origen=ONDAS.index(onda),periodo,origen
+        q.onda,q.periodo,q.origen=ONDAS.index(onda),real_abi(periodo,nombre+'.periodo'),real_abi(origen,nombre+'.origen')
         return self._comprobar(_lib.ks_agregar_dinamico(self.ptr,nombre.encode(),ct.byref(q),listas[0],len(a),listas[1],len(b)))
     def limites_modos(self,iteraciones=256,busqueda=4096):
         self._comprobar(_lib.ks_limites_modos(self.ptr,entero_abi(iteraciones,'iteraciones',1),entero_abi(busqueda,'busqueda',0)))
@@ -239,7 +240,7 @@ class Circuito:
         self._configurar_newton()
         self._comprobar(_lib.ks_iniciar(self.ptr, ct.byref(self.op)))
     def avanzar(self, hasta):
-        self._comprobar(_lib.ks_avanzar(self.ptr, hasta))
+        self._comprobar(_lib.ks_avanzar(self.ptr, real_abi(hasta,'hasta')))
         return Resultado(_lib.ks_resultados(self.ptr))
     def guardar(self):
         return Estado(self)
@@ -270,12 +271,14 @@ class Circuito:
         self._comprobar(_lib.ks_escribir_eventos(self.ptr, str(ruta).encode('utf-8')))
 
 def _vector_finito(x):
-    v=np.asarray(x,dtype=float)
+    try:v=np.asarray(x,dtype=float)
+    except (OverflowError,TypeError,ValueError):raise ValueError('Terna: magnitud no representable') from None
     if v.shape!=(3,) or not np.all(np.isfinite(v)):raise ValueError('Se requiere una terna finita')
     return v
 
 def transformar(abc, theta):
     abc=_vector_finito(abc)
+    theta=real_abi(theta,'angulo')
     if not np.isfinite(theta):raise ValueError('Ángulo no finito')
     entrada = (ct.c_double * 3)(*abc)
     ab, dq = (ct.c_double * 3)(), (ct.c_double * 3)()
@@ -285,6 +288,7 @@ def transformar(abc, theta):
 
 def inversa(dq0, theta):
     dq0=_vector_finito(dq0)
+    theta=real_abi(theta,'angulo')
     if not np.isfinite(theta):raise ValueError('Ángulo no finito')
     entrada, salida = (ct.c_double * 3)(*dq0), (ct.c_double * 3)()
     if _lib.ks_inversa_park(entrada, theta, salida):
@@ -293,6 +297,7 @@ def inversa(dq0, theta):
 
 def modular_trifasico(v, vdc, saturar=False):
     v=_vector_finito(v)
+    vdc=real_abi(vdc,'Vdc')
     if not np.isfinite(vdc):raise ValueError('Vdc no finito')
     entrada, salida = (ct.c_double * 3)(*v), (ct.c_double * 3)()
     if saturar:

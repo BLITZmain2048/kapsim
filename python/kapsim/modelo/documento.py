@@ -3,6 +3,7 @@ from dataclasses import dataclass,field,asdict
 from pathlib import Path
 import json,math,re,copy,uuid
 from .expresiones import Expresiones
+from ..validacion import finito
 from ..catalogo import obtener
 
 @dataclass
@@ -54,7 +55,12 @@ class Documento:
         d=migrar(copy.deepcopy(d));extras=set(d)-set(cls.__dataclass_fields__)
         if extras:raise ValueError('Campos de documento desconocidos: '+','.join(sorted(extras)))
         for k,t in [('componentes',Componente),('cables',Cable),('uniones',Union),('etiquetas',Etiqueta)]:
-            try:d[k]=[t(**x) for x in d.get(k,[])]
+            try:
+                if not isinstance(d.get(k,[]),list):raise ValueError(k+': requiere lista')
+                for j,x in enumerate(d.get(k,[])):
+                    if not isinstance(x,dict):raise ValueError(k+'['+str(j)+']: requiere objeto')
+                    if k=='componentes' and not isinstance(x.get('tipo'),str):raise ValueError(k+'['+str(j)+'].tipo: requiere cadena')
+                d[k]=[t(**x) for x in d.get(k,[])]
             except (TypeError,KeyError) as e:raise ValueError('Estructura inválida en '+k+': '+str(e)) from None
         return cls(**d)
     @classmethod
@@ -127,8 +133,8 @@ def parametros(c,e):
 
 def extremo_clave(x):
     if not isinstance(x,dict):raise ValueError('Extremo debe ser objeto')
-    if set(x)=={'union'}:return 'union:'+x['union']
-    if set(x)=={'componente','puerto'}:return x['componente']+'.'+x['puerto']
+    if set(x)=={'union'} and isinstance(x['union'],str):return 'union:'+x['union']
+    if set(x)=={'componente','puerto'} and all(isinstance(x[k],str) for k in x):return x['componente']+'.'+x['puerto']
     raise ValueError('Extremo requiere componente/puerto o union')
 
 def posicion_puerto(c,q):
@@ -189,18 +195,18 @@ def validar(doc):
         if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*',n) or n in ('pi','e','sqrt','sin','cos','exp','log'):raise ValueError('Nombre de variable no admitido: '+n)
         e.variable(n)
     ps={}
-    def punto(p):return isinstance(p,(list,tuple)) and len(p)==2 and all(type(x) in (int,float) and math.isfinite(x) and abs(x)<=1e7 for x in p)
+    def punto(p):return isinstance(p,(list,tuple)) and len(p)==2 and all(finito(x) and abs(x)<=1e7 for x in p)
     for c in doc.componentes:
         if not isinstance(c.id,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,64}',c.id) or c.id in ids:raise ValueError('ID duplicado o inválido: '+str(c.id))
         if not isinstance(c.nombre,str) or not re.fullmatch(r'[\w.-]+',c.nombre) or len(c.nombre.encode('utf-8'))>40 or c.nombre in nombres:raise ValueError('Nombre duplicado o inválido: '+str(c.nombre))
         ids.add(c.id);nombres.add(c.nombre)
-        if type(c.rotacion) is not int or c.rotacion not in (0,90,180,270) or type(c.espejo) is not bool or not punto(c.posicion):raise ValueError(c.nombre+': posición, rotación o espejo inválido')
+        if type(c.rotacion) is not int or c.rotacion not in (0,90,180,270) or type(c.espejo) is not bool or not punto(c.posicion):raise ValueError(c.nombre+'.posicion/rotacion/espejo: geometría inválida o magnitud fuera de rango')
         ps[c.id]=parametros(c,e)
     for u in doc.uniones:
-        if u.id in ids or not punto(u.posicion):raise ValueError('Unión inválida: '+u.id)
+        if not isinstance(u.id,str) or u.id in ids or not punto(u.posicion):raise ValueError('uniones.id/posicion: estructura inválida')
         ids.add(u.id)
     for w in doc.cables:
-        if w.id in ids:raise ValueError('ID de cable duplicado: '+w.id)
+        if not isinstance(w.id,str) or w.id in ids:raise ValueError('ID de cable duplicado: '+w.id)
         ids.add(w.id)
         if not isinstance(w.puntos,list) or any(not punto(p) for p in w.puntos):raise ValueError('Cable '+w.id+': puntos inválidos')
         if any(a[0]!=b[0] and a[1]!=b[1] for a,b in zip(w.puntos,w.puntos[1:])):raise ValueError('Cable '+w.id+': polilínea no ortogonal')
@@ -209,6 +215,7 @@ def validar(doc):
     if len(doc.osciloscopios)>32:raise ValueError('Máximo 32 paneles de osciloscopio')
     for panel in doc.osciloscopios:
         if not isinstance(panel,dict) or not isinstance(panel.get('nombre'),str) or len(panel['nombre'])>128 or not isinstance(panel.get('senales'),list) or len(panel['senales'])>64 or any(not isinstance(x,str) or len(x)>128 for x in panel['senales']):raise ValueError('Panel de osciloscopio inválido')
+        if 'auto_y' in panel and type(panel['auto_y']) is not bool:raise ValueError('Panel '+panel['nombre']+': auto_y requiere booleano')
         for clave in ('cursores','rango_t','rango_y'):
             if clave in panel:
                 xs=panel[clave]
@@ -220,7 +227,7 @@ def validar(doc):
             if v not in ('trapezoidal','euler',0,1):raise ValueError('Método de solver inválido')
         elif k=='newton_sin_reuso':
             if type(v) is not bool:raise ValueError('newton_sin_reuso requiere bool')
-        elif type(v) not in (int,float) or not math.isfinite(v) or v<0:raise ValueError('Opción de solver inválida: '+k)
+        elif not finito(v) or v<0:raise ValueError('solver.'+k+': número no finito, negativo o no representable')
     if any(c.tipo in ('subsistema','goto','from') for c in doc.componentes):
         from .jerarquia import aplanar
         validar(aplanar(doc));nodos,mapa=extraer_nodos(doc,ps);return ps,nodos,mapa

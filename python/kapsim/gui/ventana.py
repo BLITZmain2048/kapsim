@@ -13,6 +13,7 @@ from .documento import Sesion,guardar_borrador,carpeta_local,dominio_extremo,val
 from .lienzo import Lienzo,MIME
 from .tema import icono,aplicar_tema
 from .simbolos import miniatura
+from .unidades import ingenieria,leer_ingenieria
 
 class Biblioteca(QTreeWidget):
     def __init__(self,parent=None):
@@ -35,8 +36,8 @@ class Biblioteca(QTreeWidget):
 
 class Ventana(QMainWindow):
     def __init__(self,archivo=None,*,directorio=None,recuperar=True):
-        super().__init__();self.setObjectName('KAPSIMEditor');self.resize(1400,900);self.sesion=Sesion(self);self.ruta_config=Path(directorio or carpeta_local());self.ruta_config.mkdir(parents=True,exist_ok=True)
-        self.preferencias=QSettings(str(self.ruta_config/'preferencias.ini'),QSettings.IniFormat);self.oscuro=self.preferencias.value('oscuro',True,type=bool);self._cerrar_sin_preguntar=False;self._actualizando=False
+        super().__init__();self.setAttribute(Qt.WA_DeleteOnClose,True);self.setObjectName('KAPSIMEditor');self.resize(1400,900);self.sesion=Sesion(self);self.ruta_config=Path(directorio or carpeta_local());self.ruta_config.mkdir(parents=True,exist_ok=True)
+        self.preferencias=QSettings(str(self.ruta_config/'preferencias.ini'),QSettings.IniFormat);self.oscuro=getattr(QApplication.instance(),'_kapsim_tema',self.preferencias.value('oscuro',True,type=bool));self._cerrar_sin_preguntar=False;self._actualizando=False
         self.recuperacion=self.ruta_config/'recuperacion';self.recuperacion.mkdir(exist_ok=True);self.archivo_recuperacion=self.recuperacion/('sesion_'+uuid.uuid4().hex+'.kapsim')
         self.lienzo=Lienzo(self.sesion,self);self.setCentralWidget(self.lienzo);self.acciones={};self.crear_biblioteca();self.crear_inspector();self.crear_problemas();self.crear_acciones();self.crear_menus()
         self.estado_xy=QLabel('x: 0 · y: 0');self.estado_zoom=QLabel('100 %');self.estado_numero=QLabel('0 componentes');self.statusBar().addWidget(self.estado_xy,1);self.statusBar().addPermanentWidget(self.estado_numero);self.statusBar().addPermanentWidget(self.estado_zoom)
@@ -174,12 +175,12 @@ class Ventana(QMainWindow):
                     campo.addItems([str(v) for v in valores]);campo.setCurrentIndex(valores.index(valor) if valor in valores else 0)
                     campo.activated.connect(lambda ix,id=c.id,n=q.nombre,vs=valores:self.sesion.propiedad(id,n,vs[ix]))
                 else:
-                    campo=QLineEdit(json.dumps(valor,ensure_ascii=False) if isinstance(valor,(list,dict)) else str(valor));campo.editingFinished.connect(lambda id=c.id,param=q,linea=campo:self.cambiar_parametro(id,param,linea))
+                    campo=QLineEdit(json.dumps(valor,ensure_ascii=False) if isinstance(valor,(list,dict)) else ingenieria(valor,q.unidad,ideal=q.unidad=='ohm') if type(valor) in (float,int) and q.tipo=='real' else str(valor));campo.setProperty('texto_inicial',campo.text());campo.editingFinished.connect(lambda id=c.id,param=q,linea=campo:self.cambiar_parametro(id,param,linea))
                 campo.setObjectName(q.nombre);campo.setToolTip(q.descripcion+(' · admite expresiones' if q.expresion else ''));self.campos[q.nombre]=campo
                 self.formulario.addRow(q.nombre+(' ['+q.unidad+']' if q.unidad!='1' else ''),campo)
             conjunto=QPushButton('Editar parámetros en conjunto…');conjunto.clicked.connect(lambda marcado=False,id=c.id:self.parametros_conjuntos(id));self.formulario.addRow(conjunto)
             self.error_inspector=QLabel();self.error_inspector.setWordWrap(True);self.error_inspector.setStyleSheet('color:#ef6464');self.formulario.addRow(self.error_inspector)
-            try:parametros(c,Expresiones(self.sesion.doc.variables))
+            try:parametros(c,Expresiones(self.sesion.contexto()))
             except ValueError as e:
                 texto=str(e)
                 for n,w in self.campos.items():
@@ -196,11 +197,13 @@ class Ventana(QMainWindow):
     def cambiar_parametro(self,id,q,campo):
         if self._actualizando or not any(c.id==id for c in self.sesion.doc.componentes):return
         texto=campo.text().strip()
+        if texto==campo.property('texto_inicial'):return
         try:
             if q.tipo in ('texto','enum'):valor=texto
             elif q.tipo in ('vector','matriz','lista_texto'):valor=json.loads(texto)
             else:
-                try:valor=json.loads(texto)
+                texto=leer_ingenieria(texto,q.unidad) if q.tipo=='real' else texto
+                try:valor=json.loads(texto) if isinstance(texto,str) else texto
                 except ValueError:valor=texto
             self.sesion.propiedad(id,q.nombre,valor)
         except (ValueError,TypeError) as e:self.error_campo(campo,str(e))
@@ -213,7 +216,7 @@ class Ventana(QMainWindow):
         error=QLabel();error.setWordWrap(True);error.setStyleSheet('color:#ef6464');v.addWidget(error);botones=QDialogButtonBox(QDialogButtonBox.Ok|QDialogButtonBox.Cancel);v.addWidget(botones)
         def leer():
             if len(editor.toPlainText())>4*1024*1024:raise ValueError('Parámetros demasiado grandes')
-            datos=json.loads(editor.toPlainText());candidato=copy.deepcopy(c);candidato.parametros=datos;parametros(candidato,Expresiones(self.sesion.doc.variables));return datos
+            datos=json.loads(editor.toPlainText());candidato=copy.deepcopy(c);candidato.parametros=datos;parametros(candidato,Expresiones(self.sesion.contexto()));return datos
         def comprobar():
             try:leer();error.setText('');botones.button(QDialogButtonBox.Ok).setEnabled(True)
             except (ValueError,TypeError) as e:error.setText(str(e));botones.button(QDialogButtonBox.Ok).setEnabled(False)
@@ -330,7 +333,7 @@ class Ventana(QMainWindow):
             campo=QLineEdit(str(op.get(n,defecto)));campos[n]=campo;form.addRow(n+' ['+unidad+']',campo)
         error=QLabel();error.setWordWrap(True);error.setStyleSheet('color:#ef6464');v.addWidget(error);b=QDialogButtonBox(QDialogButtonBox.Ok|QDialogButtonBox.Cancel);v.addWidget(b)
         def leer():
-            d=dict(op);d.update(metodo=metodo.currentText(),adaptativo=int(adapt.isChecked()));e=Expresiones(self.sesion.doc.variables)
+            d=dict(op);d.update(metodo=metodo.currentText(),adaptativo=int(adapt.isChecked()));e=Expresiones(self.sesion.contexto())
             for k,w in campos.items():
                 d[k]=e.evaluar(w.text())
                 if d[k]<=0:raise ValueError(k+': debe ser positivo')
@@ -342,15 +345,29 @@ class Ventana(QMainWindow):
         b.accepted.connect(aceptar);b.rejected.connect(dialogo.reject)
         if dialogo.exec()==QDialog.Accepted:self.sesion.editar('Cambiar solver',lambda d:setattr(d,'solver',leer()))
     def tema(self,oscuro):
-        self.oscuro=oscuro;aplicar_tema(QApplication.instance(),oscuro);self.lienzo.escena.oscuro=oscuro;self.lienzo.escena.fondo='#111827' if oscuro else '#f3f6fa';self.lienzo.escena.update();self.preferencias.setValue('oscuro',oscuro)
+        cambio=aplicar_tema(QApplication.instance(),oscuro)
+        if cambio:
+            for ventana in QApplication.topLevelWidgets():
+                if isinstance(ventana,Ventana) and hasattr(ventana,'lienzo'):ventana._tema_local(oscuro)
+        else:self._tema_local(oscuro)
+    def _tema_local(self,oscuro):
+        self.oscuro=oscuro;self.lienzo.escena.oscuro=oscuro;self.lienzo.escena.fondo='#111827' if oscuro else '#f3f6fa';self.lienzo.resetCachedContent();self.lienzo.escena.update();self.preferencias.setValue('oscuro',oscuro)
         from PySide6.QtGui import QColor,QBrush,QPen
         for item in self.lienzo.escena.items():
             item.update()
             if item.data(2)=='auto':item.setBrush(QBrush(QColor('#e5edf7' if oscuro else '#24334a')))
             elif item.data(2)=='auto_linea':item.setPen(QPen(QColor('#e5edf7' if oscuro else '#24334a'),1.8))
         if hasattr(self,'simulacion'):self.simulacion.tema(oscuro)
+    def close(self):
+        # close es idempotente incluso después de la destrucción diferida de Qt.
+        import shiboken6
+        return super().close() if shiboken6.isValid(self) else True
+    def deleteLater(self):
+        import shiboken6
+        if shiboken6.isValid(self):super().deleteLater()
     def closeEvent(self,e):
         if not self._cerrar_sin_preguntar and not self.confirmar_cambios():e.ignore();return
+        self.timer_guardado.stop();self.timer_problemas.stop();self.lienzo.cancelar_cable()
         if hasattr(self,'simulacion'):self.simulacion.cerrar()
         self.preferencias.setValue('geometria',self.saveGeometry());self.preferencias.setValue('estado_docks',self.saveState());self.preferencias.sync()
         if self.archivo_recuperacion.exists():self.archivo_recuperacion.unlink()

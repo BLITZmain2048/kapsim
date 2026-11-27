@@ -6,6 +6,11 @@ import uuid
 from pathlib import Path
 import pytest
 
+# Un fallo nativo de una regresión se registra por pytest/faulthandler sin diálogo.
+if os.name=='nt':
+    import ctypes
+    ctypes.windll.kernel32.SetErrorMode(0x8003)
+
 MEDIDAS = []
 
 @pytest.fixture

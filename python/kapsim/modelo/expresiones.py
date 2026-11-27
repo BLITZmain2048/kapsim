@@ -1,5 +1,6 @@
 """Analizador aritmético propio: no usa eval, exec ni acceso a objetos Python."""
 import re,math
+from ..validacion import finito
 TOKEN=re.compile(r"\s*(?:(\d+(?:\.\d*)?(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)|([A-Za-z][A-Za-z0-9_]*)|(\*\*|[+*/%^(),-]))")
 FUNCIONES={n:getattr(math,n) for n in ('sqrt','sin','cos','exp','log')}
 class Expresiones:
@@ -17,7 +18,7 @@ class Expresiones:
     def evaluar(self,valor):
         if isinstance(valor,bool):raise ValueError('Un booleano no es un número')
         if isinstance(valor,(int,float)):
-            if not math.isfinite(valor):raise ValueError('Valor no finito')
+            if not finito(valor):raise ValueError('Número no finito o magnitud no representable en double')
             return float(valor)
         if not isinstance(valor,str) or len(valor)>4096:raise ValueError('Expresión inválida o demasiado larga')
         texto=valor.strip();tokens=[];i=0

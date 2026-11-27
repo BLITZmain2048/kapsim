@@ -82,3 +82,124 @@ def test_goto_sin_origen_y_doble_origen():
  with pytest.raises(ValueError,match='Goto sin origen'):validar(m.documento)
  m=etiquetas_modelo();m.agregar('goto','Otro',etiqueta='ref');m.conectar('K.y','Otro.u0')
  with pytest.raises(ValueError,match='Goto duplicado'):validar(m.documento)
+
+
+def test_60_ventanas_temas_y_destruccion(qapp,tmp_path):
+ from PySide6.QtCore import QCoreApplication,QEvent
+ from kapsim.gui.ventana import Ventana
+ import shiboken6
+ vivos=[]
+ for j in range(60):
+  w=Ventana(directorio=tmp_path/'perfil',recuperar=False);w._cerrar_sin_preguntar=True;w.show();w.tema(False);w.tema(True);qapp.processEvents();w.close();QCoreApplication.sendPostedEvents(None,QEvent.DeferredDelete);qapp.processEvents()
+  assert not shiboken6.isValid(w),j
+  vivos.append(len(qapp.topLevelWidgets()))
+ assert max(vivos)-min(vivos)<5,vivos
+
+def test_enteros_enormes_python_y_errores_contexto(tmp_path):
+ for campo in ('parametro','solver','posicion'):
+  d=abrir(R/'examples/buck.kapsim').documento
+  if campo=='parametro':d.componentes[0].parametros['valor']=10**400
+  elif campo=='solver':d.solver['paso_max']=10**400
+  else:d.componentes[0].posicion=[10**400,0]
+  with pytest.raises(ValueError,match='valor|solver.paso_max|posicion'):validar(d)
+ raw=Documento().a_dict();raw['componentes']=[{'id':'x','tipo':{},'nombre':'X'}]
+ with pytest.raises(ValueError,match=r'componentes\[0\].tipo'):Documento.desde_dict(raw)
+
+def test_archivo_rest_sin_ruta_absoluta(tmp_path):
+ from fastapi.testclient import TestClient
+ from kapsim.servicio.api import crear_app
+ app=crear_app(tmp_path,token='prueba')
+ with TestClient(app,base_url='http://127.0.0.1',headers={'Authorization':'Bearer prueba'}) as c:
+  for n in ['ausente.kapsim','CON.kapsim','NUL.kapsim']:
+   r=c.post('/v1/simulaciones',json={'archivo':n});assert r.status_code in (400,422);assert str(tmp_path) not in r.text and 'Users' not in r.text
+ assert (tmp_path/'errores_archivo.log').exists()
+
+
+def test_presentacion_si_y_lectura_sin_mutar(qtbot,tmp_path):
+ from kapsim.gui.unidades import ingenieria,leer_ingenieria
+ from kapsim.gui.ventana import Ventana
+ assert ingenieria(.001,'H')=='1 mH';assert ingenieria(.0001,'F')=='100 µF';assert ingenieria(0,'ohm',ideal=True)=='ideal'
+ assert leer_ingenieria('1 mH','H')==.001;assert abs(leer_ingenieria('100 µF','F')-1e-4)<1e-18
+ w=Ventana(directorio=tmp_path,recuperar=False);w._cerrar_sin_preguntar=True;w.sesion.establecer(abrir(R/'examples/buck.kapsim').documento);c=next(c for c in w.sesion.doc.componentes if c.tipo=='L');w.lienzo.seleccionar([c.id]);antes=w.sesion.doc.a_dict();campo=w.campos['L'];assert 'mH' in campo.text();campo.editingFinished.emit();assert w.sesion.doc.a_dict()==antes
+ campo.setText('2 mH');campo.editingFinished.emit();assert next(x for x in w.sesion.doc.componentes if x.id==c.id).parametros['L']==.002;w.close()
+
+def test_linea_continua_autoescala_visible_y_selector(qapp,qtbot):
+ from kapsim.gui.osciloscopio import Osciloscopio,nombre_visible
+ from kapsim.gui.seleccion_senales import SelectorSenales
+ from kapsim.resultado import Resultado
+ from PySide6.QtCore import Qt
+ t=np.linspace(0,1,10001);y=np.where(t<.5,.6,.03);r=Resultado(datos=np.column_stack([t,y,t]),nombres=['t','y:M.par','y:M.velocidad'],unidades={'t':'s','y:M.par':'Nm','y:M.velocidad':'rad/s'});o=Osciloscopio(r,Documento(),[{'nombre':'Par','senales':['y:M.par']}]);o.show();qtbot.wait(50);o.plots[0].setXRange(.6,1,padding=0);qtbot.wait(100)
+ curva=o.plots[0].listDataItems()[0];assert curva.opts['connect']=='all' and curva.curve.opts['segmentedLineMode']=='off';assert o.plots[0].viewRange()[1][1]<.1,o.plots[0].viewRange()
+ assert o.trazas[0][0]=='Par M [N·m]';o.mover_cursor(0,.16);o.mover_cursor(1,.18);assert '20 ms' in o.lectura.text();assert ' s ' not in o.lectura.text()
+ d=SelectorSenales(r,o.paneles);d.items['y:M.velocidad'].setCheckState(0,Qt.Checked);d.guardar_actual();assert 'y:M.velocidad' in d.paneles[0]['senales'];o.agregar_traza('y:M.velocidad');assert len(o.trazas)==2;d.close();o.close()
+
+def test_streaming_original_completo_y_gui(qtbot,tmp_path):
+ from kapsim.servicio import Gestor
+ from kapsim.gui.ventana import Ventana
+ m=abrir(R/'examples/buck.kapsim')
+ with Gestor(tmp_path/'servicio') as g:
+  id=g.crear(m.documento);completo=g.esperar(id);partes=[];cursor=0
+  while True:
+   r,n=g.parcial(id,cursor,max_filas=333)
+   if r is None:break
+   partes.append(r.datos);cursor=n
+  np.testing.assert_array_equal(np.vstack(partes),completo.datos)
+ w=Ventana(directorio=tmp_path/'gui',recuperar=False);w._cerrar_sin_preguntar=True;w.sesion.establecer(abrir(R/'examples/pmsm_foc.kapsim').documento);w.simulacion.iniciar()
+ qtbot.waitUntil(lambda:w.simulacion.preview is not None,timeout=60000);assert not w.simulacion.resultados;assert 'parcial' in w.simulacion.preview_dock.windowTitle().lower();assert w.simulacion.preview.trazas
+ w.simulacion.cancelar();qtbot.waitUntil(lambda:not w.simulacion.ids,timeout=10000);assert not w.simulacion.resultados;assert 'cancelada' in w.simulacion.preview_dock.windowTitle();w.close()
+
+def test_mascara_contexto_y_copia_de_subsistema(qtbot,tmp_path):
+ from kapsim.gui.ventana import Ventana
+ m=abrir(R/'examples/buck.kapsim');id=m.agrupar(['R','C'],'Carga');sub=m.subsistema('Carga');sub.documento.variables['k']=2;c=next(x for x in sub.documento.componentes if x.nombre=='R');c.parametros['R']='10*k';next(x for x in m.documento.componentes if x.id==id).parametros['mascara']={'k':3}
+ f=aplanar(m.documento);assert next(x for x in f.componentes if x.nombre=='R').parametros['R']==30
+ m.parametro('Carga/R.R','20*k');assert next(x for x in aplanar(m.documento).componentes if x.nombre=='R').parametros['R']==60
+ w=Ventana(directorio=tmp_path,recuperar=False);w._cerrar_sin_preguntar=True;w.sesion.establecer(m.documento);w.entrar_subsistema(id);assert w.sesion.contexto()['k']==3;assert not w.sesion.problemas();w.volver_nivel(0)
+ nuevos=w.sesion.pegar(w.sesion.copiar([id]));assert len(nuevos)==1
+ flat=aplanar(w.sesion.raiz);ids=[x.id for x in flat.componentes];assert len(ids)==len(set(ids));w.close()
+
+def test_real_abi_extremo_y_cache_local(qtbot,tmp_path):
+ import kapsim as ks
+ with ks.Circuito() as c:
+  with pytest.raises(ValueError,match='p\\[0\\]'):c.agregar('constante','K',p=[10**400])
+ from kapsim._motor import opciones
+ with pytest.raises(ValueError,match='solver.paso_max'):opciones(paso_max=10**400)
+ from kapsim.gui.ventana import Ventana
+ w=Ventana(directorio=tmp_path,recuperar=False);w._cerrar_sin_preguntar=True;id=w.sesion.insertar('R',(0,0));item=w.lienzo.escena.componentes[id];w.sesion.mover({id:[100,100]});assert w.lienzo.escena.componentes[id] is item;w.sesion.pila.undo();assert w.lienzo.escena.componentes[id] is item;w.close()
+
+def test_mascara_herencia_gui_y_api(qapp):
+ m=abrir(R/'examples/buck.kapsim');m.variables['factor']=3;id=m.agrupar(['R','C'],'Carga');c=next(c for c in m.documento.componentes if c.id==id);c.parametros['mascara']={'k':'2*factor'};h=m.subsistema('Carga');h.variables['k']=1;h.parametro('R.R','10*k');p=aplanar(m.documento);assert next(c for c in p.componentes if c.nombre=='R').parametros['R']==60
+ s=Sesion();s.establecer(m.documento);s.navegar([id]);assert s.contexto()['k']==6;assert not s.problemas();r=next(c for c in s.doc.componentes if c.nombre=='R');s.propiedad(r.id,'R','20*k');assert next(c for c in aplanar(s.raiz).componentes if c.nombre=='R').parametros['R']==120
+ m.parametro('Carga/R.R',40);assert next(c for c in aplanar(m.documento).componentes if c.nombre=='R').parametros['R']==40
+
+def test_copiar_jerarquia_renueva_ids_y_ambito(qapp):
+ m=etiquetas_modelo();ids=[c.id for c in m.documento.componentes if c.nombre in ('K','A','G','F')];id=agrupar(m.documento,ids,'Control');s=Sesion();s.establecer(m.documento);nuevos=s.pegar(s.copiar([id]));assert len(nuevos)==1
+ p=aplanar(s.raiz);assert len({c.id for c in p.componentes})==len(p.componentes);validar(s.raiz)
+ with Modelo(s.raiz).compilar() as c:r=c.simular(**m.documento.solver)
+ assert np.all(r['y:Control.A']==6) and np.all(r['y:Control1.A']==6)
+
+def test_vertices_segmentos_ortogonales_y_deshacer(qapp):
+ from kapsim.gui.documento import mover_segmento,mover_vertice
+ for fn,i in [(mover_segmento,0),(mover_segmento,1),(mover_vertice,1)]:
+  ps=fn([[0,0],[100,0],[100,100]],i,[50,40]);assert ps[0]==[0,0] and ps[-1]==[100,100];assert all(a[0]==b[0] or a[1]==b[1] for a,b in zip(ps,ps[1:]))
+ s=Sesion();s.establecer(abrir(R/'examples/buck.kapsim').documento);w=next(w for w in s.doc.cables if len(w.puntos)>2 and w.puntos[0]!=w.puntos[1] and w.puntos[1]!=w.puntos[2]);antes=s.raiz.a_dict();s.editar_cable(w.id,mover_segmento(w.puntos,0,[w.puntos[0][0]+20,w.puntos[0][1]+40]));despues=s.raiz.a_dict();assert antes!=despues;s.pila.undo();assert s.raiz.a_dict()==antes;s.pila.redo();assert s.raiz.a_dict()==despues
+ with Modelo(Documento.desde_dict(antes)).compilar() as a,Modelo(s.raiz).compilar() as b:
+  np.testing.assert_array_equal(a.simular(**s.raiz.solver).datos,b.simular(**s.raiz.solver).datos)
+
+def test_arrastrar_segmento_en_lienzo(qtbot,tmp_path):
+ from kapsim.gui.ventana import Ventana
+ from PySide6.QtCore import QPointF,Qt
+ w=Ventana(directorio=tmp_path,recuperar=False);w._cerrar_sin_preguntar=True;w.resize(1600,1000);w.show();w.abrir_archivo(R/'examples/buck.kapsim',confirmar=False);w.lienzo.ajustar();qtbot.wait(30)
+ candidatos=[]
+ for item in w.lienzo.escena.cables.values():
+  for j in range(item.path().elementCount()-1):
+   a,b=item.path().elementAt(j),item.path().elementAt(j+1);longitud=abs(a.x-b.x)+abs(a.y-b.y);p=QPointF((a.x+b.x)/2,(a.y+b.y)/2)
+   if longitud>120 and w.lienzo.puerto_en(p) is None:candidatos.append((longitud,item,p,a.y==b.y))
+ _,item,p,horizontal=max(candidatos,key=lambda x:x[0]);w.lienzo.seleccionar([item.id]);antes=w.sesion.raiz.a_dict();v=w.lienzo.viewport();qtbot.mousePress(v,Qt.LeftButton,pos=w.lienzo.mapFromScene(p));assert w.lienzo.edicion_cable
+ q=p+QPointF(0,40) if horizontal else p+QPointF(40,0);qtbot.mouseMove(v,w.lienzo.mapFromScene(q));qtbot.mouseRelease(v,Qt.LeftButton,pos=w.lienzo.mapFromScene(q));assert w.sesion.raiz.a_dict()!=antes;w.sesion.pila.undo();assert w.sesion.raiz.a_dict()==antes;w.close()
+
+def test_enteros_enormes_ctypes():
+ from kapsim import Circuito
+ from kapsim._motor import opciones
+ with Circuito() as c:
+  with pytest.raises(ValueError,match='p\\[0\\]'):c.agregar('constante','K',p=[10**400])
+ with pytest.raises(ValueError,match='solver.paso_max'):opciones(paso_max=10**400)

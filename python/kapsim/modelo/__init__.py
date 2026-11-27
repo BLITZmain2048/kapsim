@@ -12,7 +12,7 @@ class Modelo:
     unión explícita no conectan. ``simular`` ejecuta la DLL en un proceso separado.
     """
     def __init__(self,documento=None):
-        """Crea un modelo vacío o adopta un Documento v1 sin cargar la DLL.
+        """Crea un modelo vacío o adopta un Documento v2 sin cargar la DLL.
 
         El documento es mutable; la simulación toma una copia independiente.
         Use abrir() para leer y validar un archivo existente.
@@ -55,17 +55,48 @@ class Modelo:
             return posicion_puerto(c,next(q for q in obtener(c.tipo).puertos_activos(parametros(c,Expresiones(self.variables))) if q.nombre==e['puerto']))
         x,y=xy(a),xy(b);p=[x,[y[0],x[1]],y]
         self.documento.cables.append(Cable(uuid.uuid4().hex,a,b,p));return self
-    def etiqueta(self,nombre,puerto,dominio='electrico',referencia=False):
+    def etiqueta(self,nombre,puerto,dominio='electrico',referencia=False,alcance='local'):
         """Etiqueta una red; etiquetas iguales del mismo dominio conectan."""
-        self.documento.etiquetas.append(Etiqueta(nombre,self._extremo(puerto),dominio,referencia));return self
+        self.documento.etiquetas.append(Etiqueta(nombre,self._extremo(puerto),dominio,referencia,alcance));return self
     def union(self,pos=(0,0)):
         """Agrega una unión explícita y devuelve el extremo utilizable en conectar."""
         u=Union(uuid.uuid4().hex,list(pos));self.documento.uniones.append(u);return {'union':u.id}
+    def subsistema(self,nombre):
+        """Devuelve una vista editable del contenido, enlazada al documento padre."""
+        c=next((c for c in self.documento.componentes if c.nombre==nombre and c.tipo=='subsistema'),None)
+        if c is None:raise ValueError('Subsistema inexistente: '+str(nombre))
+        if not isinstance(c.contenido,Documento):c.contenido=Documento.desde_dict(c.contenido)
+        return Modelo(c.contenido)
+    def agrupar(self,nombres,nombre='Subsistema',pos=None):
+        """Agrupa nombres o ids y conserva el orden original del motor."""
+        from .jerarquia import agrupar
+        ids=[c.id for c in self.documento.componentes if c.id in nombres or c.nombre in nombres]
+        return agrupar(self.documento,ids,nombre,pos)
+    def desagrupar(self,nombre):
+        """Retira un nivel de un subsistema identificado por nombre o id."""
+        from .jerarquia import desagrupar
+        c=next((c for c in self.documento.componentes if c.id==nombre or c.nombre==nombre),None)
+        if c is None:raise ValueError('Subsistema inexistente: '+str(nombre))
+        desagrupar(self.documento,c.id);return self
+    def _componente_recursivo(self,nombre):
+        if not isinstance(nombre,str):raise ValueError('Referencia de componente: requiere texto')
+        if '/' in nombre:
+            ruta,hoja=nombre.split('/',1);return self.subsistema(ruta)._componente_recursivo(hoja)
+        directos=[c for c in self.documento.componentes if c.nombre==nombre]
+        if directos:return directos[0]
+        encontrados=[]
+        for c in self.documento.componentes:
+            if c.tipo=='subsistema':
+                try:encontrados.append(self.subsistema(c.nombre)._componente_recursivo(nombre))
+                except ValueError:pass
+        if len(encontrados)!=1:raise ValueError('Componente inexistente o ambiguo; utilice ruta/contenido: '+nombre)
+        return encontrados[0]
     def parametro(self,referencia,valor):
         """Asigna un parámetro, por ejemplo ``parametro('L1.L','1e-3*k')``."""
+        if not isinstance(referencia,str):raise ValueError('parametro: se requiere referencia de texto')
         nombre,_,p=referencia.rpartition('.')
-        c=next((c for c in self.documento.componentes if c.nombre==nombre),None)
-        if c is None or p not in {q.nombre for q in obtener(c.tipo).parametros}:raise ValueError('Parámetro inexistente: '+referencia)
+        c=self._componente_recursivo(nombre)
+        if p not in {q.nombre for q in obtener(c.tipo).parametros}:raise ValueError('Parámetro inexistente: '+referencia)
         c.parametros[p]=valor;return self
     def validar(self):
         """Valida geometría, parámetros, conectividad, dominios y dependencias."""

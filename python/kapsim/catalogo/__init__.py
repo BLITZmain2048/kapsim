@@ -129,6 +129,7 @@ agregar('osciloscopio','Osciloscopio','Medidores',entradas(4),[],constructor='sc
 
 def obtener(tipo):
     """Devuelve una definición; rechaza tipos ajenos al catálogo."""
+    if not isinstance(tipo,str):raise ValueError('tipo: se requiere cadena de catálogo')
     try:return CATALOGO[tipo]
     except KeyError:raise ValueError('Tipo de componente desconocido: '+str(tipo)) from None
 

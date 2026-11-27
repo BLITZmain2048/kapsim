@@ -88,7 +88,7 @@ def test_esquema_y_metadatos_de_vista_seguros():
  from kapsim.catalogo import CATALOGO
  from kapsim.gui.documento import validar_para_editor
  from kapsim.modelo.documento import Documento,validar
- es=json.loads((RAIZ/'python/kapsim/modelo/esquema_v1.json').read_text('utf-8'));assert set(es['properties']['componentes']['items']['properties']['tipo']['enum'])==set(CATALOGO)
+ es=json.loads((RAIZ/'python/kapsim/modelo/esquema_v2.json').read_text('utf-8'));assert set(es['properties']['componentes']['items']['properties']['tipo']['enum'])==set(CATALOGO)
  d=Documento(metadatos={'referencias_visuales':{'g':[float('nan'),0]}})
  with pytest.raises(ValueError):validar_para_editor(d)
  d=Documento(osciloscopios=[{'nombre':'Mal','senales':[],'cursores':[0,float('inf')]}])

@@ -91,7 +91,11 @@
               "externo",
               "tierra",
               "referencia_rotacional",
-              "osciloscopio"
+              "osciloscopio",
+              "subsistema",
+              "puerto_subsistema",
+              "goto",
+              "from"
             ]
           },
           "nombre": {

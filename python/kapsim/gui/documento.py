@@ -7,6 +7,7 @@ from ..modelo import Modelo
 from ..modelo.documento import Documento,Componente,Cable,Union,Etiqueta,parametros,posicion_puerto,validar
 from ..modelo.expresiones import Expresiones
 from ..catalogo import obtener
+from ..validacion import finito
 
 PASO=10
 
@@ -19,7 +20,7 @@ def carpeta_local():
     return actual/'datos_kapsim_gui'
 
 def puertos(c,doc):
-    try:p=parametros(c,Expresiones(doc.variables))
+    try:p=parametros(c,Expresiones(getattr(doc,'_variables_contexto',doc.variables)))
     except ValueError:p={x.nombre:copy.deepcopy(x.defecto) for x in obtener(c.tipo).parametros};p.update({k:v for k,v in c.parametros.items() if k in ('neutro','rotor_bobinado') and type(v) is int})
     return obtener(c.tipo).puertos_activos(p)
 
@@ -63,6 +64,21 @@ def ruteo_extremos(puntos,a,b):
     else:ps[-2][1]=b[1]
     ps[0],ps[-1]=list(a),list(b);return ps
 
+def mover_segmento(puntos,indice,pos):
+    """Desplaza un tramo manteniendo puertos fijos y todos los ángulos rectos."""
+    ps=copy.deepcopy(puntos);a,b=ps[indice:indice+2];horizontal=a[1]==b[1]
+    aa=[a[0],ajustar(pos[1])] if horizontal else [ajustar(pos[0]),a[1]]
+    bb=[b[0],ajustar(pos[1])] if horizontal else [ajustar(pos[0]),b[1]]
+    antes=ps[:indice] if indice else [ps[0]];despues=ps[indice+2:] if indice+2<len(ps) else [ps[-1]]
+    return antes+[aa,bb]+despues
+
+def mover_vertice(puntos,indice,pos):
+    """Mueve un quiebre e inserta los codos necesarios sin mover los extremos."""
+    ps=copy.deepcopy(puntos);a,v,b=ps[indice-1:indice+2];p=[ajustar(x) for x in pos]
+    q=[p[0],a[1]] if a[1]==v[1] else [a[0],p[1]]
+    r=[b[0],p[1]] if b[1]==v[1] else [p[0],b[1]]
+    return ps[:indice]+[q,p,r]+ps[indice+1:]
+
 def reparar_cables(doc):
     for w in doc.cables:
         try:a,b=extremo_xy(doc,w.desde),extremo_xy(doc,w.hasta)
@@ -72,7 +88,7 @@ def reparar_cables(doc):
 def validar_para_editor(doc):
     """Rechaza geometría insegura; permite borradores con parámetros por corregir."""
     if len(doc.componentes)>512 or len(doc.cables)>8192 or len(doc.uniones)>8192:raise ValueError('Documento demasiado grande para el editor')
-    def punto(p):return isinstance(p,(list,tuple)) and len(p)==2 and all(type(x) in (int,float) and math.isfinite(x) and abs(x)<=1e7 for x in p)
+    def punto(p):return isinstance(p,(list,tuple)) and len(p)==2 and all(finito(x) and abs(x)<=1e7 for x in p)
     if not isinstance(doc.metadatos,dict):raise ValueError('Metadatos inválidos')
     glifos=doc.metadatos.get('glifos',{})
     refs=doc.metadatos.get('referencias_visuales',{})
@@ -117,7 +133,7 @@ class Sesion(QObject):
         super().__init__(parent);self.raiz=Documento();self.ruta=[];self.pila=QUndoStack(self);self.archivo=None
     @property
     def doc(self):
-        return self.en_ruta(self.raiz,self.ruta)
+        d=self.en_ruta(self.raiz,self.ruta);d._variables_contexto=self.contexto();return d
     @doc.setter
     def doc(self,valor):
         if not self.ruta:self.raiz=valor
@@ -130,6 +146,11 @@ class Sesion(QObject):
             if not isinstance(c.contenido,Documento):c.contenido=Documento.desde_dict(c.contenido)
             actual=c.contenido
         return actual
+    def contexto(self,raiz=None):
+        actual=raiz or self.raiz;env=dict(actual.variables)
+        for j,id in enumerate(self.ruta):
+            ev=Expresiones(env);env={k:ev.variable(k) for k in env};c=next(c for c in actual.componentes if c.id==id);actual=self.en_ruta(raiz or self.raiz,self.ruta[:j+1]);mascara=c.parametros.get('mascara',{});ev=Expresiones({**env,**actual.variables,**mascara});env={**env,**actual.variables,**{k:ev.variable(k) for k in mascara}}
+        return env
     def asegurar_ruta(self):
         while self.ruta:
             try:self.en_ruta(self.raiz,self.ruta);break
@@ -144,8 +165,8 @@ class Sesion(QObject):
     def desagrupar(self,id):
         from ..modelo.jerarquia import desagrupar
         self.editar('Desagrupar subsistema',lambda d:desagrupar(d,id))
-    def editar(self,texto,funcion):
-        antes=self.raiz.a_dict();candidato=Documento.desde_dict(copy.deepcopy(antes));funcion(self.en_ruta(candidato,self.ruta));validar_para_editor(candidato);despues=candidato.a_dict()
+    def editar(self,texto,funcion,*,raiz=False):
+        antes=self.raiz.a_dict();candidato=Documento.desde_dict(copy.deepcopy(antes));activo=candidato if raiz else self.en_ruta(candidato,self.ruta);activo._variables_contexto=dict(candidato.variables) if raiz else self.contexto(candidato);funcion(activo);validar_para_editor(candidato);despues=candidato.a_dict()
         if antes!=despues:self.pila.push(Cambio(self,texto,antes,despues))
     def establecer(self,doc,archivo=None):
         validar_para_editor(doc)
@@ -193,7 +214,7 @@ class Sesion(QObject):
                 for otro in d.componentes:
                     for k in ('L1','L2','maquina'):
                         if otro.parametros.get(k)==anterior:otro.parametros[k]=valor
-            else:c.parametros[nombre]=valor;parametros(c,Expresiones(d.variables))
+            else:c.parametros[nombre]=valor;parametros(c,Expresiones(getattr(d,'_variables_contexto',d.variables)))
             reparar_cables(d)
         self.editar('Cambiar '+nombre,cambio)
     def conectar(self,a,b,puntos):
@@ -203,6 +224,11 @@ class Sesion(QObject):
             if a==b:raise ValueError('El cable debe conectar extremos distintos')
             d.cables.append(Cable(uuid.uuid4().hex,copy.deepcopy(a),copy.deepcopy(b),copy.deepcopy(puntos)));reparar_cables(d)
         self.editar('Conectar puertos',cambio)
+    def editar_cable(self,id,puntos):
+        def cambio(d):
+            w=next(w for w in d.cables if w.id==id);w.puntos=copy.deepcopy(puntos)
+            w.puntos=ruteo_extremos(w.puntos,extremo_xy(d,w.desde),extremo_xy(d,w.hasta))
+        self.editar('Editar quiebres de cable',cambio)
     def derivar(self,a,id_cable,punto,puntos):
         """Divide un segmento y conecta la derivación dentro del mismo comando."""
         def cambio(d):
@@ -241,7 +267,11 @@ class Sesion(QObject):
             nombres={c.nombre for c in d.componentes};remap={};renombres={}
             for x in datos.get('componentes',[]):
                 c=Componente(**copy.deepcopy(x));viejo=c.id;c.id=uuid.uuid4().hex;remap[viejo]=c.id;nuevo=self.nombre_unico(re.sub(r'\d+$','',c.nombre),nombres);nombres.add(nuevo);renombres[c.nombre]=nuevo;c.nombre=nuevo
-                c.posicion=[ajustar(v+a) for v,a in zip(c.posicion,desplazamiento)];d.componentes.append(c);nuevos.append(c.id)
+                c.posicion=[ajustar(v+a) for v,a in zip(c.posicion,desplazamiento)]
+                if c.tipo=='subsistema':
+                    from ..modelo.jerarquia import renovar_ids_subsistema
+                    renovar_ids_subsistema(c)
+                d.componentes.append(c);nuevos.append(c.id)
             for c in d.componentes:
                 if c.id in nuevos:
                     for k in ('L1','L2','maquina'):
@@ -268,7 +298,7 @@ class Sesion(QObject):
     def problemas(self):
         errores=[]
         for c in self.doc.componentes:
-            try:parametros(c,Expresiones(self.doc.variables))
+            try:parametros(c,Expresiones(self.contexto()))
             except (ValueError,TypeError) as e:errores.append((str(e),c.id))
         usados=[]
         for w in self.doc.cables:usados.extend([w.desde,w.hasta])
@@ -278,7 +308,7 @@ class Sesion(QObject):
             for q in puertos(c,self.doc):
                 if q.obligatorio and {'componente':c.id,'puerto':q.nombre} not in usados:
                     errores.append((c.nombre+'.'+q.nombre+': puerto sin conectar',c.id))
-        try:validar(self.doc)
+        try:validar(self.raiz)
         except (ValueError,TypeError,KeyError) as e:
             texto=str(e);c=next((c for c in self.doc.componentes if c.nombre+'.' in texto or c.nombre+':' in texto or c.id+'.' in texto),None)
             if c:texto=texto.replace(c.id+'.',c.nombre+'.')

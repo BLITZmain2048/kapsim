@@ -6,6 +6,8 @@ from PySide6.QtWidgets import QApplication
 def icono(nombre):return QIcon(str(Path(__file__).parent/'iconos'/(nombre+'.svg')))
 
 def aplicar_tema(app,oscuro=True):
+    # QSS pertenece a QApplication: crear otra ventana no repule widgets existentes.
+    if getattr(app,'_kapsim_tema',None) is bool(oscuro):return False
     if not QFontDatabase.families():
         import os
         for nombre in ('segoeui.ttf','arial.ttf'):
@@ -39,3 +41,5 @@ def aplicar_tema(app,oscuro=True):
     QScrollBar::handle:vertical { background: %(borde)s; border-radius: 4px; min-height: 24px; }
     QToolTip { background: %(panel)s; color: %(texto)s; border: 1px solid %(borde)s; padding: 5px; }
     """ % colores)
+    app._kapsim_tema=bool(oscuro);app._kapsim_aplicaciones_tema=getattr(app,'_kapsim_aplicaciones_tema',0)+1
+    return True

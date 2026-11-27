@@ -3,6 +3,7 @@ import copy,re,uuid,math,math
 from collections import Counter
 from .documento import Documento,Componente,Cable,Union,Etiqueta,parametros,extraer_nodos,extremo_clave,posicion_puerto
 from .expresiones import Expresiones
+from ..validacion import finito
 from ..catalogo import obtener
 
 ESTRUCTURALES={'subsistema','puerto_subsistema','goto','from'}
@@ -19,10 +20,10 @@ def validar_especial(c,p):
             nombres.add(q['nombre'])
             if q.get('dominio') not in ('electrico','rotacional','senal') or q.get('direccion') not in ('entrada','salida','bidireccional'):raise ValueError(c.nombre+'.'+q['nombre']+': dominio/dirección inválidos')
             xy=q.get('posicion')
-            if not isinstance(xy,list) or len(xy)!=2 or any(type(x) not in (int,float) or not math.isfinite(x) or abs(x)>1e5 for x in xy):raise ValueError(c.nombre+': posición de puerto inválida')
+            if not isinstance(xy,list) or len(xy)!=2 or any(not finito(x) or abs(x)>1e5 for x in xy):raise ValueError(c.nombre+': posición de puerto inválida')
             if not isinstance(q.get('interno'),str):raise ValueError(c.nombre+': frontera sin identificador interno')
             if q['dominio']!='senal' and q['direccion']!='bidireccional':raise ValueError(c.nombre+': puerto físico requiere dirección bidireccional')
-            if not isinstance(q.get('posicion'),list) or len(q['posicion'])!=2 or any(type(x) not in (int,float) or not math.isfinite(x) for x in q['posicion']):raise ValueError(c.nombre+': posición de puerto inválida')
+            if not isinstance(q.get('posicion'),list) or len(q['posicion'])!=2 or any(not finito(x) for x in q['posicion']):raise ValueError(c.nombre+': posición de puerto inválida')
             if not isinstance(q.get('interno'),str):raise ValueError(c.nombre+': falta puerto interno')
         if not isinstance(p['mascara'],dict):raise ValueError(c.nombre+': máscara debe ser objeto de variables')
     if c.tipo in ('goto','from') and not re.fullmatch(r'[\w.-]{1,40}',p['etiqueta']):raise ValueError(c.nombre+': etiqueta inválida')
@@ -88,8 +89,8 @@ def aplanar(doc):
                 proxy=next((x for x in hijo.componentes if x.id==q['interno'] and x.tipo=='puerto_subsistema'),None)
                 if proxy is None:raise ValueError(c.nombre+'.'+q['nombre']+': no existe puerto interno')
                 inter[q['interno']]=(q,reemplazos[c.id+'.'+q['nombre']])
-            env=dict(valores);mascara=Expresiones({**env,**p['mascara']})
-            env.update({k:mascara.variable(k) for k in p['mascara']})
+            env=dict(valores);mascara=Expresiones({**env,**hijo.variables,**p['mascara']})
+            hijo.variables.update({k:mascara.variable(k) for k in p['mascara']})
             recorrer(hijo,ruta+[c.nombre],env,inter,prof+1)
     recorrer(doc,[],{})
     for tag,n in froms:
@@ -206,3 +207,32 @@ def desagrupar(doc,id):
     doc.cables+=hijo.cables;doc.uniones+=hijo.uniones;doc.etiquetas+=hijo.etiquetas
     prioridad={x:i for i,x in enumerate(doc.metadatos.get('_orden_compilacion',[]))};doc.componentes.sort(key=lambda x:prioridad.get(x.id,len(prioridad)))
     orden={x:i for i,x in enumerate(doc.metadatos.get('_orden_etiquetas',[]))};doc.etiquetas.sort(key=lambda x:orden.get(x.id,len(orden)))
+
+
+def renovar_ids_subsistema(c):
+    """Duplica una jerarquía sin compartir identificadores de hojas ni fronteras."""
+    if c.tipo!='subsistema':return
+    hijos=Documento.desde_dict(c.contenido.a_dict() if isinstance(c.contenido,Documento) else c.contenido);mapa={}
+    def inventario(d):
+        for x in d.componentes+d.uniones+d.cables:
+            mapa[x.id]=uuid.uuid4().hex
+            if isinstance(x,Componente) and x.tipo=='subsistema':inventario(Documento.desde_dict(x.contenido.a_dict() if isinstance(x.contenido,Documento) else x.contenido))
+        for l in d.etiquetas:
+            if l.id:mapa[l.id]=uuid.uuid4().hex
+    inventario(hijos)
+    def interfaz(x):
+        for q in x.parametros.get('interfaz',[]):q['interno']=mapa[q['interno']]
+    def extremo(e):
+        k='componente' if 'componente' in e else 'union';e[k]=mapa[e[k]]
+    def actualizar(d):
+        for x in d.componentes+d.uniones+d.cables:
+            x.id=mapa[x.id]
+            if isinstance(x,Componente) and x.tipo=='subsistema':
+                interfaz(x);sub=Documento.desde_dict(x.contenido.a_dict() if isinstance(x.contenido,Documento) else x.contenido);actualizar(sub);x.contenido=sub.a_dict()
+        for w in d.cables:extremo(w.desde);extremo(w.hasta)
+        for l in d.etiquetas:
+            extremo(l.extremo)
+            if l.id:l.id=mapa[l.id]
+        for clave in ('_orden_compilacion','_orden_etiquetas'):
+            if clave in d.metadatos:d.metadatos[clave]=[mapa.get(v,v) for v in d.metadatos[clave]]
+    interfaz(c);actualizar(hijos);c.contenido=hijos.a_dict()

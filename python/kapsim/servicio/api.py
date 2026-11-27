@@ -1,6 +1,6 @@
 """API local autenticada. Importar este módulo no carga la DLL ni Qt."""
 from pathlib import Path
-import io
+import io,logging
 from contextlib import asynccontextmanager
 import secrets,json,asyncio,io,csv,os,re,subprocess,itertools
 import numpy as np
@@ -88,6 +88,7 @@ def crear_app(directorio,*,token=None,simultaneas=2,max_cola=32,max_duracion=300
     app.add_middleware(SeguridadLocal,token=token,max_bytes=max_bytes)
     def ruta_segura(nombre):
         if not isinstance(nombre,str) or not nombre or Path(nombre).is_absolute() or re.match(r'^[A-Za-z]:',nombre) or '..' in nombre.replace('\\','/').split('/'):raise HTTPException(400,'Ruta fuera del directorio de trabajo')
+        if any(parte.split('.')[0].upper() in {'CON','PRN','AUX','NUL',*[f'COM{i}' for i in range(1,10)],*[f'LPT{i}' for i in range(1,10)]} for parte in Path(nombre).parts):raise HTTPException(400,'Nombre de archivo reservado')
         p=(raiz/nombre).resolve()
         if not p.is_relative_to(raiz):raise HTTPException(400,'Ruta fuera del directorio de trabajo')
         if p.suffix!='.kapsim':raise HTTPException(400,'Se requiere documento .kapsim')
@@ -95,7 +96,12 @@ def crear_app(directorio,*,token=None,simultaneas=2,max_cola=32,max_duracion=300
     def documento(body):
         if not isinstance(body,dict):raise ValueError('Se esperaba objeto JSON')
         if ('documento' in body)==('archivo' in body):raise ValueError('Indique documento o archivo, exactamente uno')
-        m=Modelo(Documento.desde_dict(body['documento'])) if 'documento' in body else abrir(ruta_segura(body['archivo']))
+        if 'documento' in body:m=Modelo(Documento.desde_dict(body['documento']))
+        else:
+            try:p=ruta_segura(body['archivo']);m=abrir(p)
+            except OSError as e:
+                with (raiz/'errores_archivo.log').open('a',encoding='utf-8') as f:f.write(repr(e)+'\n')
+                raise ValueError('archivo '+str(body['archivo'])[:128]+': no se pudo abrir el documento') from None
         cambios=body.get('parametros',{})
         if not isinstance(cambios,dict) or len(cambios)>128:raise ValueError('Sobrescrituras inválidas')
         for k,v in cambios.items():m.parametro(k,v)
@@ -172,12 +178,14 @@ def crear_app(directorio,*,token=None,simultaneas=2,max_cola=32,max_duracion=300
     async def progreso(ws:WebSocket,id:str):
         try:estado(id)
         except HTTPException:await ws.close(code=1008);return
-        await ws.accept()
+        await ws.accept();cursor=0
+        cursor=0
         try:
             while True:
                 s=estado(id);await ws.send_json({'tipo':'progreso',**{k:v for k,v in s.items() if k not in ('muestras','senales')}})
-                if 'muestras' in s:await ws.send_json({'tipo':'muestras','senales':s['senales'],'datos':[s['muestras']]})
-                if s['estado'] in TERMINALES:break
+                bloque,siguiente=gestor.parcial(id,cursor,max_filas=2048);cursor=siguiente
+                if bloque is not None:await ws.send_json({'tipo':'muestras','senales':bloque.nombres,'datos':bloque.datos.tolist(),'desde_fila':cursor-len(bloque.t)})
+                if s['estado'] in TERMINALES and cursor>=s.get('filas_disponibles',0):break
                 await asyncio.sleep(.1)
             await ws.close()
         except (WebSocketDisconnect,RuntimeError):pass

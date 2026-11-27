@@ -4,6 +4,7 @@ import multiprocessing as mp,threading,time,queue,uuid,itertools,os,json,copy,cs
 import numpy as np
 from ..modelo.documento import Documento,validar
 from ..resultado import Resultado
+from ..validacion import finito
 
 TERMINALES={'completada','error','cancelada','tiempo_agotado'}
 
@@ -48,9 +49,25 @@ def _preparar_diagnostico(ruta):
     faulthandler.enable(file=archivo,all_threads=True)
     return archivo
 
+
+def _unidades_documento(res,plano):
+    from ..catalogo import obtener
+    for comp in plano.componentes:
+        d=obtener(comp.tipo)
+        if any(q.dominio=='rotacional' for q in d.puertos):
+            for prefijo in ('i:','i2:'):
+                if prefijo+comp.nombre in res.nombres:res.unidades[prefijo+comp.nombre]='Nm'
+        estados={'C':'V','inercia':'rad/s','shockley':'V','eje':'rad'}
+        if comp.tipo in estados:res.unidades['x:'+comp.nombre+':0']=estados[comp.tipo]
+        for q in d.puertos:
+            if q.direccion=='salida':res.unidades['y:'+comp.nombre+('.'+q.nombre if d.constructor=='maquina' else '')]=q.unidad
+    for label in plano.etiquetas:
+        if label.dominio=='rotacional':res.unidades['v:'+label.nombre]='rad/s'
+    return res
+
 def _trabajador(documento,ruta,cola,cancelar,fallo_prueba=False):
     # Se configura el diagnóstico antes de cargar la DLL o provocar el fallo.
-    diagnostico=None
+    diagnostico=None;flujo=None
     try:
         diagnostico=_preparar_diagnostico(ruta)
         if fallo_prueba:os._exit(37)
@@ -58,6 +75,15 @@ def _trabajador(documento,ruta,cola,cancelar,fallo_prueba=False):
         from .._motor import _lib
         import ctypes as ct
         carpeta=Path(ruta);doc=Documento.desde_dict(documento)
+        from ..modelo.jerarquia import aplanar
+        plano=aplanar(doc);enviados=0;nombres=None
+        def escribir_bloque(datos,columnas):
+            nonlocal flujo,enviados,nombres
+            if flujo is None:
+                nombres=list(columnas);vacio=_unidades_documento(Resultado(datos=np.empty((0,len(nombres))),nombres=nombres),plano)
+                (carpeta/'flujo.json').write_text(json.dumps({'senales':nombres,'unidades':vacio.unidades},ensure_ascii=False),'utf-8');flujo=(carpeta/'flujo.bin').open('wb')
+            if len(datos)>enviados:
+                flujo.write(np.ascontiguousarray(datos[enviados:],dtype=np.float64).tobytes());flujo.flush();enviados=len(datos)
         with Modelo(doc).compilar() as c:
             def progreso(t,final):
                 mensaje={'tipo':'progreso','t':t,'fraccion':min(1.,t/final) if final else 1.}
@@ -65,36 +91,27 @@ def _trabajador(documento,ruta,cola,cancelar,fallo_prueba=False):
                 if r and _lib.ks_filas(r):
                     n=_lib.ks_columnas(r);filas=_lib.ks_filas(r)
                     v=np.ctypeslib.as_array(_lib.ks_datos(r),shape=(filas*n,))
-                    mensaje['muestras']=v[-n:][:min(n,33)].tolist()
-                    mensaje['senales']=[_lib.ks_nombre_columna(r,j).decode('utf-8') for j in range(min(n,33))]
+                    if nombres is None:columnas=[_lib.ks_nombre_columna(r,j).decode('utf-8') for j in range(n)]
+                    else:columnas=nombres
+                    escribir_bloque(v.reshape(filas,n),columnas)
+                    mensaje.update(muestras=v[-n:][:min(n,33)].tolist(),senales=columnas[:min(n,33)],filas_disponibles=enviados)
                 try:cola.put_nowait(mensaje)
                 except queue.Full:pass
                 return cancelar.is_set()
             c.observar_progreso(progreso,cada=128)
-            res=c.simular(**doc.solver);c.eventos(carpeta/'eventos.csv')
+            res=c.simular(**doc.solver);escribir_bloque(res.datos,res.nombres)
+            cola.put({'tipo':'progreso','t':float(res.t[-1]),'fraccion':1.,'filas_disponibles':enviados},timeout=5)
+            c.eventos(carpeta/'eventos.csv')
             with (carpeta/'eventos.csv').open(encoding='utf-8') as f:res.eventos=list(csv.DictReader(f))
-            # Unidades de señales de máquina y potenciales de dominio rotacional.
-            from ..catalogo import obtener
-            from ..modelo.jerarquia import aplanar
-            plano=aplanar(doc)
-            for comp in plano.componentes:
-                d=obtener(comp.tipo)
-                if any(q.dominio=='rotacional' for q in d.puertos):
-                    for prefijo in ('i:','i2:'):
-                        if prefijo+comp.nombre in res.nombres:res.unidades[prefijo+comp.nombre]='Nm'
-                estados={'C':'V','inercia':'rad/s','shockley':'V','eje':'rad'}
-                if comp.tipo in estados:res.unidades['x:'+comp.nombre+':0']=estados[comp.tipo]
-                for q in d.puertos:
-                    if q.direccion=='salida':res.unidades['y:'+comp.nombre+('.'+q.nombre if d.constructor=='maquina' else '')]=q.unidad
-            for label in plano.etiquetas:
-                if label.dominio=='rotacional':res.unidades['v:'+label.nombre]='rad/s'
+            _unidades_documento(res,plano)
             res.exportar(carpeta/'resultado.npz')
             estadisticas=c.estadisticas
-        cola.put({'tipo':'fin','estadisticas':estadisticas},timeout=5)
+        cola.put({'tipo':'fin','estadisticas':estadisticas,'filas_disponibles':enviados},timeout=5)
     except BaseException as e:
         try:cola.put({'tipo':'error','error':str(e)},timeout=2)
         except Exception:pass
     finally:
+        if flujo is not None:flujo.close()
         if diagnostico is not None:
             import faulthandler
             faulthandler.disable();diagnostico.close()
@@ -110,7 +127,7 @@ class Gestor:
     def crear(self,documento,tiempo_limite=None,*,_fallo_prueba=False):
         validar(documento)
         if tiempo_limite is None:tiempo_limite=min(120,self.max_duracion)
-        if type(tiempo_limite) not in (int,float) or not np.isfinite(tiempo_limite) or not 0<tiempo_limite<=self.max_duracion:raise ValueError('Duración de trabajador fuera de rango')
+        if not finito(tiempo_limite) or not 0<tiempo_limite<=self.max_duracion:raise ValueError('tiempo_limite: duración de trabajador fuera de rango')
         with self._lock:
             if self._cerrado:raise RuntimeError('Gestor cerrado')
             if sum(x['estado'] not in TERMINALES for x in self.trabajos.values())>=self.max_cola:raise ValueError('Límite de simulaciones pendientes alcanzado')
@@ -127,7 +144,7 @@ class Gestor:
     def estado(self,id):
         with self._lock:
             if id not in self.trabajos:raise KeyError('Simulación inexistente')
-            return {k:v for k,v in self.trabajos[id].items() if k in ('id','estado','progreso','error','estadisticas','t','muestras','senales')}
+            return {k:v for k,v in self.trabajos[id].items() if k in ('id','estado','progreso','error','estadisticas','t','muestras','senales','filas_disponibles')}
     def cancelar(self,id):
         with self._lock:
             x=self.trabajos[id]
@@ -144,6 +161,20 @@ class Gestor:
             x=self.trabajos[id]
             if x['estado']!='completada':raise ValueError('Resultado no disponible: '+x['estado'])
             return Resultado.cargar(x['ruta']/'resultado.npz')
+    def parcial(self,id,desde=0,max_filas=8192):
+        """Lee un bloque original desde disco; no retiene todo el flujo en RAM.
+
+        Devuelve (Resultado o None, siguiente_fila). El cursor no acumula tiempos
+        ni elimina caras de eventos. Los archivos pertenecen al trabajo interno.
+        """
+        if type(desde) is not int or desde<0 or type(max_filas) is not int or not 1<=max_filas<=8192:raise ValueError('Cursor o tamaño de bloque inválidos')
+        with self._lock:
+            x=self.trabajos[id];nfilas=x.get('filas_disponibles',0);ruta=x['ruta'];hasta=min(nfilas,desde+max_filas)
+            if hasta<=desde:return None,desde
+            info=json.loads((ruta/'flujo.json').read_text('utf-8'));columnas=len(info['senales'])
+            with (ruta/'flujo.bin').open('rb') as f:
+                f.seek(desde*columnas*8);a=np.fromfile(f,dtype=np.float64,count=(hasta-desde)*columnas).reshape(-1,columnas)
+            return Resultado(datos=a,nombres=info['senales'],unidades=info['unidades']),desde+len(a)
     def esperar(self,id):
         while True:
             s=self.estado(id)
@@ -163,8 +194,8 @@ class Gestor:
                     for _ in range(32):
                         try:m=x['cola'].get_nowait()
                         except queue.Empty:break
-                        if m['tipo']=='progreso':x.update(progreso=m['fraccion'],**{k:v for k,v in m.items() if k in ('t','muestras','senales')})
-                        elif m['tipo']=='fin':x.update(estado='completada',progreso=1.,estadisticas=m['estadisticas'])
+                        if m['tipo']=='progreso':x.update(progreso=m['fraccion'],**{k:v for k,v in m.items() if k in ('t','muestras','senales','filas_disponibles')})
+                        elif m['tipo']=='fin':x.update(estado='completada',progreso=1.,estadisticas=m['estadisticas'],filas_disponibles=m.get('filas_disponibles',0))
                         elif m['tipo']=='error':x.update(estado='error',error=m['error'])
                     if x['estado'] in TERMINALES:
                         x['proceso'].join(timeout=.1);continue
@@ -175,7 +206,7 @@ class Gestor:
                         for _ in range(32):
                             try:m=x['cola'].get(timeout=.05)
                             except queue.Empty:break
-                            if m['tipo']=='fin':x.update(estado='completada',progreso=1.,estadisticas=m['estadisticas']);break
+                            if m['tipo']=='fin':x.update(estado='completada',progreso=1.,estadisticas=m['estadisticas'],filas_disponibles=m.get('filas_disponibles',0));break
                             if m['tipo']=='error':x.update(estado='error',error=m['error']);break
                         if x['estado']=='ejecutando':x.update(estado='error',error='El trabajador terminó sin resultado; código '+str(x['proceso'].exitcode))
             time.sleep(.02)
