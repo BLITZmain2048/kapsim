@@ -52,7 +52,10 @@ class Ventana(QMainWindow):
         from .simulacion import SimulacionGUI
         self.simulacion=SimulacionGUI(self)
         self.lienzo.medirSolicitado.connect(self.simulacion.sonda)
-        self.setWindowIcon(icono('aplicacion'))
+        # --- mejora/identidad ---
+        from .identidad import icono_app
+        self.setWindowIcon(icono_app())
+        # --- mejora/identidad ---
         geometria=self.preferencias.value('geometria')
         if geometria:self.restoreGeometry(geometria)
         estado=self.preferencias.value('estado_docks')

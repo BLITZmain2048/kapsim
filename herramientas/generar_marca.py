@@ -103,6 +103,10 @@ def main():
     for tamano in NIVELES_PNG:
         png[tamano] = como_png(renderizar(MARCA / "kapsim.svg", tamano, tamano))
         (MARCA / f"kapsim_{tamano}.png").write_bytes(png[tamano])
+    monocromo = (MARCA / "kapsim_monocromo.svg").read_text("utf-8")
+    (MARCA / "kapsim_monocromo_invertido.svg").write_text(
+        monocromo.replace('fill="#111827"', 'fill="#f1f5f9"'), encoding="utf-8",
+    )
     guardar_ico(MARCA / "kapsim.ico", {tamano: png[tamano] for tamano in NIVELES_ICO})
     guardar_ico(MARCA / "documento.ico", {
         tamano: como_png(renderizar(MARCA / "documento.svg", tamano, tamano))

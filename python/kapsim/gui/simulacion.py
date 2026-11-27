@@ -25,9 +25,11 @@ class SimulacionGUI(QObject):
   menu=ventana.menuBar().addMenu('Simulación');menu.addActions([self.ejecutar,self.detener,self.barrido,self.abrir])
   ayuda=ventana.menuBar().addMenu('Documentación');docs=next((p/'docs' for p in Path(__file__).resolve().parents if (p/'docs/GUIA_USUARIO.md').exists()),Path(__file__).resolve().parents[1]/'docs');a=ayuda.addAction('Guía de usuario');a.triggered.connect(lambda:QDesktopServices.openUrl(QUrl.fromLocalFile(str(docs/'GUIA_USUARIO.md'))))
   a=ayuda.addAction('Acerca de KAPSIM');a.triggered.connect(self.acerca)
+ # --- mejora/identidad ---
  def acerca(self):
-  from kapsim import __version__
-  QMessageBox.about(self.w,'Acerca de KAPSIM','KAPSIM '+__version__+'\nSimulador de potencia, máquinas y control.\nC99 + Qt · cálculo en procesos aislados.')
+  from .identidad import mostrar_acerca_de
+  mostrar_acerca_de(self.w)
+ # --- mejora/identidad ---
  def iniciar(self,marcado=False,documentos=None,etiquetas=None):
   if self.ids:return
   try:
