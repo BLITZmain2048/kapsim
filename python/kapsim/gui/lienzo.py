@@ -3,7 +3,7 @@ import math,copy
 from collections import OrderedDict
 from PySide6.QtCore import Qt,QRectF,QPointF,Signal,QMimeData,QTimer
 from PySide6.QtGui import QColor,QPen,QBrush,QPainter,QPainterPath,QPainterPathStroker,QPolygonF,QDrag
-from PySide6.QtWidgets import QGraphicsView,QGraphicsScene,QGraphicsItem,QGraphicsPathItem,QGraphicsEllipseItem,QGraphicsSimpleTextItem,QApplication
+from PySide6.QtWidgets import QGraphicsView,QGraphicsScene,QGraphicsItem,QGraphicsPathItem,QGraphicsEllipseItem,QApplication
 from ..catalogo import obtener
 from .simbolos import pintar
 from .unidades import ingenieria
@@ -32,13 +32,6 @@ def puerto_local(c,q):
     if c.espejo:x=-x
     for _ in range(c.rotacion//90):x,y=-y,x
     return QPointF(x,y)
-
-class RotuloItem(QGraphicsSimpleTextItem):
-    def __init__(self,texto,componente,clave):
-        super().__init__(texto)
-        self.componente=componente
-        self.clave=clave
-        self.setCursor(Qt.OpenHandCursor)
 
 class ComponenteItem(QGraphicsItem):
     def __init__(self,c,doc):
@@ -164,8 +157,9 @@ class Escena(QGraphicsScene):
                     continue
                 vertical=c.rotacion in (90,270)
                 for j,t in enumerate(textos):
-                    if t.clave in c.rotulos:
-                        t.setPos(*c.rotulos[t.clave]);continue
+                    desplazamiento=c.rotulos.get(t.data(3))
+                    if desplazamiento is not None:
+                        t.setPos(*desplazamiento);continue
                     base=QPointF(45,-28 if j==0 else 3) if vertical else QPointF(-35,-69 if j==0 else 45)
                     for dx,dy in [(0,0),(0,-22),(70,0),(-90,0),(0,24),(70,-24),(0,-46),(90,24)]:
                         t.setPos(base+QPointF(dx,dy))
@@ -204,11 +198,7 @@ class Escena(QGraphicsScene):
             from PySide6.QtGui import QFont
             # Qt consulta el índice espacial; no se recorren todos los cables por rótulo.
             def rotulo(texto,base,id=None,color=None,componente=None,clave=None):
-                fuente=QFont(QApplication.font().family(),10)
-                if componente:
-                    t=RotuloItem(texto,componente.id,clave)
-                    t.setFont(fuente);self.addItem(t)
-                else:t=self.addSimpleText(texto,fuente)
+                t=self.addSimpleText(texto,QFont(QApplication.font().family(),10))
                 t.setBrush(QColor(color or ('#e5edf7' if self.oscuro else '#24334a')))
                 if componente and clave in componente.rotulos:
                     t.setPos(QPointF(*componente.posicion)+QPointF(*componente.rotulos[clave]))
@@ -217,6 +207,9 @@ class Escena(QGraphicsScene):
                         t.setPos(base[0]+dx,base[1]+dy);rect=t.sceneBoundingRect().adjusted(-3,-2,3,2)
                         if not self._colision(rect,t):break
                 if componente:
+                    t.setData(1,'rotulo')
+                    t.setData(3,clave)
+                    t.setCursor(Qt.OpenHandCursor)
                     t.setParentItem(self.componentes[componente.id])
                     t.setPos(t.pos()-QPointF(*componente.posicion))
                 if id:t.setData(0,id);t.setFlag(QGraphicsItem.ItemIsSelectable)
@@ -427,7 +420,7 @@ class Lienzo(QGraphicsView):
             menu.addAction('Etiqueta de nodo…').triggered.connect(lambda:self.etiquetaSolicitada.emit(extremo))
         objeto=None
         for item in self.items(punto):
-            if isinstance(item,RotuloItem):item=self.escena.componentes[item.componente]
+            if item.data(1)=='rotulo':item=item.parentItem()
             if isinstance(item,(ComponenteItem,CableItem,AnotacionItem)):
                 objeto=item;break
         if isinstance(objeto,(ComponenteItem,CableItem)):
@@ -450,7 +443,7 @@ class Lienzo(QGraphicsView):
             menu.deleteLater()
             e.accept();return
         if e.button()==Qt.LeftButton and not self.inicio and not extremo:
-            rotulo=next((i for i in self.items(e.position().toPoint()) if isinstance(i,RotuloItem)),None)
+            rotulo=next((i for i in self.items(e.position().toPoint()) if i.data(1)=='rotulo'),None)
             if rotulo:
                 self.arrastre_rotulo=rotulo,pos,rotulo.pos()
                 self.setCursor(Qt.ClosedHandCursor)
@@ -497,7 +490,7 @@ class Lienzo(QGraphicsView):
             self.arrastre_rotulo=None;self.unsetCursor()
             posicion=origen+self.mapToScene(e.position().toPoint())-inicio
             if posicion!=origen:
-                self.sesion.mover_rotulo(rotulo.componente,rotulo.clave,[posicion.x(),posicion.y()])
+                self.sesion.mover_rotulo(rotulo.parentItem().id,rotulo.data(3),[posicion.x(),posicion.y()])
             e.accept();return
         if self.edicion_cable:
             ed=self.edicion_cable;self.edicion_cable=None;self.sesion.editar_cable(ed['id'],ed['nuevos']);e.accept();return

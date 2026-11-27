@@ -83,7 +83,7 @@ def test_arrastre_rotulo_persistente(editor, qtbot, tmp_path):
     qtbot.wait(30)
     vista.centerOn(0, 0)
     item = vista.escena.componentes[id]
-    rotulo = next(t for t in item.childItems() if t.clave == 'nombre')
+    rotulo = next(t for t in item.childItems() if t.data(3) == 'nombre')
     punto = vista.mapFromScene(rotulo.sceneBoundingRect().center())
     destino = punto + QPoint(50, -25)
     editor.lienzo.seleccionar([id])
