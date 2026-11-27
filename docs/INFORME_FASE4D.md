@@ -137,3 +137,12 @@ Wheel 0.4.1 instalado offline con pip check correcto. Prueba del paquete instala
 - Límite heredado del documento: 512 componentes en el plano, 16 niveles y nombres de motor de 40 bytes. La jerarquía no amplía esos presupuestos.
 - Estadísticas sobre interpolación lineal de muestras originales; no se inventa reconstrucción del estado continuo entre pasos.
 - Rendimiento medido offscreen; seguir cola p95 y comportamiento nativo del monitor/driver al aumentar tamaño. No se promete un máximo de 10 ms por frame.
+
+
+## Observación final sobre la salida del arnés
+
+Una sesión de PowerShell (bateria_final.log) devolvió código externo1 pese a que pytest imprimió340/340 pasadas y guardó salida_pytest=0. No se encontró un evento de aplicación coincidente en Windows. No se ha demostrado su causa y no se descarta esa discrepancia como irrelevante. Las dos ejecuciones completas anteriores338/338 finalizaron con código0, también la copia del revisor con22adversos y ambas sondas del wheel instalado.
+
+Una repetición adicional para observar directamente la salida del proceso, sin repetir el fuzz, excedió el plazo auxiliar270s y se detuvo por timeout; no se cuenta como batería pasada. Sus registros se conservan. La repetición nativa de ciclo de vida/curva/interfaz terminó3/3 y código de proceso0, incluyendo60ventanas y cambios de tema. No se observó otra access violation en estas repeticiones.
+
+**Pendiente de cierre del arnés:** repetir el comando completo mediante subprocess con captura explícita de returncode, sin un timeout corto y con tiempo suficiente; correlacionar cualquier salida no nula con faulthandler y eventos de Windows. El conteo340/340 es un resultado de pytest verificado, no una afirmación de que la discrepancia del lanzador esté resuelta. No se cambiaron tolerancias, modelos ni pruebas para ocultarla.
