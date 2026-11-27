@@ -16,6 +16,7 @@ class Componente:
     rotacion:int=0
     espejo:bool=False
     contenido:dict|None=None
+    rotulos:dict=field(default_factory=dict)
     def __post_init__(self):
         if self.tipo=="subsistema" and self.contenido is None:self.contenido={"formato":"kapsim","version":2}
 @dataclass
@@ -48,7 +49,8 @@ class Documento:
     osciloscopios:list=field(default_factory=list)
     solver:dict=field(default_factory=dict)
     metadatos:dict=field(default_factory=dict)
-    def a_dict(self):return asdict(self)
+    def a_dict(self):
+        return asdict(self,dict_factory=lambda campos:{k:v for k,v in campos if k!='rotulos' or v})
     @classmethod
     def desde_dict(cls,d):
         if not isinstance(d,dict):raise ValueError('El documento debe ser un objeto JSON')
@@ -143,6 +145,14 @@ def posicion_puerto(c,q):
     for _ in range(c.rotacion//90):x,y=-y,x
     return [c.posicion[0]+x,c.posicion[1]+y]
 
+def validar_rotulos(c):
+    if not isinstance(c.rotulos,dict) or any(
+        k not in ('nombre','valor') or not isinstance(p,list) or len(p)!=2
+        or any(not finito(x) or abs(x)>1e7 for x in p)
+        for k,p in c.rotulos.items()
+    ):
+        raise ValueError(c.nombre+'.rotulos: desplazamiento inválido')
+
 def extraer_nodos(doc,ps=None):
     """Une cables, uniones explícitas y etiquetas iguales sin mezclar dominios.
 
@@ -201,6 +211,7 @@ def validar(doc):
         if not isinstance(c.nombre,str) or not re.fullmatch(r'[\w.-]+',c.nombre) or len(c.nombre.encode('utf-8'))>40 or c.nombre in nombres:raise ValueError('Nombre duplicado o inválido: '+str(c.nombre))
         ids.add(c.id);nombres.add(c.nombre)
         if type(c.rotacion) is not int or c.rotacion not in (0,90,180,270) or type(c.espejo) is not bool or not punto(c.posicion):raise ValueError(c.nombre+'.posicion/rotacion/espejo: geometría inválida o magnitud fuera de rango')
+        validar_rotulos(c)
         ps[c.id]=parametros(c,e)
     for u in doc.uniones:
         if not isinstance(u.id,str) or u.id in ids or not punto(u.posicion):raise ValueError('uniones.id/posicion: estructura inválida')

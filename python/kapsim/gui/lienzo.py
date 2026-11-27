@@ -3,12 +3,14 @@ import math,copy
 from collections import OrderedDict
 from PySide6.QtCore import Qt,QRectF,QPointF,Signal,QMimeData,QTimer
 from PySide6.QtGui import QColor,QPen,QBrush,QPainter,QPainterPath,QPainterPathStroker,QPolygonF,QDrag
-from PySide6.QtWidgets import QGraphicsView,QGraphicsScene,QGraphicsItem,QGraphicsPathItem,QGraphicsEllipseItem,QApplication
+from PySide6.QtWidgets import QGraphicsView,QGraphicsScene,QGraphicsItem,QGraphicsPathItem,QGraphicsEllipseItem,QGraphicsSimpleTextItem,QApplication
 from ..catalogo import obtener
 from .simbolos import pintar
 from .unidades import ingenieria
 from ..modelo.documento import posicion_puerto
 from .documento import puertos,extremo_xy,dominio_extremo,ruteo_extremos,mover_segmento,mover_vertice
+from .anotaciones import AnotacionItem
+from .contextual import detalle_catalogo
 
 COLORES={'electrico':'#22b8a8','rotacional':'#f5a742','senal':'#7e9df5'}
 MIME='application/x-kapsim-componente'
@@ -31,12 +33,19 @@ def puerto_local(c,q):
     for _ in range(c.rotacion//90):x,y=-y,x
     return QPointF(x,y)
 
+class RotuloItem(QGraphicsSimpleTextItem):
+    def __init__(self,texto,componente,clave):
+        super().__init__(texto)
+        self.componente=componente
+        self.clave=clave
+        self.setCursor(Qt.OpenHandCursor)
+
 class ComponenteItem(QGraphicsItem):
     def __init__(self,c,doc):
         super().__init__();self.c=c;self.puertos=puertos(c,doc);self.id=c.id;self.glifo=doc.metadatos.get('glifos',{}).get(c.nombre);self.conectados={e['puerto'] for w in doc.cables for e in (w.desde,w.hasta) if e.get('componente')==c.id}|{l.extremo['puerto'] for l in doc.etiquetas if l.extremo.get('componente')==c.id};self.setData(0,c.id);self.setData(1,'componente')
         self.setCacheMode(QGraphicsItem.DeviceCoordinateCache)
         self.setFlags(QGraphicsItem.ItemIsSelectable|QGraphicsItem.ItemIsMovable|QGraphicsItem.ItemSendsGeometryChanges)
-        self.setPos(*c.posicion);self.setZValue(2);self.setToolTip(c.nombre+' · '+obtener(c.tipo).nombre)
+        self.setPos(*c.posicion);self.setZValue(2);self.setToolTip(detalle_catalogo(c.tipo,self.puertos,c.nombre))
     def boundingRect(self):
         if hasattr(self,'_limites'):return self._limites
         pts=[puerto_local(self.c,q) for q in self.puertos];xs=([-115,115] if self.c.tipo=='subsistema' else [-70,100])+[p.x() for p in pts];ys=([-max(55,max((abs(q.posicion[1]) for q in self.puertos),default=30)),max(55,max((abs(q.posicion[1]) for q in self.puertos),default=30))] if self.c.tipo=='subsistema' else [-80,65])+[p.y()+20 for p in pts]
@@ -123,14 +132,14 @@ class CableItem(QGraphicsPathItem):
                 u=QPointF(v.x()/l,v.y()/l);n=QPointF(-u.y(),u.x());p.setPen(Qt.NoPen);p.setBrush(QColor(COLORES['senal']));p.drawPolygon(QPolygonF([b,b-u*9+n*4,b-u*9-n*4]))
 
 class Escena(QGraphicsScene):
-    def __init__(self,sesion,parent=None):
-        super().__init__(parent);self.sesion=sesion;self.componentes={};self.uniones={};self.cables={};self.oscuro=True;self.fondo='#111827';self.reconstruyendo=False;self._estructura=None;self._rotulos_cache={};self._rejillas={};self._incidencia={}
+    def __init__(self,sesion,parent=None,*,oscuro=True,exportando=False):
+        super().__init__(parent);self.sesion=sesion;self.componentes={};self.uniones={};self.cables={};self.anotaciones={};self.oscuro=oscuro;self.fondo='#111827' if oscuro else '#f3f6fa';self.reconstruyendo=False;self._estructura=None;self._rotulos_cache={};self._rejillas={};self._incidencia={};self.exportando=exportando
         self.setItemIndexMethod(QGraphicsScene.BspTreeIndex)
         self.setSceneRect(-2000,-2000,4000,4000);sesion.cambiado.connect(self.reconstruir);self.reconstruir()
     def _firma(self):
         d=self.sesion.doc
-        return copy.deepcopy(([(c.id,c.tipo,c.nombre,c.parametros,c.rotacion,c.espejo,c.contenido) for c in d.componentes],[(w.id,w.desde,w.hasta) for w in d.cables],[u.id for u in d.uniones],d.etiquetas,d.variables,d.metadatos))
-    def _clave_rotulos(self,c):return (tuple(c.posicion),c.rotacion,c.espejo,c.nombre,str(c.parametros))
+        return copy.deepcopy((self.sesion.estado.id,tuple(self.sesion.ruta),[(c.id,c.tipo,c.nombre,c.parametros,c.rotacion,c.espejo,c.contenido,c.rotulos) for c in d.componentes],[(w.id,w.desde,w.hasta) for w in d.cables],[u.id for u in d.uniones],d.etiquetas,d.variables,d.metadatos))
+    def _clave_rotulos(self,c):return (tuple(c.posicion),c.rotacion,c.espejo,c.nombre,str(c.parametros),str(c.rotulos))
     def _cambio_local(self,firma):
         if firma!=self._estructura:return False
         self.reconstruyendo=True;cambiados=set()
@@ -155,6 +164,8 @@ class Escena(QGraphicsScene):
                     continue
                 vertical=c.rotacion in (90,270)
                 for j,t in enumerate(textos):
+                    if t.clave in c.rotulos:
+                        t.setPos(*c.rotulos[t.clave]);continue
                     base=QPointF(45,-28 if j==0 else 3) if vertical else QPointF(-35,-69 if j==0 else 45)
                     for dx,dy in [(0,0),(0,-22),(70,0),(-90,0),(0,24),(70,-24),(0,-46),(90,24)]:
                         t.setPos(base+QPointF(dx,dy))
@@ -172,6 +183,7 @@ class Escena(QGraphicsScene):
                 if cuerpo.intersects(rect):return True
             elif isinstance(i,CableItem):
                 if i.path().intersects(rect):return True
+            elif isinstance(i,AnotacionItem) and i.datos['tipo']=='area':continue
             elif i.sceneBoundingRect().intersects(rect):return True
         return False
     def reconstruir(self):
@@ -179,7 +191,7 @@ class Escena(QGraphicsScene):
         if self._cambio_local(firma):return
         for v in self.views():
             if hasattr(v,'inicio'):v.cancelar_cable()
-        seleccion={i.data(0) for i in self.selectedItems()};self.errores=set();self.reconstruyendo=True;self.clear();self.componentes={};self.uniones={};self.cables={};self._incidencia={}
+        seleccion={i.data(0) for i in self.selectedItems()};self.errores=set();self.reconstruyendo=True;self.clear();self.componentes={};self.uniones={};self.cables={};self.anotaciones={};self._incidencia={}
         try:
             for c in self.sesion.doc.componentes:i=ComponenteItem(c,self.sesion.doc);self.addItem(i);self.componentes[c.id]=i
             for u in self.sesion.doc.uniones:i=UnionItem(u,dominio_extremo(self.sesion.doc,{'union':u.id}));self.addItem(i);self.uniones[u.id]=i
@@ -191,22 +203,33 @@ class Escena(QGraphicsScene):
             self.actualizar_cables()
             from PySide6.QtGui import QFont
             # Qt consulta el índice espacial; no se recorren todos los cables por rótulo.
-            def rotulo(texto,base,id=None,color=None):
-                t=self.addSimpleText(texto,QFont(QApplication.font().family(),10));t.setBrush(QColor(color or ('#e5edf7' if self.oscuro else '#24334a')))
-                for dx,dy in [(0,0),(0,-22),(70,0),(-90,0),(0,24),(70,-24),(0,-46),(90,24)]:
-                    t.setPos(base[0]+dx,base[1]+dy);rect=t.sceneBoundingRect().adjusted(-3,-2,3,2)
-                    if not self._colision(rect,t):break
+            def rotulo(texto,base,id=None,color=None,componente=None,clave=None):
+                fuente=QFont(QApplication.font().family(),10)
+                if componente:
+                    t=RotuloItem(texto,componente.id,clave)
+                    t.setFont(fuente);self.addItem(t)
+                else:t=self.addSimpleText(texto,fuente)
+                t.setBrush(QColor(color or ('#e5edf7' if self.oscuro else '#24334a')))
+                if componente and clave in componente.rotulos:
+                    t.setPos(QPointF(*componente.posicion)+QPointF(*componente.rotulos[clave]))
+                else:
+                    for dx,dy in [(0,0),(0,-22),(70,0),(-90,0),(0,24),(70,-24),(0,-46),(90,24)]:
+                        t.setPos(base[0]+dx,base[1]+dy);rect=t.sceneBoundingRect().adjusted(-3,-2,3,2)
+                        if not self._colision(rect,t):break
+                if componente:
+                    t.setParentItem(self.componentes[componente.id])
+                    t.setPos(t.pos()-QPointF(*componente.posicion))
                 if id:t.setData(0,id);t.setFlag(QGraphicsItem.ItemIsSelectable)
                 t.setData(2,color or 'auto');t.setCacheMode(QGraphicsItem.DeviceCoordinateCache);t.setZValue(5);return t
             for c in self.sesion.doc.componentes:
                 x,y=c.posicion;vertical=c.rotacion in (90,270);base=[x+45,y-28] if vertical else [x-35,y-69]
-                t=rotulo(c.nombre if c.tipo not in ('subsistema','goto','from') else '',base);t.setParentItem(self.componentes[c.id]);t.setPos(t.pos()-QPointF(x,y))
+                rotulo(c.nombre if c.tipo not in ('subsistema','goto','from') else '',base,componente=c,clave='nombre')
                 d=obtener(c.tipo)
                 if d.parametros and c.tipo not in ('constante','subsistema','goto','from','puerto_subsistema'):
                     q=d.parametros[0];v=c.parametros.get(q.nombre,q.defecto)
                     if not isinstance(v,(dict,list)):
                         valor=ingenieria(v,q.unidad,ideal=q.unidad=='ohm') if type(v) in (float,int) else str(v)
-                        t=rotulo(valor,[x+45,y+3] if vertical else [x-35,y+45]);t.setParentItem(self.componentes[c.id]);t.setPos(t.pos()-QPointF(x,y))
+                        rotulo(valor,[x+45,y+3] if vertical else [x-35,y+45],componente=c,clave='valor')
             for c in self.sesion.doc.componentes:
                 textos=[t for t in self.componentes[c.id].childItems() if hasattr(t,'text')];self._rotulos_cache.setdefault(c.id,OrderedDict())[self._clave_rotulos(c)]=[[t.x(),t.y()] for t in textos]
             self._rotulos_cache={k:v for k,v in self._rotulos_cache.items() if k in self.componentes};self._estructura=firma
@@ -220,13 +243,15 @@ class Escena(QGraphicsScene):
                 for primitiva in obtener('tierra').simbolo:
                     if primitiva['tipo']=='linea':
                         item=self.addPath(camino(primitiva['puntos']),QPen(QColor('#e5edf7' if self.oscuro else '#24334a'),1.8));item.setPos(*xy);item.setData(2,'auto_linea')
-            for i in list(self.componentes.values())+list(self.uniones.values())+list(self.cables.values()):i.setSelected(i.id in seleccion)
+            for a in self.sesion.doc.metadatos.get('anotaciones',[]):
+                item=AnotacionItem(a);self.addItem(item);self.anotaciones[item.id]=item
+            for i in list(self.componentes.values())+list(self.uniones.values())+list(self.cables.values())+list(self.anotaciones.values()):i.setSelected(i.id in seleccion)
             self.setSceneRect(self.itemsBoundingRect().adjusted(-1000,-1000,1000,1000).united(QRectF(-2000,-2000,4000,4000)))
         finally:self.reconstruyendo=False
         self.ampliar_lienzo()
     def ampliar_lienzo(self):
         r=QRectF(-2000,-2000,4000,4000)
-        for item in self.componentes.values():r=r.united(item.sceneBoundingRect().adjusted(-1000,-1000,1000,1000))
+        for item in (*self.componentes.values(),*self.anotaciones.values()):r=r.united(item.sceneBoundingRect().adjusted(-1000,-1000,1000,1000))
         self.setSceneRect(r)
     def xy(self,e):
         if 'union' in e:p=self.uniones[e['union']].pos()
@@ -244,8 +269,12 @@ class Escena(QGraphicsScene):
             i.setPath(camino(ps))
     def confirmar_movimiento(self):
         posiciones={i.id:[i.pos().x(),i.pos().y()] for i in list(self.componentes.values())+list(self.uniones.values()) if [i.pos().x(),i.pos().y()]!=(i.c.posicion if isinstance(i,ComponenteItem) else next(u.posicion for u in self.sesion.doc.uniones if u.id==i.id))}
+        for item in self.anotaciones.values():
+            p=[item.x(),item.y()]
+            if p!=item.datos['posicion']:posiciones[item.id]=p
         if posiciones:self.sesion.mover(posiciones)
     def drawBackground(self,p,rect):
+        if self.exportando:p.fillRect(rect,Qt.white);return
         p.fillRect(rect,QColor(self.fondo));p.setPen(QPen(QColor('#243047' if self.oscuro else '#dce3ed'),0));vista=self.views()[0] if self.views() else None;zoom=vista.transform().m11() if vista else 1;paso=paso_cuadricula(zoom)
         if vista:rect=rect.intersected(vista.mapToScene(vista.viewport().rect()).boundingRect().adjusted(-paso,-paso,paso,paso))
         x=math.floor(rect.left()/paso)*paso;y=math.floor(rect.top()/paso)*paso
@@ -263,8 +292,13 @@ class Lienzo(QGraphicsView):
     etiquetaSolicitada=Signal(object)
     medirSolicitado=Signal(object)
     subsistemaSolicitado=Signal(str)
+    anotacionSolicitada=Signal(object)
+    menuContextualSolicitado=Signal(object,object)
     def __init__(self,sesion,parent=None):
         self.escena=Escena(sesion);super().__init__(self.escena,parent);self.escena.setParent(self);self.sesion=sesion;self.inicio=None;self.quiebres=[];self.previa=None;self.edicion_cable=None;self.espacio=False;self.paneo=None
+        self.arrastre_rotulo=None
+        self.arrastre_componente=None
+        self.guias=()
         self.setCacheMode(QGraphicsView.CacheBackground);self.setRenderHints(QPainter.Antialiasing|QPainter.TextAntialiasing);self.setViewportUpdateMode(QGraphicsView.BoundingRectViewportUpdate);self.setCacheMode(QGraphicsView.CacheBackground)
         self.setDragMode(QGraphicsView.RubberBandDrag);self.setTransformationAnchor(QGraphicsView.NoAnchor);self.setResizeAnchor(QGraphicsView.AnchorViewCenter);self.setAcceptDrops(True);self.setMouseTracking(True);self.centerOn(0,0);self.escena.selectionChanged.connect(self.viewport().update)
     def centro(self):p=self.mapToScene(self.viewport().rect().center());return [p.x(),p.y()]
@@ -272,12 +306,51 @@ class Lienzo(QGraphicsView):
     def seleccionar(self,ids):
         self.escena.clearSelection()
         for id in ids:
-            i=self.escena.componentes.get(id) or self.escena.uniones.get(id) or self.escena.cables.get(id)
+            i=self.escena.componentes.get(id) or self.escena.uniones.get(id) or self.escena.cables.get(id) or self.escena.anotaciones.get(id)
             if i:i.setSelected(True)
     def ajustar(self):
         if self.escena.items():
             r=self.escena.itemsBoundingRect()
             self.fitInView(r.adjusted(-45,-45,45,45),Qt.KeepAspectRatio);self.zoomCambiado.emit(self.transform().m11())
+    def ajustar_seleccion(self):
+        items=self.escena.selectedItems()
+        if not items:
+            self.sesion.aviso.emit('Seleccione elementos para acercar la vista.')
+            return
+        rect=QRectF()
+        for item in items:
+            rect=rect.united(item.sceneBoundingRect())
+            for hijo in item.childItems():rect=rect.united(hijo.sceneBoundingRect())
+        self.fitInView(rect.adjusted(-45,-45,45,45),Qt.KeepAspectRatio)
+        zoom=self.transform().m11()
+        if zoom>5:self.scale(5/zoom,5/zoom);self.centerOn(rect.center())
+        self.zoomCambiado.emit(self.transform().m11())
+
+    def actualizar_guias(self):
+        activo=self.arrastre_componente
+        if activo is None:return
+        tolerancia=6/max(self.transform().m11(),.12)
+        p=activo.pos()
+        xs,ys=[],[]
+        for i in self.escena.componentes.values():
+            if i is activo or i.isSelected():continue
+            if abs(i.x()-p.x())<=tolerancia:xs.append(i.pos())
+            if abs(i.y()-p.y())<=tolerancia:ys.append(i.pos())
+        guias=[]
+        if xs:
+            x=min(xs,key=lambda q:abs(q.x()-p.x())).x()
+            extremos=[q.y() for q in xs if q.x()==x]+[p.y()]
+            guias.append((QPointF(x,min(extremos)-50),QPointF(x,max(extremos)+50)))
+        if ys:
+            y=min(ys,key=lambda q:abs(q.y()-p.y())).y()
+            extremos=[q.x() for q in ys if q.y()==y]+[p.x()]
+            guias.append((QPointF(min(extremos)-50,y),QPointF(max(extremos)+50,y)))
+        if tuple(guias)!=self.guias:
+            self.guias=tuple(guias);self.viewport().update()
+
+    def limpiar_guias(self):
+        self.arrastre_componente=None
+        if self.guias:self.guias=();self.viewport().update()
     def wheelEvent(self,e):
         antes=self.mapToScene(e.position().toPoint());factor=1.15 if e.angleDelta().y()>0 else 1/1.15;z=self.transform().m11()*factor
         if .12<=z<=5:
@@ -295,6 +368,11 @@ class Lienzo(QGraphicsView):
     def iniciar_cable(self,e):
         self.cancelar_cable();self.inicio=e;self.quiebres=[self.escena.xy(e)];self.previa=QGraphicsPathItem();self.previa.setZValue(10);self.previa.setPen(QPen(QColor(COLORES.get(dominio_extremo(self.sesion.doc,e),COLORES['electrico'])),2,Qt.DashLine));self.escena.addItem(self.previa);self.setCursor(Qt.CrossCursor)
     def cancelar_cable(self):
+        self.limpiar_guias()
+        if self.arrastre_rotulo:
+            rotulo,_,origen=self.arrastre_rotulo
+            rotulo.setPos(origen)
+            self.arrastre_rotulo=None
         ed=getattr(self,'edicion_cable',None)
         if ed and ed['id'] in self.escena.cables:self.escena.cables[ed['id']].setPath(camino(ed['puntos']))
         self.edicion_cable=None
@@ -306,6 +384,9 @@ class Lienzo(QGraphicsView):
             if not isinstance(i,CableItem):continue
             for j in range(1,i.path().elementCount()-1):
                 q=i.path().elementAt(j);p.drawRect(QRectF(q.x-tam,q.y-tam,2*tam,2*tam))
+        if self.guias:
+            p.setPen(QPen(QColor('#a78bfa' if self.escena.oscuro else '#6d28d9'),0,Qt.DashLine))
+            for a,b in self.guias:p.drawLine(a,b)
     def comenzar_edicion_cable(self,p):
         tol=9/self.transform().m11()
         for i in self.escena.items(QRectF(p.x()-tol,p.y()-tol,2*tol,2*tol),Qt.IntersectsItemBoundingRect):
@@ -323,6 +404,9 @@ class Lienzo(QGraphicsView):
     def mouseDoubleClickEvent(self,e):
         item=next((i for i in self.items(e.position().toPoint()) if isinstance(i,ComponenteItem) and i.c.tipo=='subsistema'),None)
         if item:self.subsistemaSolicitado.emit(item.id);e.accept();return
+        anotacion=self.itemAt(e.position().toPoint())
+        if isinstance(anotacion,AnotacionItem):
+            self.anotacionSolicitada.emit(anotacion.datos);e.accept();return
         super().mouseDoubleClickEvent(e)
     def senal_de_extremo(self,extremo):
         from ..modelo.jerarquia import aplanar
@@ -336,6 +420,22 @@ class Lienzo(QGraphicsView):
                 x=next(x for x in actual.componentes if x.id==id);partes.append(x.nombre);actual=self.sesion.en_ruta(self.sesion.raiz,self.sesion.ruta[:len(partes)])
             pref='.'.join(partes) if c.parametros.get('alcance','local')=='local' else '';clave='union:tag_'+uuid.uuid5(uuid.NAMESPACE_URL,repr((pref,c.parametros.get('etiqueta','senal')))).hex
         net=mapa[clave];origen,q=net['driver'];return 'y:'+origen.nombre+('.'+q.nombre if obtener(origen.tipo).constructor=='maquina' else '')
+    def menu_contextual(self,punto,extremo):
+        from PySide6.QtWidgets import QMenu
+        menu=QMenu(self)
+        if extremo:
+            menu.addAction('Etiqueta de nodo…').triggered.connect(lambda:self.etiquetaSolicitada.emit(extremo))
+        objeto=None
+        for item in self.items(punto):
+            if isinstance(item,RotuloItem):item=self.escena.componentes[item.componente]
+            if isinstance(item,(ComponenteItem,CableItem,AnotacionItem)):
+                objeto=item;break
+        if isinstance(objeto,(ComponenteItem,CableItem)):
+            id=objeto.id
+            menu.addAction('Medir tensión / corriente / par / velocidad…').triggered.connect(lambda:self.medirSolicitado.emit(id))
+        if objeto:self.menuContextualSolicitado.emit(menu,objeto)
+        return menu
+
     def mousePressEvent(self,e):
         pos=self.mapToScene(e.position().toPoint());extremo=self.puerto_en(pos)
         if e.button()==Qt.LeftButton and e.modifiers()&Qt.ShiftModifier and extremo and 'componente' in extremo:
@@ -345,15 +445,17 @@ class Lienzo(QGraphicsView):
             e.accept();return
         if e.button()==Qt.MiddleButton or (e.button()==Qt.LeftButton and self.espacio):self.paneo=e.position().toPoint();self.setCursor(Qt.ClosedHandCursor);e.accept();return
         if e.button()==Qt.RightButton:
-            from PySide6.QtWidgets import QMenu
-            menu=QMenu(self);etiqueta=menu.addAction('Etiqueta de nodo…') if extremo else None
-            objeto=next((i for i in self.items(e.position().toPoint()) if isinstance(i,(ComponenteItem,CableItem))),None)
-            medir=menu.addAction('Medir tensión / corriente / par / velocidad…') if objeto else None
-            elegido=menu.exec(e.globalPosition().toPoint())
-            if elegido and elegido==etiqueta:self.etiquetaSolicitada.emit(extremo)
-            elif elegido and elegido==medir:self.medirSolicitado.emit(objeto.data(0))
+            menu=self.menu_contextual(e.position().toPoint(),extremo)
+            if not menu.isEmpty():menu.exec(e.globalPosition().toPoint())
+            menu.deleteLater()
             e.accept();return
-        if e.button()==Qt.LeftButton and not extremo and not self.inicio and self.comenzar_edicion_cable(pos):e.accept();return
+        if e.button()==Qt.LeftButton and not self.inicio and not extremo:
+            rotulo=next((i for i in self.items(e.position().toPoint()) if isinstance(i,RotuloItem)),None)
+            if rotulo:
+                self.arrastre_rotulo=rotulo,pos,rotulo.pos()
+                self.setCursor(Qt.ClosedHandCursor)
+                e.accept();return
+            if self.comenzar_edicion_cable(pos):e.accept();return
         if e.button()==Qt.LeftButton and (extremo or self.inicio):
             if self.inicio:
                 puntos=self.quiebres+ruta_ortogonal(self.quiebres[-1],[round(pos.x()/10)*10,round(pos.y()/10)*10])[1:]
@@ -367,9 +469,15 @@ class Lienzo(QGraphicsView):
                 except ValueError as error:self.cancelar_cable();self.sesion.aviso.emit(str(error))
             else:self.iniciar_cable(extremo)
             e.accept();return
+        if e.button()==Qt.LeftButton:
+            self.arrastre_componente=next((i for i in self.items(e.position().toPoint()) if isinstance(i,ComponenteItem)),None)
         super().mousePressEvent(e)
     def mouseMoveEvent(self,e):
         p=self.mapToScene(e.position().toPoint());self.coordenadas.emit(p.x(),p.y())
+        if self.arrastre_rotulo:
+            rotulo,inicio,origen=self.arrastre_rotulo
+            rotulo.setPos(origen+p-inicio)
+            e.accept();return
         if self.edicion_cable:
             ed=self.edicion_cable;fn=mover_vertice if ed['tipo']=='vertice' else mover_segmento;ed['nuevos']=fn(ed['puntos'],ed['indice'],[p.x(),p.y()]);self.escena.cables[ed['id']].setPath(camino(ed['nuevos']));self.viewport().update();e.accept();return
         cercano=self.puerto_en(p)
@@ -381,7 +489,16 @@ class Lienzo(QGraphicsView):
             delta=e.position().toPoint()-self.paneo;self.paneo=e.position().toPoint();self.horizontalScrollBar().setValue(self.horizontalScrollBar().value()-delta.x());self.verticalScrollBar().setValue(self.verticalScrollBar().value()-delta.y());e.accept();return
         if self.inicio and self.previa:self.previa.setPath(camino(self.quiebres+ruta_ortogonal(self.quiebres[-1],[round(p.x()/10)*10,round(p.y()/10)*10])[1:]))
         super().mouseMoveEvent(e)
+        if e.buttons()&Qt.LeftButton:self.actualizar_guias()
     def mouseReleaseEvent(self,e):
+        self.limpiar_guias()
+        if self.arrastre_rotulo and e.button()==Qt.LeftButton:
+            rotulo,inicio,origen=self.arrastre_rotulo
+            self.arrastre_rotulo=None;self.unsetCursor()
+            posicion=origen+self.mapToScene(e.position().toPoint())-inicio
+            if posicion!=origen:
+                self.sesion.mover_rotulo(rotulo.componente,rotulo.clave,[posicion.x(),posicion.y()])
+            e.accept();return
         if self.edicion_cable:
             ed=self.edicion_cable;self.edicion_cable=None;self.sesion.editar_cable(ed['id'],ed['nuevos']);e.accept();return
         if self.paneo is not None:self.paneo=None;self.unsetCursor();e.accept();return

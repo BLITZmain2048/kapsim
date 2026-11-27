@@ -57,3 +57,32 @@ def localizar_error(texto, documento):
         if token:
             coincidencias.append((token.start(), u))
     return [u for _, u in sorted(coincidencias, key=lambda par: par[0])]
+
+
+def etiquetas_globales(doc, ruta=(), nombres=()):
+    """Agrupa emisores y conexiones globales por nombre y dominio."""
+    grupos = defaultdict(list)
+    for ids, niveles, hoja in hojas(doc, ruta, nombres):
+        for c in hoja.componentes:
+            if c.tipo == 'goto' and c.parametros.get('alcance') == 'global':
+                grupos['Goto', 'senal', c.parametros.get('etiqueta', 'senal')].append(
+                    Ubicacion(ids, niveles, c.id, c.nombre)
+                )
+        for e in hoja.etiquetas:
+            if e.alcance == 'global' and not e.referencia:
+                grupos['Red', e.dominio, e.nombre].append(
+                    Ubicacion(ids, niveles, e.extremo.get('componente'), e.nombre)
+                )
+    return grupos
+
+
+def diagnostico_globales(doc):
+    for (tipo, dominio, nombre), lugares in etiquetas_globales(doc).items():
+        if tipo == 'Goto' and len(lugares) > 1:
+            texto = f'Goto global «{nombre}» tiene {len(lugares)} emisores'
+        elif tipo == 'Red' and len({u.ruta for u in lugares}) > 1:
+            texto = f'Red global «{nombre}» ({dominio}) conecta varias hojas'
+        else:
+            continue
+        rutas = ', '.join(dict.fromkeys(' / '.join(u.nombres) or 'Modelo' for u in lugares))
+        yield f'{texto} · {rutas}', lugares[0]
