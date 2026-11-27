@@ -1,0 +1,198 @@
+{
+  "formato": "kapsim",
+  "version": 1,
+  "componentes": [
+    {
+      "id": "079041428cf54600b62cb8e6afeda9ae",
+      "tipo": "V",
+      "nombre": "Red",
+      "parametros": {
+        "onda": "seno_pico",
+        "valor": 170.0,
+        "frecuencia": 50.0,
+        "fase": 0.0,
+        "offset": 0.0
+      },
+      "posicion": [
+        100,
+        100
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "db63766f4f874990bbbef9676d9e4cc5",
+      "tipo": "R",
+      "nombre": "Rs",
+      "parametros": {
+        "R": 0.5
+      },
+      "posicion": [
+        260,
+        100
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "71ebe920c1f348e5baac73f77dfaec89",
+      "tipo": "diodo",
+      "nombre": "D",
+      "parametros": {
+        "Ron": 0.0,
+        "Goff": 0.0,
+        "Vf": 0.0
+      },
+      "posicion": [
+        420,
+        100
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "a4b7856e6e064b908f1e1ca283a72ab2",
+      "tipo": "C",
+      "nombre": "C",
+      "parametros": {
+        "C": 9.999999999999999e-05,
+        "ic": 0.0
+      },
+      "posicion": [
+        580,
+        100
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "bdf3c85b68c04bb1a45909a891333ab3",
+      "tipo": "R",
+      "nombre": "R",
+      "parametros": {
+        "R": 100.0
+      },
+      "posicion": [
+        740,
+        100
+      ],
+      "rotacion": 0,
+      "espejo": false
+    }
+  ],
+  "cables": [],
+  "uniones": [],
+  "etiquetas": [
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "079041428cf54600b62cb8e6afeda9ae",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "a4b7856e6e064b908f1e1ca283a72ab2",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "bdf3c85b68c04bb1a45909a891333ab3",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "a",
+      "extremo": {
+        "componente": "079041428cf54600b62cb8e6afeda9ae",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "a",
+      "extremo": {
+        "componente": "db63766f4f874990bbbef9676d9e4cc5",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "serie",
+      "extremo": {
+        "componente": "db63766f4f874990bbbef9676d9e4cc5",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "serie",
+      "extremo": {
+        "componente": "71ebe920c1f348e5baac73f77dfaec89",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "out",
+      "extremo": {
+        "componente": "71ebe920c1f348e5baac73f77dfaec89",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "out",
+      "extremo": {
+        "componente": "a4b7856e6e064b908f1e1ca283a72ab2",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "out",
+      "extremo": {
+        "componente": "bdf3c85b68c04bb1a45909a891333ab3",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    }
+  ],
+  "variables": {},
+  "osciloscopios": [
+    {
+      "nombre": "Salida",
+      "senales": [
+        "v:a",
+        "v:out",
+        "i:D"
+      ]
+    }
+  ],
+  "solver": {
+    "metodo": "trapezoidal",
+    "adaptativo": 0,
+    "paso_max": 4.9999999999999996e-06,
+    "tiempo_final": 0.06
+  },
+  "metadatos": {
+    "origen": "rectificador.ksim",
+    "disposicion": "Cuadrícula con etiquetas de red; cruces sin unión no conectan"
+  }
+}

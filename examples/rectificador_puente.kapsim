@@ -1,0 +1,366 @@
+{
+  "formato": "kapsim",
+  "version": 1,
+  "componentes": [
+    {
+      "id": "7fc4e36004c743ffbdfad32ab27b80d9",
+      "tipo": "V",
+      "nombre": "Red",
+      "parametros": {
+        "onda": "seno_pico",
+        "valor": 170.0,
+        "frecuencia": 50.0
+      },
+      "posicion": [
+        100,
+        100
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "78af7835e78c477b9b592ca33f956d62",
+      "tipo": "R",
+      "nombre": "Rs",
+      "parametros": {
+        "R": 0.5
+      },
+      "posicion": [
+        260,
+        100
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "adb33ad53f44434c8112185d1026547d",
+      "tipo": "diodo",
+      "nombre": "D1",
+      "parametros": {
+        "Ron": 0.0,
+        "Goff": 0.0,
+        "Vf": 0.0
+      },
+      "posicion": [
+        420,
+        100
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "944c68f3147b421498508dc004093066",
+      "tipo": "diodo",
+      "nombre": "D2",
+      "parametros": {
+        "Ron": 0.0,
+        "Goff": 0.0,
+        "Vf": 0.0
+      },
+      "posicion": [
+        580,
+        100
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "6aad64f925c6435dba746aeacd5a3997",
+      "tipo": "diodo",
+      "nombre": "D3",
+      "parametros": {
+        "Ron": 0.0,
+        "Goff": 0.0,
+        "Vf": 0.0
+      },
+      "posicion": [
+        740,
+        100
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "0729400e63aa46d3a49dbe3cca7bec15",
+      "tipo": "diodo",
+      "nombre": "D4",
+      "parametros": {
+        "Ron": 0.0,
+        "Goff": 0.0,
+        "Vf": 0.0
+      },
+      "posicion": [
+        900,
+        100
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "086527c030e64ea5966725ae4f5e3089",
+      "tipo": "R",
+      "nombre": "Referencia_pos",
+      "parametros": {
+        "R": 100000000.0
+      },
+      "posicion": [
+        100,
+        260
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "bfe69611651445739ae237ad169bc1c2",
+      "tipo": "R",
+      "nombre": "Referencia_neg",
+      "parametros": {
+        "R": 100000000.0
+      },
+      "posicion": [
+        260,
+        260
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "5ed96999b6644177aeb71b8b8220b66c",
+      "tipo": "C",
+      "nombre": "C",
+      "parametros": {
+        "C": 9.999999999999999e-05,
+        "ic": 0.0
+      },
+      "posicion": [
+        420,
+        260
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "5b6a407fe9624d4f86fca40a906aab80",
+      "tipo": "R",
+      "nombre": "R",
+      "parametros": {
+        "R": 100.0
+      },
+      "posicion": [
+        580,
+        260
+      ],
+      "rotacion": 0,
+      "espejo": false
+    }
+  ],
+  "cables": [],
+  "uniones": [],
+  "etiquetas": [
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "7fc4e36004c743ffbdfad32ab27b80d9",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "944c68f3147b421498508dc004093066",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "0729400e63aa46d3a49dbe3cca7bec15",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "086527c030e64ea5966725ae4f5e3089",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "bfe69611651445739ae237ad169bc1c2",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "a",
+      "extremo": {
+        "componente": "7fc4e36004c743ffbdfad32ab27b80d9",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "a",
+      "extremo": {
+        "componente": "78af7835e78c477b9b592ca33f956d62",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "serie",
+      "extremo": {
+        "componente": "78af7835e78c477b9b592ca33f956d62",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "serie",
+      "extremo": {
+        "componente": "adb33ad53f44434c8112185d1026547d",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "serie",
+      "extremo": {
+        "componente": "6aad64f925c6435dba746aeacd5a3997",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "out",
+      "extremo": {
+        "componente": "adb33ad53f44434c8112185d1026547d",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "out",
+      "extremo": {
+        "componente": "944c68f3147b421498508dc004093066",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "out",
+      "extremo": {
+        "componente": "086527c030e64ea5966725ae4f5e3089",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "out",
+      "extremo": {
+        "componente": "5ed96999b6644177aeb71b8b8220b66c",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "out",
+      "extremo": {
+        "componente": "5b6a407fe9624d4f86fca40a906aab80",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "neg",
+      "extremo": {
+        "componente": "6aad64f925c6435dba746aeacd5a3997",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "neg",
+      "extremo": {
+        "componente": "0729400e63aa46d3a49dbe3cca7bec15",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "neg",
+      "extremo": {
+        "componente": "bfe69611651445739ae237ad169bc1c2",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "neg",
+      "extremo": {
+        "componente": "5ed96999b6644177aeb71b8b8220b66c",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "neg",
+      "extremo": {
+        "componente": "5b6a407fe9624d4f86fca40a906aab80",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    }
+  ],
+  "variables": {},
+  "osciloscopios": [
+    {
+      "nombre": "Salida",
+      "senales": [
+        "v:a",
+        "v:out",
+        "v:neg",
+        "i:D1",
+        "i:D2",
+        "i:D3",
+        "i:D4"
+      ]
+    }
+  ],
+  "solver": {
+    "metodo": "trapezoidal",
+    "adaptativo": 0,
+    "paso_max": 4.9999999999999996e-06,
+    "tiempo_final": 0.06
+  },
+  "metadatos": {
+    "origen": "rectificador_puente.ksim",
+    "disposicion": "Cuadrícula con etiquetas de red; cruces sin unión no conectan"
+  }
+}

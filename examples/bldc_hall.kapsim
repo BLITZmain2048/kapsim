@@ -1,0 +1,1812 @@
+{
+  "formato": "kapsim",
+  "version": 1,
+  "componentes": [
+    {
+      "id": "34cd9a7fc172476aaae03f4dbf8fcd0a",
+      "tipo": "inercia",
+      "nombre": "J",
+      "parametros": {
+        "J": 0.002,
+        "ic": 0
+      },
+      "posicion": [
+        80,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "93534e572d4a431e8b698c753d121b3f",
+      "tipo": "friccion",
+      "nombre": "B",
+      "parametros": {
+        "B": 0.001
+      },
+      "posicion": [
+        240,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "5eac7efd67294d3797fedf822a72a9d6",
+      "tipo": "bldc",
+      "nombre": "M",
+      "parametros": {
+        "pares_polos": 2,
+        "marco": "estacionario",
+        "forma": "trapezoidal",
+        "neutro": 0,
+        "cero": 0,
+        "rotor_bobinado": 0,
+        "R": 0.5,
+        "Ld": 0.002,
+        "Lq": 0.01,
+        "L0": 0.01,
+        "psi_m": 0.1,
+        "Rr": 0.5,
+        "Lr": 0.11,
+        "Lm": 0.1,
+        "Rf": 10.0,
+        "Lf": 1.0,
+        "Laf": 0.1,
+        "omega_marco": 0.0,
+        "theta0": 0.2617993877991494,
+        "ic_abc": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "ic_rotor": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "ic_campo": 0.0,
+        "ic_amortiguadores": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "posicion": [
+        400,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "593b70ce004344fab5a86d59b56bcaba",
+      "tipo": "constante",
+      "nombre": "uno_hall",
+      "parametros": {
+        "valor": 1,
+        "onda": "dc"
+      },
+      "posicion": [
+        560,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "752f3ecf067848caac59ead02f054cb7",
+      "tipo": "ganancia",
+      "nombre": "menos_hall_a",
+      "parametros": {
+        "K": -1
+      },
+      "posicion": [
+        720,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "b97b97d55ee64209b50db8259be8866b",
+      "tipo": "suma",
+      "nombre": "orden_a",
+      "parametros": {
+        "pesos": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "posicion": [
+        880,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "47984c1554494ccba85680d2eb3e914b",
+      "tipo": "ganancia",
+      "nombre": "menos_hall_b",
+      "parametros": {
+        "K": -1
+      },
+      "posicion": [
+        1040,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "14f474afa94e440196a1696b2cfedbe1",
+      "tipo": "suma",
+      "nombre": "orden_b",
+      "parametros": {
+        "pesos": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "posicion": [
+        1200,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "299fdc288f6c469189b4ab2b4792fe72",
+      "tipo": "ganancia",
+      "nombre": "menos_hall_c",
+      "parametros": {
+        "K": -1
+      },
+      "posicion": [
+        80,
+        240
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "8b6c7e42f2bb4df7909afaa082cb8a22",
+      "tipo": "suma",
+      "nombre": "orden_c",
+      "parametros": {
+        "pesos": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "posicion": [
+        240,
+        240
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "15366d5ac77547adab75f89c084bafdd",
+      "tipo": "V",
+      "nombre": "Vdc",
+      "parametros": {
+        "valor": 24.0,
+        "onda": "dc"
+      },
+      "posicion": [
+        400,
+        240
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "90381643d04842b6bf2b78aab46ef271",
+      "tipo": "constante",
+      "nombre": "uno",
+      "parametros": {
+        "valor": 1,
+        "onda": "dc"
+      },
+      "posicion": [
+        560,
+        240
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "f261b144bc1c4093b7ef9b73dc5cfbfd",
+      "tipo": "R",
+      "nombre": "medida_a",
+      "parametros": {
+        "R": 100000000.0
+      },
+      "posicion": [
+        720,
+        240
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "c656967807f740f5afcccc0d988b0201",
+      "tipo": "ganancia",
+      "nombre": "neg0",
+      "parametros": {
+        "K": -1
+      },
+      "posicion": [
+        880,
+        240
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "9d4478f81ef64b1bbe62da26421c74b6",
+      "tipo": "suma",
+      "nombre": "complemento0",
+      "parametros": {
+        "pesos": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "posicion": [
+        1040,
+        240
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "24a5ae02f6494130b01fc07207bc4494",
+      "tipo": "tiempo_muerto",
+      "nombre": "alto0",
+      "parametros": {
+        "tiempo": 2e-06
+      },
+      "posicion": [
+        1200,
+        240
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "2253e3f58e554e9a817a86184bd5e44c",
+      "tipo": "tiempo_muerto",
+      "nombre": "bajo0",
+      "parametros": {
+        "tiempo": 2e-06
+      },
+      "posicion": [
+        80,
+        400
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "0e256df788044f9e819d2c9edc3e09f4",
+      "tipo": "igbt_canal",
+      "nombre": "Qp0.canal",
+      "parametros": {
+        "Ron": 0.02,
+        "Goff": 0,
+        "Vf": 0
+      },
+      "posicion": [
+        240,
+        400
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "1e7cf7c7009942f7b2280ff5198e33f4",
+      "tipo": "diodo",
+      "nombre": "Qp0.diodo",
+      "parametros": {
+        "Ron": 0.01,
+        "Goff": 0,
+        "Vf": 0.7
+      },
+      "posicion": [
+        400,
+        400
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "21b52708a92e42d0935b95ff7bd25997",
+      "tipo": "igbt_canal",
+      "nombre": "Qn0.canal",
+      "parametros": {
+        "Ron": 0.02,
+        "Goff": 0,
+        "Vf": 0
+      },
+      "posicion": [
+        560,
+        400
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "b65a0447f8d549ef94afbfb7ac007674",
+      "tipo": "diodo",
+      "nombre": "Qn0.diodo",
+      "parametros": {
+        "Ron": 0.01,
+        "Goff": 0,
+        "Vf": 0.7
+      },
+      "posicion": [
+        720,
+        400
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "6bb84ed6c76048f0a1c16512357549bd",
+      "tipo": "R",
+      "nombre": "medida_b",
+      "parametros": {
+        "R": 100000000.0
+      },
+      "posicion": [
+        880,
+        400
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "312ce916228d4ea7aac25efb0b9ea9cf",
+      "tipo": "ganancia",
+      "nombre": "neg1",
+      "parametros": {
+        "K": -1
+      },
+      "posicion": [
+        1040,
+        400
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "9d4fb0f1afbd464c90b677b852c328d3",
+      "tipo": "suma",
+      "nombre": "complemento1",
+      "parametros": {
+        "pesos": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "posicion": [
+        1200,
+        400
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "9c6d6470a9794565955a34a966118dd8",
+      "tipo": "tiempo_muerto",
+      "nombre": "alto1",
+      "parametros": {
+        "tiempo": 2e-06
+      },
+      "posicion": [
+        80,
+        560
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "3edf8b58f20a4834b09df43eed175dd7",
+      "tipo": "tiempo_muerto",
+      "nombre": "bajo1",
+      "parametros": {
+        "tiempo": 2e-06
+      },
+      "posicion": [
+        240,
+        560
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "876bf21c86d842749292f0c964ac4135",
+      "tipo": "igbt_canal",
+      "nombre": "Qp1.canal",
+      "parametros": {
+        "Ron": 0.02,
+        "Goff": 0,
+        "Vf": 0
+      },
+      "posicion": [
+        400,
+        560
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "4d1a3d84a9b24aedb2d9f4525f890692",
+      "tipo": "diodo",
+      "nombre": "Qp1.diodo",
+      "parametros": {
+        "Ron": 0.01,
+        "Goff": 0,
+        "Vf": 0.7
+      },
+      "posicion": [
+        560,
+        560
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "772cdea3d01c45538fdd3a791b22ed27",
+      "tipo": "igbt_canal",
+      "nombre": "Qn1.canal",
+      "parametros": {
+        "Ron": 0.02,
+        "Goff": 0,
+        "Vf": 0
+      },
+      "posicion": [
+        720,
+        560
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "79233b020e584821a35f7695a83d10b2",
+      "tipo": "diodo",
+      "nombre": "Qn1.diodo",
+      "parametros": {
+        "Ron": 0.01,
+        "Goff": 0,
+        "Vf": 0.7
+      },
+      "posicion": [
+        880,
+        560
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "d9e41dcc832a40e5ad9cf065b7e74b66",
+      "tipo": "R",
+      "nombre": "medida_c",
+      "parametros": {
+        "R": 100000000.0
+      },
+      "posicion": [
+        1040,
+        560
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "3a6122a6cb544cf5a754a9ca87e9603b",
+      "tipo": "ganancia",
+      "nombre": "neg2",
+      "parametros": {
+        "K": -1
+      },
+      "posicion": [
+        1200,
+        560
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "c6b8100eaba5432eb8284589cd55a935",
+      "tipo": "suma",
+      "nombre": "complemento2",
+      "parametros": {
+        "pesos": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "posicion": [
+        80,
+        720
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "888718db390d4bd49ee9d5f193f002e4",
+      "tipo": "tiempo_muerto",
+      "nombre": "alto2",
+      "parametros": {
+        "tiempo": 2e-06
+      },
+      "posicion": [
+        240,
+        720
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "41c260feb65c4108ac137ea7188290f6",
+      "tipo": "tiempo_muerto",
+      "nombre": "bajo2",
+      "parametros": {
+        "tiempo": 2e-06
+      },
+      "posicion": [
+        400,
+        720
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "9f419c1d87cb471899c3ebdfd4bbfe19",
+      "tipo": "igbt_canal",
+      "nombre": "Qp2.canal",
+      "parametros": {
+        "Ron": 0.02,
+        "Goff": 0,
+        "Vf": 0
+      },
+      "posicion": [
+        560,
+        720
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "5241675a6d0b4f669084d765a4b76e59",
+      "tipo": "diodo",
+      "nombre": "Qp2.diodo",
+      "parametros": {
+        "Ron": 0.01,
+        "Goff": 0,
+        "Vf": 0.7
+      },
+      "posicion": [
+        720,
+        720
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "dc669d344ba746ac8947752cac1433e2",
+      "tipo": "igbt_canal",
+      "nombre": "Qn2.canal",
+      "parametros": {
+        "Ron": 0.02,
+        "Goff": 0,
+        "Vf": 0
+      },
+      "posicion": [
+        880,
+        720
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "11742276671e4979b56a062eee1e2482",
+      "tipo": "diodo",
+      "nombre": "Qn2.diodo",
+      "parametros": {
+        "Ron": 0.01,
+        "Goff": 0,
+        "Vf": 0.7
+      },
+      "posicion": [
+        1040,
+        720
+      ],
+      "rotacion": 0,
+      "espejo": false
+    }
+  ],
+  "cables": [
+    {
+      "id": "d3bcfa5feee14c0b86646e413b1053d1",
+      "desde": {
+        "componente": "5eac7efd67294d3797fedf822a72a9d6",
+        "puerto": "hall_a"
+      },
+      "hasta": {
+        "componente": "752f3ecf067848caac59ead02f054cb7",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          460,
+          200
+        ],
+        [
+          680,
+          200
+        ],
+        [
+          680,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "edb7653c85294e99b7d01c4f443fb5f3",
+      "desde": {
+        "componente": "593b70ce004344fab5a86d59b56bcaba",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "b97b97d55ee64209b50db8259be8866b",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          600,
+          80
+        ],
+        [
+          840,
+          80
+        ],
+        [
+          840,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "3a00c1c3fbd745e79caf7f33eef54cd0",
+      "desde": {
+        "componente": "752f3ecf067848caac59ead02f054cb7",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "b97b97d55ee64209b50db8259be8866b",
+        "puerto": "u1"
+      },
+      "puntos": [
+        [
+          760,
+          80
+        ],
+        [
+          840,
+          80
+        ],
+        [
+          840,
+          100
+        ]
+      ]
+    },
+    {
+      "id": "e8cd6f269e3443f0b92e3aeaf507a8ab",
+      "desde": {
+        "componente": "5eac7efd67294d3797fedf822a72a9d6",
+        "puerto": "hall_b"
+      },
+      "hasta": {
+        "componente": "47984c1554494ccba85680d2eb3e914b",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          460,
+          210
+        ],
+        [
+          1000,
+          210
+        ],
+        [
+          1000,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "672a08a18ed4461780ec14e32d5c93d0",
+      "desde": {
+        "componente": "593b70ce004344fab5a86d59b56bcaba",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "14f474afa94e440196a1696b2cfedbe1",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          600,
+          80
+        ],
+        [
+          1160,
+          80
+        ],
+        [
+          1160,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "e1958c47b9df49b1864181b7dd3da08c",
+      "desde": {
+        "componente": "47984c1554494ccba85680d2eb3e914b",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "14f474afa94e440196a1696b2cfedbe1",
+        "puerto": "u1"
+      },
+      "puntos": [
+        [
+          1080,
+          80
+        ],
+        [
+          1160,
+          80
+        ],
+        [
+          1160,
+          100
+        ]
+      ]
+    },
+    {
+      "id": "d1afd73a6dbc470884a09ca23094183d",
+      "desde": {
+        "componente": "5eac7efd67294d3797fedf822a72a9d6",
+        "puerto": "hall_c"
+      },
+      "hasta": {
+        "componente": "299fdc288f6c469189b4ab2b4792fe72",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          460,
+          220
+        ],
+        [
+          40,
+          220
+        ],
+        [
+          40,
+          240
+        ]
+      ]
+    },
+    {
+      "id": "c92ba98a46794adfb37c1db76910624a",
+      "desde": {
+        "componente": "593b70ce004344fab5a86d59b56bcaba",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "8b6c7e42f2bb4df7909afaa082cb8a22",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          600,
+          80
+        ],
+        [
+          200,
+          80
+        ],
+        [
+          200,
+          240
+        ]
+      ]
+    },
+    {
+      "id": "1cb7557e29024873981cffb56e1371e5",
+      "desde": {
+        "componente": "299fdc288f6c469189b4ab2b4792fe72",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "8b6c7e42f2bb4df7909afaa082cb8a22",
+        "puerto": "u1"
+      },
+      "puntos": [
+        [
+          120,
+          240
+        ],
+        [
+          200,
+          240
+        ],
+        [
+          200,
+          260
+        ]
+      ]
+    },
+    {
+      "id": "1128ea303661425dbea9c3f6884e1e52",
+      "desde": {
+        "componente": "b97b97d55ee64209b50db8259be8866b",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "c656967807f740f5afcccc0d988b0201",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          920,
+          80
+        ],
+        [
+          840,
+          80
+        ],
+        [
+          840,
+          240
+        ]
+      ]
+    },
+    {
+      "id": "7b526a72e74545b5958670d18328637b",
+      "desde": {
+        "componente": "90381643d04842b6bf2b78aab46ef271",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "9d4478f81ef64b1bbe62da26421c74b6",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          600,
+          240
+        ],
+        [
+          1000,
+          240
+        ],
+        [
+          1000,
+          240
+        ]
+      ]
+    },
+    {
+      "id": "2c90b19115054fd2b12951437a40f331",
+      "desde": {
+        "componente": "c656967807f740f5afcccc0d988b0201",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "9d4478f81ef64b1bbe62da26421c74b6",
+        "puerto": "u1"
+      },
+      "puntos": [
+        [
+          920,
+          240
+        ],
+        [
+          1000,
+          240
+        ],
+        [
+          1000,
+          260
+        ]
+      ]
+    },
+    {
+      "id": "e4e05540463c48dcaea8d5c10d9f5736",
+      "desde": {
+        "componente": "b97b97d55ee64209b50db8259be8866b",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "24a5ae02f6494130b01fc07207bc4494",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          920,
+          80
+        ],
+        [
+          1160,
+          80
+        ],
+        [
+          1160,
+          240
+        ]
+      ]
+    },
+    {
+      "id": "923b06a43bb449e1a259b2eee2d3320c",
+      "desde": {
+        "componente": "9d4478f81ef64b1bbe62da26421c74b6",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "2253e3f58e554e9a817a86184bd5e44c",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          1080,
+          240
+        ],
+        [
+          40,
+          240
+        ],
+        [
+          40,
+          400
+        ]
+      ]
+    },
+    {
+      "id": "e6a0a84c38844ecabb2d53c76cb18238",
+      "desde": {
+        "componente": "24a5ae02f6494130b01fc07207bc4494",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "0e256df788044f9e819d2c9edc3e09f4",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          1240,
+          240
+        ],
+        [
+          200,
+          240
+        ],
+        [
+          200,
+          400
+        ]
+      ]
+    },
+    {
+      "id": "5421a42068db429b9364d0d27fe001ca",
+      "desde": {
+        "componente": "2253e3f58e554e9a817a86184bd5e44c",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "21b52708a92e42d0935b95ff7bd25997",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          120,
+          400
+        ],
+        [
+          520,
+          400
+        ],
+        [
+          520,
+          400
+        ]
+      ]
+    },
+    {
+      "id": "4883c176745e4d4cb5d2351c9b05c104",
+      "desde": {
+        "componente": "14f474afa94e440196a1696b2cfedbe1",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "312ce916228d4ea7aac25efb0b9ea9cf",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          1240,
+          80
+        ],
+        [
+          1000,
+          80
+        ],
+        [
+          1000,
+          400
+        ]
+      ]
+    },
+    {
+      "id": "a5993a38e24f47c787180f94d0e0885b",
+      "desde": {
+        "componente": "90381643d04842b6bf2b78aab46ef271",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "9d4fb0f1afbd464c90b677b852c328d3",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          600,
+          240
+        ],
+        [
+          1160,
+          240
+        ],
+        [
+          1160,
+          400
+        ]
+      ]
+    },
+    {
+      "id": "a6d10d5a3911422484a6b56470e8a6dd",
+      "desde": {
+        "componente": "312ce916228d4ea7aac25efb0b9ea9cf",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "9d4fb0f1afbd464c90b677b852c328d3",
+        "puerto": "u1"
+      },
+      "puntos": [
+        [
+          1080,
+          400
+        ],
+        [
+          1160,
+          400
+        ],
+        [
+          1160,
+          420
+        ]
+      ]
+    },
+    {
+      "id": "5b708ffe3e664b2699eadb0931e5a537",
+      "desde": {
+        "componente": "14f474afa94e440196a1696b2cfedbe1",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "9c6d6470a9794565955a34a966118dd8",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          1240,
+          80
+        ],
+        [
+          40,
+          80
+        ],
+        [
+          40,
+          560
+        ]
+      ]
+    },
+    {
+      "id": "27969615dc8a4b8b85544b20aba488d6",
+      "desde": {
+        "componente": "9d4fb0f1afbd464c90b677b852c328d3",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "3edf8b58f20a4834b09df43eed175dd7",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          1240,
+          400
+        ],
+        [
+          200,
+          400
+        ],
+        [
+          200,
+          560
+        ]
+      ]
+    },
+    {
+      "id": "808d140987c84351a98d54b1340432f4",
+      "desde": {
+        "componente": "9c6d6470a9794565955a34a966118dd8",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "876bf21c86d842749292f0c964ac4135",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          120,
+          560
+        ],
+        [
+          360,
+          560
+        ],
+        [
+          360,
+          560
+        ]
+      ]
+    },
+    {
+      "id": "bbe39bfed6ab49ad9fb54403d60275be",
+      "desde": {
+        "componente": "3edf8b58f20a4834b09df43eed175dd7",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "772cdea3d01c45538fdd3a791b22ed27",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          280,
+          560
+        ],
+        [
+          680,
+          560
+        ],
+        [
+          680,
+          560
+        ]
+      ]
+    },
+    {
+      "id": "64c75e998b594b0eb9e986365c5e0681",
+      "desde": {
+        "componente": "8b6c7e42f2bb4df7909afaa082cb8a22",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "3a6122a6cb544cf5a754a9ca87e9603b",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          280,
+          240
+        ],
+        [
+          1160,
+          240
+        ],
+        [
+          1160,
+          560
+        ]
+      ]
+    },
+    {
+      "id": "4bfe0cabe8e54cd0bad6e8c75beb017e",
+      "desde": {
+        "componente": "90381643d04842b6bf2b78aab46ef271",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "c6b8100eaba5432eb8284589cd55a935",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          600,
+          240
+        ],
+        [
+          40,
+          240
+        ],
+        [
+          40,
+          720
+        ]
+      ]
+    },
+    {
+      "id": "6abc3d74402548cfb43df62f736ecb82",
+      "desde": {
+        "componente": "3a6122a6cb544cf5a754a9ca87e9603b",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "c6b8100eaba5432eb8284589cd55a935",
+        "puerto": "u1"
+      },
+      "puntos": [
+        [
+          1240,
+          560
+        ],
+        [
+          40,
+          560
+        ],
+        [
+          40,
+          740
+        ]
+      ]
+    },
+    {
+      "id": "6d2781ab9dc24bc1a8b3437e2e05a392",
+      "desde": {
+        "componente": "8b6c7e42f2bb4df7909afaa082cb8a22",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "888718db390d4bd49ee9d5f193f002e4",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          280,
+          240
+        ],
+        [
+          200,
+          240
+        ],
+        [
+          200,
+          720
+        ]
+      ]
+    },
+    {
+      "id": "04ca34f7e5444d20931a9dd53dee8bc5",
+      "desde": {
+        "componente": "c6b8100eaba5432eb8284589cd55a935",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "41c260feb65c4108ac137ea7188290f6",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          120,
+          720
+        ],
+        [
+          360,
+          720
+        ],
+        [
+          360,
+          720
+        ]
+      ]
+    },
+    {
+      "id": "323c18201e144185aed69f249a69b75d",
+      "desde": {
+        "componente": "888718db390d4bd49ee9d5f193f002e4",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "9f419c1d87cb471899c3ebdfd4bbfe19",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          280,
+          720
+        ],
+        [
+          520,
+          720
+        ],
+        [
+          520,
+          720
+        ]
+      ]
+    },
+    {
+      "id": "46e92efc3b5443d48a23f03a11d65696",
+      "desde": {
+        "componente": "41c260feb65c4108ac137ea7188290f6",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "dc669d344ba746ac8947752cac1433e2",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          440,
+          720
+        ],
+        [
+          840,
+          720
+        ],
+        [
+          840,
+          720
+        ]
+      ]
+    }
+  ],
+  "uniones": [],
+  "etiquetas": [
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "15366d5ac77547adab75f89c084bafdd",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "f261b144bc1c4093b7ef9b73dc5cfbfd",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "21b52708a92e42d0935b95ff7bd25997",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "b65a0447f8d549ef94afbfb7ac007674",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "6bb84ed6c76048f0a1c16512357549bd",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "772cdea3d01c45538fdd3a791b22ed27",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "79233b020e584821a35f7695a83d10b2",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "d9e41dcc832a40e5ad9cf065b7e74b66",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "dc669d344ba746ac8947752cac1433e2",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "11742276671e4979b56a062eee1e2482",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "ref",
+      "extremo": {
+        "componente": "34cd9a7fc172476aaae03f4dbf8fcd0a",
+        "puerto": "n"
+      },
+      "dominio": "rotacional",
+      "referencia": true
+    },
+    {
+      "nombre": "ref",
+      "extremo": {
+        "componente": "93534e572d4a431e8b698c753d121b3f",
+        "puerto": "n"
+      },
+      "dominio": "rotacional",
+      "referencia": true
+    },
+    {
+      "nombre": "ref",
+      "extremo": {
+        "componente": "5eac7efd67294d3797fedf822a72a9d6",
+        "puerto": "ref"
+      },
+      "dominio": "rotacional",
+      "referencia": true
+    },
+    {
+      "nombre": "w",
+      "extremo": {
+        "componente": "34cd9a7fc172476aaae03f4dbf8fcd0a",
+        "puerto": "p"
+      },
+      "dominio": "rotacional",
+      "referencia": false
+    },
+    {
+      "nombre": "w",
+      "extremo": {
+        "componente": "93534e572d4a431e8b698c753d121b3f",
+        "puerto": "p"
+      },
+      "dominio": "rotacional",
+      "referencia": false
+    },
+    {
+      "nombre": "w",
+      "extremo": {
+        "componente": "5eac7efd67294d3797fedf822a72a9d6",
+        "puerto": "w"
+      },
+      "dominio": "rotacional",
+      "referencia": false
+    },
+    {
+      "nombre": "a",
+      "extremo": {
+        "componente": "5eac7efd67294d3797fedf822a72a9d6",
+        "puerto": "a"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "a",
+      "extremo": {
+        "componente": "f261b144bc1c4093b7ef9b73dc5cfbfd",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "a",
+      "extremo": {
+        "componente": "0e256df788044f9e819d2c9edc3e09f4",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "a",
+      "extremo": {
+        "componente": "1e7cf7c7009942f7b2280ff5198e33f4",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "a",
+      "extremo": {
+        "componente": "21b52708a92e42d0935b95ff7bd25997",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "a",
+      "extremo": {
+        "componente": "b65a0447f8d549ef94afbfb7ac007674",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "b",
+      "extremo": {
+        "componente": "5eac7efd67294d3797fedf822a72a9d6",
+        "puerto": "b"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "b",
+      "extremo": {
+        "componente": "6bb84ed6c76048f0a1c16512357549bd",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "b",
+      "extremo": {
+        "componente": "876bf21c86d842749292f0c964ac4135",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "b",
+      "extremo": {
+        "componente": "4d1a3d84a9b24aedb2d9f4525f890692",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "b",
+      "extremo": {
+        "componente": "772cdea3d01c45538fdd3a791b22ed27",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "b",
+      "extremo": {
+        "componente": "79233b020e584821a35f7695a83d10b2",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "c",
+      "extremo": {
+        "componente": "5eac7efd67294d3797fedf822a72a9d6",
+        "puerto": "c"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "c",
+      "extremo": {
+        "componente": "d9e41dcc832a40e5ad9cf065b7e74b66",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "c",
+      "extremo": {
+        "componente": "9f419c1d87cb471899c3ebdfd4bbfe19",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "c",
+      "extremo": {
+        "componente": "5241675a6d0b4f669084d765a4b76e59",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "c",
+      "extremo": {
+        "componente": "dc669d344ba746ac8947752cac1433e2",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "c",
+      "extremo": {
+        "componente": "11742276671e4979b56a062eee1e2482",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "bus",
+      "extremo": {
+        "componente": "15366d5ac77547adab75f89c084bafdd",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "bus",
+      "extremo": {
+        "componente": "0e256df788044f9e819d2c9edc3e09f4",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "bus",
+      "extremo": {
+        "componente": "1e7cf7c7009942f7b2280ff5198e33f4",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "bus",
+      "extremo": {
+        "componente": "876bf21c86d842749292f0c964ac4135",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "bus",
+      "extremo": {
+        "componente": "4d1a3d84a9b24aedb2d9f4525f890692",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "bus",
+      "extremo": {
+        "componente": "9f419c1d87cb471899c3ebdfd4bbfe19",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "bus",
+      "extremo": {
+        "componente": "5241675a6d0b4f669084d765a4b76e59",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    }
+  ],
+  "variables": {},
+  "osciloscopios": [
+    {
+      "nombre": "Máquina",
+      "senales": [
+        "y:M.velocidad",
+        "y:M.par",
+        "y:M.ia"
+      ]
+    }
+  ],
+  "solver": {
+    "tiempo_final": 0.1,
+    "paso_max": 1e-05,
+    "adaptativo": 0
+  },
+  "metadatos": {
+    "origen": "examples/maquinas/accionamientos.py:bldc_hall",
+    "disposicion": "cuadrícula, etiquetas de red y cables de señal"
+  }
+}

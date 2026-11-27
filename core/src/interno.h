@@ -94,6 +94,7 @@ struct ks_circuito {
     int reinicio,cambio_evento;
     int masa_comprobada,masa_regular;
     int nr_valido,nr_metodo;double nr_h;uint64_t nr_firma;
+    ks_observador_progreso observador;void *contexto_observador;uint32_t cada_progreso;
     int nshockley,newton_limites[4],en_homotopia;
     double gmin_homotopia,ultimo_residuo;uint64_t etapas_homotopia;
     int *superficies,nsuperficies,curva_control,hay_seno,limite_anotado,aviso_interior,newton_sin_reuso;

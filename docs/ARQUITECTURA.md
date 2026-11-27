@@ -360,3 +360,44 @@ capas rápidas de L/Roff sin generar marcadores de conducción artificiales.
 Los demás circuitos conservan su arranque. Los límites Newton son configurables
 sin ampliar estructuras ABI; límites, diagnóstico y contadores forman parte
 del respaldo. Véase [SHOCKLEY_Y_NEWTON.md](SHOCKLEY_Y_NEWTON.md).
+
+
+## Capa de documentos y servicios — fase 4A
+
+`catalogo` contiene los metadatos y el adaptador de cada tipo. `modelo` conserva
+JSON v1, valida expresiones mediante descenso recursivo y obtiene redes con unión
+de conjuntos. La geometría es independiente de la conectividad: cruces sin unión
+no conectan. El compilador hace dos pasadas: componentes físicos/estados y después
+señales, de modo que el orden visual no impone el orden de dependencias. Se
+conserva el orden de nodos etiquetados y de componentes para reproducir los
+constructores anteriores. Las máquinas se compilan por la API nativa, sin
+integradores adicionales ni código Python persistido en el documento.
+
+La fachada `import kapsim` carga el adaptador ctypes solo a petición. El editor
+futuro, el servidor y Resultado pueden importarse sin abrir la DLL. `servicio`
+lanza procesos spawn con una cola acotada: cada uno compila y simula un documento
+inmutable y escribe NPZ sin pickle. Un hilo del padre supervisa progreso, plazo y
+salida del proceso. Cancelar termina realmente el trabajador. Los archivos de
+trabajo se conservan en el directorio configurado; no hay limpieza automática de
+fuentes ni resultados.
+
+La ampliación de integración C es `ks_observar_progreso`: un observador de solo lectura
+llamado cada N pasos aceptados y al finalizar, que puede solicitar cancelación.
+No se fracciona el horizonte ni se fuerza un paso para informar progreso. El
+observador no debe modificar/reentrar el mismo circuito. Su puntero y contexto
+son recursos externos de la aplicación y no forman parte del estado numérico
+save/restore; las cachés, factores y contadores numéricos conservan el contrato
+anterior. La prueba C compara todas las filas bit a bit con/sin observador.
+
+El WebSocket transmite una vista reciente acotada y progreso; NPZ/CSV son el
+registro completo con ambas caras y bitácora. Min/max conserva picos y pares de
+caras. Su presupuesto puede superarse por la unión de canales/eventos.
+
+El proceso servidor escucha solo loopback; token Bearer, filtro Host/Origin,
+archivos relativos y resueltos dentro del directorio, sin CORS ni evaluación de
+código. El perfil de sesión permanece dentro del proyecto por la restricción de
+escritura de este encargo. Se aplican límites al cuerpo, cola, simultaneidad y
+plazo. La GUI Qt del editor (4B), historial de comandos/selección/enrutado y
+osciloscopios Qt (4C) aún no están implementados.
+
+El parser C también reconoce descriptores lineales y las cargas/reductor existentes; son nuevas rutas de construcción, con las mismas estampas y sin cambiar el algoritmo numérico.

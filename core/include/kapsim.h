@@ -73,6 +73,10 @@ extern "C" {
     /* Límites por ruta; continuacion=0 desactiva el respaldo gmin. ABI 1 intacta. */
     KS_API int ks_limites_newton(ks_circuito *c,int paso,int algebraico,int consistencia,int continuacion);
     KS_API int ks_diagnostico_newton(const ks_circuito *c,uint64_t *etapas,double *gmin,double *residuo);
+    /* Observador en puntos aceptados; devolver !=0 solicita cancelación.
+     * No modificar el circuito desde el observador. No cambia la malla. */
+    typedef int (*ks_observador_progreso)(void *contexto,double tiempo,double final);
+    KS_API int ks_observar_progreso(ks_circuito *c,ks_observador_progreso fn,void *contexto,uint32_t cada);
     KS_API const char *ks_version(void);
     KS_API ks_circuito *ks_crear(void);
     KS_API void ks_destruir(ks_circuito *c);

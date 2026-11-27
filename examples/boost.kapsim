@@ -1,0 +1,314 @@
+{
+  "formato": "kapsim",
+  "version": 1,
+  "componentes": [
+    {
+      "id": "0990c289afa14c918a749ce1bc330243",
+      "tipo": "V",
+      "nombre": "Vin",
+      "parametros": {
+        "valor": 12.0
+      },
+      "posicion": [
+        100,
+        100
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "0f93f829f1454093bcac5de149a80a76",
+      "tipo": "constante",
+      "nombre": "d",
+      "parametros": {
+        "valor": 0.4
+      },
+      "posicion": [
+        260,
+        100
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "9d9a90421303425da006ad2fc961735a",
+      "tipo": "pwm",
+      "nombre": "PWM",
+      "parametros": {
+        "Ts": 9.999999999999999e-05
+      },
+      "posicion": [
+        420,
+        100
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "493ab06a0d2047fa8b0e902b4703d6bf",
+      "tipo": "L",
+      "nombre": "L",
+      "parametros": {
+        "L": 0.001,
+        "ic": 0.0
+      },
+      "posicion": [
+        580,
+        100
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "0bde199698b54025aa52424d5817b0ef",
+      "tipo": "interruptor",
+      "nombre": "S",
+      "parametros": {
+        "Ron": 0.0,
+        "Goff": 0.0
+      },
+      "posicion": [
+        740,
+        100
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "f85c280c66e342868fb9dc48a8824c27",
+      "tipo": "diodo",
+      "nombre": "D",
+      "parametros": {
+        "Ron": 0.0,
+        "Goff": 0.0,
+        "Vf": 0.0
+      },
+      "posicion": [
+        900,
+        100
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "2ec6412604bc47eba2f0960d87f1c4c9",
+      "tipo": "C",
+      "nombre": "C",
+      "parametros": {
+        "C": 9.999999999999999e-05,
+        "ic": 0.0
+      },
+      "posicion": [
+        100,
+        260
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "cc8e4673afc04da3ae3886631d5f3d23",
+      "tipo": "R",
+      "nombre": "R",
+      "parametros": {
+        "R": 20.0
+      },
+      "posicion": [
+        260,
+        260
+      ],
+      "rotacion": 0,
+      "espejo": false
+    }
+  ],
+  "cables": [
+    {
+      "id": "87290c7d906f4be39b0d6f558c26ae7c",
+      "desde": {
+        "componente": "0f93f829f1454093bcac5de149a80a76",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "9d9a90421303425da006ad2fc961735a",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          300,
+          100
+        ],
+        [
+          380,
+          100
+        ],
+        [
+          380,
+          100
+        ]
+      ]
+    },
+    {
+      "id": "67d3c8cd937143bba1f2d773a825bd5f",
+      "desde": {
+        "componente": "9d9a90421303425da006ad2fc961735a",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "0bde199698b54025aa52424d5817b0ef",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          460,
+          100
+        ],
+        [
+          700,
+          100
+        ],
+        [
+          700,
+          100
+        ]
+      ]
+    }
+  ],
+  "uniones": [],
+  "etiquetas": [
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "0990c289afa14c918a749ce1bc330243",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "0bde199698b54025aa52424d5817b0ef",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "2ec6412604bc47eba2f0960d87f1c4c9",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "cc8e4673afc04da3ae3886631d5f3d23",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "vin",
+      "extremo": {
+        "componente": "0990c289afa14c918a749ce1bc330243",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "vin",
+      "extremo": {
+        "componente": "493ab06a0d2047fa8b0e902b4703d6bf",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "sw",
+      "extremo": {
+        "componente": "493ab06a0d2047fa8b0e902b4703d6bf",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "sw",
+      "extremo": {
+        "componente": "0bde199698b54025aa52424d5817b0ef",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "sw",
+      "extremo": {
+        "componente": "f85c280c66e342868fb9dc48a8824c27",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "out",
+      "extremo": {
+        "componente": "f85c280c66e342868fb9dc48a8824c27",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "out",
+      "extremo": {
+        "componente": "2ec6412604bc47eba2f0960d87f1c4c9",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "out",
+      "extremo": {
+        "componente": "cc8e4673afc04da3ae3886631d5f3d23",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    }
+  ],
+  "variables": {},
+  "osciloscopios": [
+    {
+      "nombre": "Salida",
+      "senales": [
+        "v:out",
+        "i:L",
+        "i:D",
+        "y:PWM"
+      ]
+    }
+  ],
+  "solver": {
+    "metodo": "trapezoidal",
+    "adaptativo": 0,
+    "paso_max": 2.4999999999999998e-06,
+    "tiempo_final": 0.039999999999999994
+  },
+  "metadatos": {
+    "origen": "boost.ksim",
+    "disposicion": "Cuadrícula con etiquetas de red; cruces sin unión no conectan",
+    "ajuste_horizonte": {
+      "solicitado_original": 0.04,
+      "usado": 0.039999999999999994,
+      "diferencia_s": -6.938893903907228e-18,
+      "motivo": "v0.3.3 aborta con el último paso sub-ULP a 40 ms; se conserva el original y se excluye solo ese ULP, sin modificar el núcleo"
+    }
+  }
+}

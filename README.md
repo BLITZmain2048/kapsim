@@ -174,3 +174,27 @@ Los límites se configuran con `newton_paso`, `newton_algebraico`,
 `newton_consistencia` y `newton_continuacion` (100/30/100/150 por defecto).
 Véanse [detalle numérico](docs/SHOCKLEY_Y_NEWTON.md) y
 [validación v0.3.3](../../03_entregables/INFORME_V0_3_3.md).
+
+
+## Documentos y API local — fase 4A
+
+Entorno offline preparado en `.venv` (Qt Essentials, pyqtgraph y FastAPI).
+Consulte [instalación](docs/INSTALACION.md), [API Python](docs/API_PYTHON.md),
+[formato .kapsim](docs/FORMATO_KAPSIM.md), [catálogo](docs/CATALOGO.md) y
+[API REST/WebSocket](docs/API_REST.md). Esta etapa entrega la base compartida;
+el editor de esquemas Qt corresponde a 4B.
+
+Desde esta carpeta, con el entorno activado:
+
+```powershell
+python -B herramientas/compilar.py --probar
+python herramientas/crear_wheel.py
+python -m pip install --no-index --no-deps --force-reinstall dist/kapsim-0.4.0a1-py3-none-win_amd64.whl
+kapsim run examples/arranque_induccion.kapsim -o salida.csv
+kapsim servidor --puerto 8765 --directorio ../../02_trabajo/fase4a/api_local
+```
+
+Los seis convertidores y cuatro accionamientos tienen documentos editables
+`examples/*.kapsim`. Los originales se conservan. Los scripts que llamen a
+`Modelo.simular`/`barrido` deben proteger su entrada con `if __name__ == '__main__':`
+en Windows. La API ctypes `Circuito` sigue disponible para uso directo.

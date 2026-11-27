@@ -259,6 +259,66 @@ static int parametro(ks_config *c,char *key,char *val,double **a,double **b) {
     c->p[p]=v;
     return 0;
 }
+/* Extensiones declarativas de fase 4A: sólo datos, sin callbacks ejecutables. */
+static int especial(ks_circuito *c,char **tok,int nt) {
+    int rc=-1,i,nn=0,nd=0,ne=0,nk=0,nb=0,ni=0,*ns=NULL,*dom=NULL,*dif=NULL;
+    double *e=NULL,*k=NULL,*b=NULL,*d=NULL,*ic=NULL;
+    if(!strcmp(tok[0],"ventilador")||!strcmp(tok[0],"coulomb")) {
+        double coef=0,eps=.01;
+        if(nt<4)return -1;
+        for(i=4;i<nt;i++) {
+            char *v=strchr(tok[i],'=');double x;
+            if(!v)return -1;
+            *v++=0;
+            if(numero(v,&x))return -1;
+            if(!strcmp(tok[i],"k"))coef=x;
+            else if(!strcmp(tok[i],"epsilon"))eps=x;
+            else return -1;
+        }
+        return ks_carga_rotacional(c,tok[1],ks_buscar_nodo(c,tok[2]),ks_buscar_nodo(c,tok[3]),!strcmp(tok[0],"coulomb"),coef,eps);
+    }
+    if(!strcmp(tok[0],"reductor")) {
+        int nodos[4];double relacion;
+        if(nt!=7||strncmp(tok[6],"relacion=",9)||numero(tok[6]+9,&relacion))return -1;
+        for(i=0;i<4;i++)nodos[i]=ks_buscar_nodo(c,tok[i+2]);
+        return ks_reductor(c,tok[1],nodos,relacion);
+    }
+    for(i=2;i<nt;i++) {
+        char *v=strchr(tok[i],'=');
+        if(!v)goto fin;
+        *v++=0;
+        if(!strcmp(tok[i],"nodos")) {
+            char *a=v,*coma;int j=1;
+            if(ns)goto fin;
+            for(char *p=v;*p;p++)if(*p==',')j++;
+            ns=calloc((size_t)j,sizeof(int));dom=calloc((size_t)j,sizeof(int));
+            if(!ns||!dom)goto fin;
+            do {
+                coma=strchr(a,',');if(coma)*coma=0;
+                ns[nn]=ks_buscar_nodo(c,a);if(ns[nn]<0)goto fin;
+                dom[nn]=c->nodos[ns[nn]].dominio;nn++;a=coma?coma+1:NULL;
+            }while(a);
+        }
+        else if(!strcmp(tok[i],"E")){if(lista(v,&e,&ne))goto fin;}
+        else if(!strcmp(tok[i],"K")){if(lista(v,&k,&nk))goto fin;}
+        else if(!strcmp(tok[i],"b")){if(lista(v,&b,&nb))goto fin;}
+        else if(!strcmp(tok[i],"diferenciales")){if(lista(v,&d,&nd))goto fin;}
+        else if(!strcmp(tok[i],"ic")){if(lista(v,&ic,&ni))goto fin;}
+        else goto fin;
+    }
+    if(!nn||nd>INT_MAX-nn||nn+nd>INT_MAX/(nn+nd)||ne!=(nn+nd)*(nn+nd)||nk!=ne||nb!=nn+nd||(ni&&ni!=nd))goto fin;
+    dif=calloc(MAXIMO(nd,1),sizeof(int));if(!dif)goto fin;
+    if(!ic){ic=calloc(MAXIMO(nd,1),sizeof(double));if(!ic)goto fin;}
+    for(i=0;i<nd;i++){if(d[i]!=0&&d[i]!=1)goto fin;dif[i]=(int)d[i];}
+    {
+        ks_modelo_dinamico m={0};m.tamano=sizeof(m);m.puertos=nn;m.internas=nd;
+        m.dominios=dom;m.diferenciales=dif;m.iniciales=ic;m.E=e;m.K=k;m.b=b;
+        rc=ks_agregar_modelo_dinamico(c,tok[1],ns,&m)<0?-1:0;
+    }
+fin:
+    free(ns);free(dom);free(dif);free(e);free(k);free(b);free(d);free(ic);return rc;
+}
+
 static int opcion(ks_opciones *p,char *k,char *s) {
     double v;
     if(!strcmp(k,"metodo")) {
@@ -403,6 +463,9 @@ int ks_leer(ks_circuito *c,const char *ruta,ks_opciones *op) {
                 break;
             }
             continue;
+        }
+        if(!strcmp(tok[0],"ventilador")||!strcmp(tok[0],"coulomb")||!strcmp(tok[0],"reductor")||!strcmp(tok[0],"externo")) {
+            if(nt<2||especial(c,tok,nt)<0){rc=-2;break;}continue;
         }
         for(j=0;j<(int)(sizeof(tipos)/sizeof(tipos[0]));j++)if(!strcmp(tok[0],tipos[j].s))break;
         if(j==(int)(sizeof(tipos)/sizeof(tipos[0]))||nt<2+tipos[j].np) {

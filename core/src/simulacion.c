@@ -152,7 +152,12 @@ int ks_avanzar(ks_circuito *c,double hasta) {
     tmp=medio+n;
     raiz=tmp+n;
     prev=raiz+n;
+    uint64_t ultimo_aviso=UINT64_MAX;
     while(c->t<hasta) {
+        if(c->observador&&c->estad.pasos_aceptados!=ultimo_aviso&&c->estad.pasos_aceptados%c->cada_progreso==0) {
+            ultimo_aviso=c->estad.pasos_aceptados;
+            if(c->observador(c->contexto_observador,c->t,c->op.tiempo_final)){rc=ks_error(c,"Simulación cancelada por el observador");break;}
+        }
         double limite=hasta,h,fin,err=0,nuevo_h;
         int temporal=0,evento_id=-1,metodo=c->reinicio?2:c->op.metodo,lado=1;
         while(c->ncola && c->cola[0].tipo==3 && c->comp[c->cola[0].id].cfg.tipo==KS_TIEMPO_MUERTO && c->cola[0].generacion!=c->comp[c->cola[0].id].generacion)ks_extraer(c);
@@ -336,6 +341,7 @@ int ks_avanzar(ks_circuito *c,double hasta) {
             break;
         }
     }
+    if(!rc&&c->observador&&c->observador(c->contexto_observador,c->t,c->op.tiempo_final))rc=ks_error(c,"Simulación cancelada por el observador");
     free(buf);
     free(raices);
     free(activar);
@@ -503,4 +509,10 @@ int ks_limites_newton(ks_circuito *c,int paso,int algebraico,int consistencia,in
 int ks_diagnostico_newton(const ks_circuito *c,uint64_t *etapas,double *gmin,double *residuo) {
     if(!c||!etapas||!gmin||!residuo)return -1;
     *etapas=c->etapas_homotopia;*gmin=c->gmin_homotopia;*residuo=c->ultimo_residuo;return 0;
+}
+
+int ks_observar_progreso(ks_circuito *c,ks_observador_progreso fn,void *contexto,uint32_t cada) {
+    if(!c)return -1;
+    if(fn&&!cada)return ks_error(c,"Frecuencia de progreso debe ser positiva");
+    c->observador=fn;c->contexto_observador=contexto;c->cada_progreso=cada;return 0;
 }

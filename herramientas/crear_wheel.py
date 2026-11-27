@@ -11,6 +11,7 @@ r=Path(__file__).resolve().parents[1];p=tomllib.loads((r/'pyproject.toml').read_
 dist=r/'dist';dist.mkdir(exist_ok=True);dest=dist/f'kapsim-{v}-{tag}.whl';info=f'kapsim-{v}.dist-info';archivos={}
 for f in (r/'python/kapsim').rglob('*'):
     if f.is_file() and f.suffix in ('.py','.json'):archivos[f.relative_to(r/'python').as_posix()]=f.read_bytes()
+for f in (r/'examples').glob('*.kapsim'):archivos['kapsim/ejemplos/'+f.name]=f.read_bytes()
 dll=next((r/'build').glob('*kapsim_core.*'));archivos['kapsim/bin/'+dll.name]=dll.read_bytes()
 meta=f"Metadata-Version: 2.1\nName: kapsim\nVersion: {v}\nSummary: Simulador local de potencia, máquinas y control\nRequires-Python: >=3.10\n"
 for d in p.get('dependencies',[]):meta+='Requires-Dist: '+d+'\n'

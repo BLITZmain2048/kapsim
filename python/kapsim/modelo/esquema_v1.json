@@ -1,0 +1,348 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kapsim:documento:1",
+  "title": "Documento KAPSIM v1",
+  "type": "object",
+  "required": [
+    "formato",
+    "version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "formato": {
+      "const": "kapsim"
+    },
+    "version": {
+      "const": 1
+    },
+    "componentes": {
+      "type": "array",
+      "maxItems": 512,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "tipo",
+          "nombre"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "tipo": {
+            "enum": [
+              "R",
+              "C",
+              "L",
+              "inercia",
+              "friccion",
+              "V",
+              "I",
+              "par",
+              "velocidad",
+              "constante",
+              "interruptor",
+              "diodo",
+              "scr",
+              "igbt_canal",
+              "mosfet",
+              "igbt",
+              "shockley",
+              "transformador",
+              "acopladas",
+              "eje",
+              "amperimetro",
+              "voltimetro",
+              "sensor_velocidad",
+              "sensor_angulo",
+              "ganancia",
+              "suma",
+              "producto",
+              "integrador",
+              "transferencia",
+              "saturacion",
+              "comparador",
+              "pi",
+              "integrador_discreto",
+              "transferencia_discreta",
+              "zoh",
+              "retardo",
+              "pwm",
+              "tiempo_muerto",
+              "clarke",
+              "park",
+              "inversa_park",
+              "modulador_trifasico",
+              "pll",
+              "pr",
+              "ventilador",
+              "coulomb",
+              "reductor",
+              "dc_fija",
+              "dc_campo",
+              "pmsm",
+              "induccion",
+              "sincrona",
+              "bldc",
+              "sensor_maquina",
+              "hall",
+              "externo",
+              "tierra",
+              "referencia_rotacional"
+            ]
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "parametros": {
+            "type": "object"
+          },
+          "posicion": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "rotacion": {
+            "enum": [
+              0,
+              90,
+              180,
+              270
+            ]
+          },
+          "espejo": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "cables": {
+      "type": "array",
+      "maxItems": 8192,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "desde",
+          "hasta"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "desde": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "componente",
+                  "puerto"
+                ],
+                "properties": {
+                  "componente": {
+                    "type": "string"
+                  },
+                  "puerto": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "union"
+                ],
+                "properties": {
+                  "union": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "hasta": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "componente",
+                  "puerto"
+                ],
+                "properties": {
+                  "componente": {
+                    "type": "string"
+                  },
+                  "puerto": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "union"
+                ],
+                "properties": {
+                  "union": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "puntos": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        }
+      }
+    },
+    "uniones": {
+      "type": "array",
+      "maxItems": 8192,
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "posicion": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "etiquetas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "nombre",
+          "extremo"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "extremo": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "componente",
+                  "puerto"
+                ],
+                "properties": {
+                  "componente": {
+                    "type": "string"
+                  },
+                  "puerto": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "union"
+                ],
+                "properties": {
+                  "union": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "dominio": {
+            "enum": [
+              "electrico",
+              "rotacional",
+              "senal"
+            ]
+          },
+          "referencia": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "variables": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "number",
+          "string"
+        ]
+      }
+    },
+    "solver": {
+      "type": "object"
+    },
+    "metadatos": {
+      "type": "object"
+    },
+    "osciloscopios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "nombre",
+          "senales"
+        ],
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "senales": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}

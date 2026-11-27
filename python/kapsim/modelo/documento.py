@@ -1,0 +1,227 @@
+"""Documento JSON v1 y conectividad independiente del núcleo y de Qt."""
+from dataclasses import dataclass,field,asdict
+from pathlib import Path
+import json,math,re,copy,uuid
+from .expresiones import Expresiones
+from ..catalogo import obtener
+
+@dataclass
+class Componente:
+    id:str
+    tipo:str
+    nombre:str
+    parametros:dict=field(default_factory=dict)
+    posicion:list=field(default_factory=lambda:[0,0])
+    rotacion:int=0
+    espejo:bool=False
+@dataclass
+class Cable:
+    id:str
+    desde:dict
+    hasta:dict
+    puntos:list=field(default_factory=list)
+@dataclass
+class Union:
+    id:str
+    posicion:list=field(default_factory=lambda:[0,0])
+@dataclass
+class Etiqueta:
+    nombre:str
+    extremo:dict
+    dominio:str='electrico'
+    referencia:bool=False
+@dataclass
+class Documento:
+    formato:str='kapsim'
+    version:int=1
+    componentes:list=field(default_factory=list)
+    cables:list=field(default_factory=list)
+    uniones:list=field(default_factory=list)
+    etiquetas:list=field(default_factory=list)
+    variables:dict=field(default_factory=dict)
+    osciloscopios:list=field(default_factory=list)
+    solver:dict=field(default_factory=dict)
+    metadatos:dict=field(default_factory=dict)
+    def a_dict(self):return asdict(self)
+    @classmethod
+    def desde_dict(cls,d):
+        if not isinstance(d,dict):raise ValueError('El documento debe ser un objeto JSON')
+        d=migrar(copy.deepcopy(d));extras=set(d)-set(cls.__dataclass_fields__)
+        if extras:raise ValueError('Campos de documento desconocidos: '+','.join(sorted(extras)))
+        for k,t in [('componentes',Componente),('cables',Cable),('uniones',Union),('etiquetas',Etiqueta)]:
+            try:d[k]=[t(**x) for x in d.get(k,[])]
+            except (TypeError,KeyError) as e:raise ValueError('Estructura inválida en '+k+': '+str(e)) from None
+        return cls(**d)
+    @classmethod
+    def cargar(cls,ruta):
+        p=Path(ruta)
+        if p.stat().st_size>4*1024*1024:raise ValueError('Documento supera 4 MiB')
+        return cls.desde_dict(json.loads(p.read_text('utf-8-sig')))
+    def guardar(self,ruta):
+        validar(self);Path(ruta).write_text(json.dumps(self.a_dict(),ensure_ascii=False,indent=2,allow_nan=False),'utf-8')
+
+def migrar(d):
+    """Migra el formato experimental v0; rechaza versiones futuras desconocidas."""
+    if d.get('formato')!='kapsim':raise ValueError('Formato de documento incorrecto')
+    v=d.get('version')
+    if type(v) is not int:raise ValueError('La versión debe ser un entero')
+    if v==0:
+        for a,b in [('elementos','componentes'),('conexiones','cables')]:
+            if a in d:d[b]=d.pop(a)
+        d['version']=1
+    elif v!=1:raise ValueError('Versión no admitida: '+str(v))
+    return d
+
+def parametros(c,e):
+    d=obtener(c.tipo);permitidos={p.nombre:p for p in d.parametros}
+    if not isinstance(c.parametros,dict):raise ValueError(c.nombre+': parámetros deben ser un objeto')
+    if set(c.parametros)-set(permitidos):raise ValueError(c.nombre+': parámetro desconocido '+str(set(c.parametros)-set(permitidos)))
+    def resolver(v,t):
+        if t in ('texto','enum'):return v
+        if t=='booleano':
+            if type(v) is not bool:raise ValueError('requiere booleano explícito')
+            return v
+        if t=='lista_texto':
+            if not isinstance(v,list) or not all(isinstance(x,str) for x in v):raise ValueError('requiere lista de texto')
+            return v
+        if t in ('vector','matriz'):
+            if not isinstance(v,list) or len(v)>4096:raise ValueError('requiere lista de longitud <=4096')
+            if t=='matriz':return [resolver(x,'vector') for x in v]
+            return [e.evaluar(x) for x in v]
+        x=e.evaluar(v)
+        if t=='entero':
+            if x!=int(x) or not -(2**31)<=x<2**31:raise ValueError('entero no representable')
+            x=int(x)
+        return x
+    res={}
+    for n,p in permitidos.items():
+        try:
+            v=resolver(copy.deepcopy(c.parametros.get(n,p.defecto)),p.tipo)
+            if p.tipo in ('texto','enum') and (not isinstance(v,str) or len(v)>256):raise ValueError('texto inválido')
+            if p.opciones and v not in p.opciones:raise ValueError('opción desconocida')
+            if p.tipo in ('real','entero'):
+                if p.minimo is not None and (v<=p.minimo if p.estricto else v<p.minimo):raise ValueError('inferior al rango válido')
+                if p.maximo is not None and (v>=p.maximo if p.estricto else v>p.maximo):raise ValueError('superior al rango válido')
+            res[n]=v
+        except ValueError as exc:raise ValueError(c.nombre+'.'+n+': '+str(exc)) from None
+    if 'min' in res and res['min']>res['max']:raise ValueError(c.nombre+': límites invertidos')
+    if c.tipo=='transformador' and res['n']==0:raise ValueError(c.nombre+': relación n nula')
+    if c.tipo=='acopladas' and abs(res['k'])>=1:raise ValueError(c.nombre+': |k| debe ser <1')
+    if c.tipo in ('pmsm','induccion','dc_fija','dc_campo','sincrona','bldc') and res['R']==0 and not res['ideal']:raise ValueError(c.nombre+': R=0 requiere ideal=True')
+    if c.tipo=='externo':
+        if not res['dominios'] or any(x not in ('electrico','rotacional') for x in res['dominios']):raise ValueError(c.nombre+': dominios físicos externos inválidos')
+        if any(x not in (0,1) for x in res['diferenciales']):raise ValueError(c.nombre+': indicadores diferenciales deben ser 0/1')
+        res['diferenciales']=[int(x) for x in res['diferenciales']]
+        n=len(res['dominios'])+len(res['diferenciales'])
+        if any(len(res[x])!=n or any(len(f)!=n for f in res[x]) for x in ('E','K')) or len(res['b'])!=n or (res['ic'] and len(res['ic'])!=len(res['diferenciales'])):raise ValueError(c.nombre+': dimensiones de descriptor incompatibles')
+    return res
+
+def extremo_clave(x):
+    if not isinstance(x,dict):raise ValueError('Extremo debe ser objeto')
+    if set(x)=={'union'}:return 'union:'+x['union']
+    if set(x)=={'componente','puerto'}:return x['componente']+'.'+x['puerto']
+    raise ValueError('Extremo requiere componente/puerto o union')
+
+def posicion_puerto(c,q):
+    x,y=q.posicion
+    if c.espejo:x=-x
+    for _ in range(c.rotacion//90):x,y=-y,x
+    return [c.posicion[0]+x,c.posicion[1]+y]
+
+def extraer_nodos(doc,ps=None):
+    """Une cables, uniones explícitas y etiquetas iguales sin mezclar dominios.
+
+    Cruces geométricos sin unión no conectan. Devuelve grupos y mapa de extremos.
+    """
+    ps=ps or {c.id:parametros(c,Expresiones(doc.variables)) for c in doc.componentes}
+    puertos={c.id+'.'+q.nombre:(c,q) for c in doc.componentes for q in obtener(c.tipo).puertos_activos(ps[c.id])}
+    padre={k:k for k in puertos};padre.update({'union:'+u.id:'union:'+u.id for u in doc.uniones})
+    usados=set()
+    def raiz(a):
+        if a not in padre:raise ValueError('Componente o puerto inexistente: '+a)
+        while padre[a]!=a:padre[a]=padre[padre[a]];a=padre[a]
+        return a
+    def unir(a,b):padre[raiz(b)]=raiz(a);usados.update([a,b])
+    for w in doc.cables:unir(extremo_clave(w.desde),extremo_clave(w.hasta))
+    etiquetas={}
+    for l in doc.etiquetas:
+        a=extremo_clave(l.extremo);raiz(a);usados.add(a)
+        k=(l.dominio,l.nombre)
+        if k in etiquetas:unir(a,etiquetas[k])
+        else:etiquetas[k]=a
+    grupos={}
+    for a in padre:grupos.setdefault(raiz(a),[]).append(a)
+    nodos=[];mapa={}
+    for xs in grupos.values():
+        ports=[puertos[x] for x in xs if x in puertos];labels=[l for l in doc.etiquetas if raiz(extremo_clave(l.extremo))==raiz(xs[0])]
+        dominios={q.dominio for c,q in ports}|{l.dominio for l in labels}
+        if len(dominios)>1:raise ValueError('Dominios incompatibles: '+', '.join(c.nombre+'.'+q.nombre for c,q in ports))
+        dominio=next(iter(dominios),'electrico');drivers=[(c,q) for c,q in ports if q.direccion=='salida']
+        if dominio=='senal' and len(drivers)>1:raise ValueError('Varias salidas en señal: '+', '.join(c.nombre+'.'+q.nombre for c,q in drivers))
+        for c,q in ports:
+            if q.obligatorio and c.id+'.'+q.nombre not in usados and obtener(c.tipo).constructor!='referencia':raise ValueError(c.nombre+'.'+q.nombre+': puerto sin conectar')
+        ref=any(l.referencia for l in labels) or any(obtener(c.tipo).constructor=='referencia' for c,q in ports)
+        orden=min((doc.etiquetas.index(l) for l in labels),default=len(doc.etiquetas)+len(nodos))
+        nombre=labels[0].nombre if labels else '_red_'+str(len(nodos)+1)
+        item=dict(nombre=nombre,dominio=dominio,referencia=ref,puertos=ports,extremos=xs,driver=drivers[0] if drivers else None,orden=orden)
+        nodos.append(item)
+        for x in xs:mapa[x]=item
+    nodos.sort(key=lambda x:x['orden'])
+    return nodos,mapa
+
+def validar(doc):
+    """Valida estructura, parámetros, puertos, dominios y lazos de señales."""
+    if doc.formato!='kapsim' or doc.version!=1:raise ValueError('Formato o versión no admitidos')
+    if len(doc.componentes)>512 or len(doc.cables)>8192 or len(doc.uniones)>8192:raise ValueError('Documento excede límites de tamaño')
+    if not isinstance(doc.variables,dict) or not isinstance(doc.solver,dict) or not isinstance(doc.metadatos,dict) or not isinstance(doc.osciloscopios,list):raise ValueError('Variables, solver, metadatos u osciloscopios inválidos')
+    if len(doc.variables)>512:raise ValueError('Demasiadas variables')
+    ids=set();nombres=set();e=Expresiones(doc.variables)
+    for n in doc.variables:
+        if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*',n) or n in ('pi','e','sqrt','sin','cos','exp','log'):raise ValueError('Nombre de variable no admitido: '+n)
+        e.variable(n)
+    ps={}
+    def punto(p):return isinstance(p,(list,tuple)) and len(p)==2 and all(type(x) in (int,float) and math.isfinite(x) and abs(x)<=1e7 for x in p)
+    for c in doc.componentes:
+        if not isinstance(c.id,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,64}',c.id) or c.id in ids:raise ValueError('ID duplicado o inválido: '+str(c.id))
+        if not isinstance(c.nombre,str) or not re.fullmatch(r'[\w.-]+',c.nombre) or len(c.nombre.encode('utf-8'))>40 or c.nombre in nombres:raise ValueError('Nombre duplicado o inválido: '+str(c.nombre))
+        ids.add(c.id);nombres.add(c.nombre)
+        if type(c.rotacion) is not int or c.rotacion not in (0,90,180,270) or type(c.espejo) is not bool or not punto(c.posicion):raise ValueError(c.nombre+': posición, rotación o espejo inválido')
+        ps[c.id]=parametros(c,e)
+    for u in doc.uniones:
+        if u.id in ids or not punto(u.posicion):raise ValueError('Unión inválida: '+u.id)
+        ids.add(u.id)
+    for w in doc.cables:
+        if w.id in ids:raise ValueError('ID de cable duplicado: '+w.id)
+        ids.add(w.id)
+        if not isinstance(w.puntos,list) or any(not punto(p) for p in w.puntos):raise ValueError('Cable '+w.id+': puntos inválidos')
+        if any(a[0]!=b[0] and a[1]!=b[1] for a,b in zip(w.puntos,w.puntos[1:])):raise ValueError('Cable '+w.id+': polilínea no ortogonal')
+    for l in doc.etiquetas:
+        if l.dominio not in ('electrico','rotacional','senal') or not isinstance(l.nombre,str) or not re.fullmatch(r'[\w.-]{1,40}',l.nombre) or type(l.referencia) is not bool:raise ValueError('Etiqueta de nodo inválida')
+    if len(doc.osciloscopios)>32:raise ValueError('Máximo 32 paneles de osciloscopio')
+    for panel in doc.osciloscopios:
+        if not isinstance(panel,dict) or not isinstance(panel.get('nombre'),str) or len(panel['nombre'])>128 or not isinstance(panel.get('senales'),list) or len(panel['senales'])>64 or any(not isinstance(x,str) or len(x)>128 for x in panel['senales']):raise ValueError('Panel de osciloscopio inválido')
+    permitidas={'metodo','adaptativo','rtol','atol_potencial','atol_flujo','atol_estado','paso_max','paso_min','tiempo_final','tolerancia_evento','cache_max','pasos_max','newton_sin_reuso','newton_paso','newton_algebraico','newton_consistencia','newton_continuacion'}
+    if set(doc.solver)-permitidas:raise ValueError('Opción de solver desconocida')
+    for k,v in doc.solver.items():
+        if k=='metodo':
+            if v not in ('trapezoidal','euler',0,1):raise ValueError('Método de solver inválido')
+        elif k=='newton_sin_reuso':
+            if type(v) is not bool:raise ValueError('newton_sin_reuso requiere bool')
+        elif type(v) not in (int,float) or not math.isfinite(v) or v<0:raise ValueError('Opción de solver inválida: '+k)
+    nodos,mapa=extraer_nodos(doc,ps);grafo={c.id:[] for c in doc.componentes}
+    for nodo in nodos:
+        if nodo['dominio']=='senal' and nodo['driver']:
+            fuente,_=nodo['driver']
+            for c,q in nodo['puertos']:
+                directo=obtener(c.tipo).paso_directo
+                if c.tipo=='transferencia':directo=len(ps[c.id]['a'])==len(ps[c.id]['b']) and bool(ps[c.id]['b'][0])
+                if q.direccion=='entrada' and directo:grafo[c.id].append(fuente.id)
+    marcas={};pila=[]
+    def visita(n):
+        if marcas.get(n)==1:raise ValueError('Lazo algebraico de señales: '+' -> '.join(next(c.nombre for c in doc.componentes if c.id==x) for x in pila+[n]))
+        if marcas.get(n)==2:return
+        marcas[n]=1;pila.append(n)
+        for x in grafo[n]:visita(x)
+        pila.pop();marcas[n]=2
+    for n in grafo:visita(n)
+    return ps,nodos,mapa

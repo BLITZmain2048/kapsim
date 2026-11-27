@@ -1,8 +1,14 @@
+#include <stdlib.h>
 #include "kapsim.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
 #define COMPROBAR(x) do{if(!(x)){fprintf(stderr,"Fallo C, línea %d: %s\n",__LINE__,#x);return 1;}}while(0)
+static int avisos=0;
+static int observar(void *ctx,double t,double final) {
+    avisos++;
+    return ctx&&t>=final*.25;
+}
 int main(void) {
     ks_circuito *c=ks_crear();
     ks_config q;
@@ -116,6 +122,21 @@ int main(void) {
     ks_inversa_park(dq,.73,vuelta);
     COMPROBAR(fabs(vuelta[0]-1)<1e-14);
     COMPROBAR(fabs(vuelta[1]+.5)<1e-14);
+    {
+        size_t cantidad=ks_filas(r)*(size_t)ks_columnas(r);
+        double *copia=malloc(cantidad*sizeof(double));
+        COMPROBAR(copia);memcpy(copia,ks_datos(r),cantidad*sizeof(double));
+        COMPROBAR(ks_observar_progreso(NULL,observar,NULL,1)<0);
+        COMPROBAR(ks_observar_progreso(c,observar,NULL,0)<0);
+        COMPROBAR(!ks_observar_progreso(c,observar,NULL,7));
+        r=ks_simular(c,&op);COMPROBAR(r&&avisos>1);
+        COMPROBAR(cantidad==ks_filas(r)*(size_t)ks_columnas(r));
+        COMPROBAR(!memcmp(copia,ks_datos(r),cantidad*sizeof(double)));free(copia);
+        COMPROBAR(!ks_observar_progreso(c,observar,&avisos,1));
+        COMPROBAR(!ks_simular(c,&op));
+        COMPROBAR(strstr(ks_ultimo_error(c),"cancelada"));
+        COMPROBAR(!ks_observar_progreso(c,NULL,NULL,0));
+    }
     ks_destruir(c);
     puts("API C y transformaciones: correctas");
     return 0;

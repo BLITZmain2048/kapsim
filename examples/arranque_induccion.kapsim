@@ -1,0 +1,296 @@
+{
+  "formato": "kapsim",
+  "version": 1,
+  "componentes": [
+    {
+      "id": "60196640abdd452fbd9e7c7a96d5091d",
+      "tipo": "V",
+      "nombre": "Va",
+      "parametros": {
+        "valor": 80.0,
+        "frecuencia": 50.0,
+        "fase": 1.5707963267948966,
+        "offset": 0,
+        "onda": "seno_pico"
+      },
+      "posicion": [
+        80,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "c12f9071e19d4551ab059004995181f1",
+      "tipo": "V",
+      "nombre": "Vb",
+      "parametros": {
+        "valor": 80.0,
+        "frecuencia": 50.0,
+        "fase": -0.5235987755982987,
+        "offset": 0,
+        "onda": "seno_pico"
+      },
+      "posicion": [
+        240,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "2e01be572a61487da139999470ec19cc",
+      "tipo": "V",
+      "nombre": "Vc",
+      "parametros": {
+        "valor": 80.0,
+        "frecuencia": 50.0,
+        "fase": -2.617993877991494,
+        "offset": 0,
+        "onda": "seno_pico"
+      },
+      "posicion": [
+        400,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "453a23ba50594dff9825e2fc158b4f77",
+      "tipo": "inercia",
+      "nombre": "J",
+      "parametros": {
+        "J": 0.005,
+        "ic": 0
+      },
+      "posicion": [
+        560,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "4128ef1a3f9749699f7d75a9febe8840",
+      "tipo": "friccion",
+      "nombre": "B",
+      "parametros": {
+        "B": 0.01
+      },
+      "posicion": [
+        720,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    },
+    {
+      "id": "7b63856a86c847709a5580aadf9142c8",
+      "tipo": "induccion",
+      "nombre": "M",
+      "parametros": {
+        "pares_polos": 2,
+        "marco": "estacionario",
+        "forma": "trapezoidal",
+        "neutro": 0,
+        "cero": 0,
+        "rotor_bobinado": 0,
+        "R": 0.5,
+        "Ld": 0.11,
+        "Lq": 0.01,
+        "L0": 0.01,
+        "psi_m": 0.1,
+        "Rr": 0.5,
+        "Lr": 0.11,
+        "Lm": 0.1,
+        "Rf": 10.0,
+        "Lf": 1.0,
+        "Laf": 0.1,
+        "omega_marco": 314.1592653589793,
+        "theta0": 0.0,
+        "ic_abc": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "ic_rotor": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "ic_campo": 0.0,
+        "ic_amortiguadores": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "posicion": [
+        880,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false
+    }
+  ],
+  "cables": [],
+  "uniones": [],
+  "etiquetas": [
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "60196640abdd452fbd9e7c7a96d5091d",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "c12f9071e19d4551ab059004995181f1",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "2e01be572a61487da139999470ec19cc",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true
+    },
+    {
+      "nombre": "ref",
+      "extremo": {
+        "componente": "453a23ba50594dff9825e2fc158b4f77",
+        "puerto": "n"
+      },
+      "dominio": "rotacional",
+      "referencia": true
+    },
+    {
+      "nombre": "ref",
+      "extremo": {
+        "componente": "4128ef1a3f9749699f7d75a9febe8840",
+        "puerto": "n"
+      },
+      "dominio": "rotacional",
+      "referencia": true
+    },
+    {
+      "nombre": "ref",
+      "extremo": {
+        "componente": "7b63856a86c847709a5580aadf9142c8",
+        "puerto": "ref"
+      },
+      "dominio": "rotacional",
+      "referencia": true
+    },
+    {
+      "nombre": "w",
+      "extremo": {
+        "componente": "453a23ba50594dff9825e2fc158b4f77",
+        "puerto": "p"
+      },
+      "dominio": "rotacional",
+      "referencia": false
+    },
+    {
+      "nombre": "w",
+      "extremo": {
+        "componente": "4128ef1a3f9749699f7d75a9febe8840",
+        "puerto": "p"
+      },
+      "dominio": "rotacional",
+      "referencia": false
+    },
+    {
+      "nombre": "w",
+      "extremo": {
+        "componente": "7b63856a86c847709a5580aadf9142c8",
+        "puerto": "w"
+      },
+      "dominio": "rotacional",
+      "referencia": false
+    },
+    {
+      "nombre": "a",
+      "extremo": {
+        "componente": "60196640abdd452fbd9e7c7a96d5091d",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "a",
+      "extremo": {
+        "componente": "7b63856a86c847709a5580aadf9142c8",
+        "puerto": "a"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "b",
+      "extremo": {
+        "componente": "c12f9071e19d4551ab059004995181f1",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "b",
+      "extremo": {
+        "componente": "7b63856a86c847709a5580aadf9142c8",
+        "puerto": "b"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "c",
+      "extremo": {
+        "componente": "2e01be572a61487da139999470ec19cc",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    },
+    {
+      "nombre": "c",
+      "extremo": {
+        "componente": "7b63856a86c847709a5580aadf9142c8",
+        "puerto": "c"
+      },
+      "dominio": "electrico",
+      "referencia": false
+    }
+  ],
+  "variables": {},
+  "osciloscopios": [
+    {
+      "nombre": "Máquina",
+      "senales": [
+        "y:M.velocidad",
+        "y:M.par",
+        "y:M.ia"
+      ]
+    }
+  ],
+  "solver": {
+    "tiempo_final": 2.5,
+    "paso_max": 5e-05,
+    "adaptativo": 0
+  },
+  "metadatos": {
+    "origen": "examples/maquinas/accionamientos.py:arranque_induccion",
+    "disposicion": "cuadrícula, etiquetas de red y cables de señal"
+  }
+}
