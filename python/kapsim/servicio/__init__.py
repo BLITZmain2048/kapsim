@@ -74,7 +74,12 @@ def _trabajador(documento,ruta,cola,cancelar,fallo_prueba=False):
         from ..modelo import Modelo
         from .._motor import _lib
         import ctypes as ct
-        carpeta=Path(ruta);doc=Documento.desde_dict(documento)
+        # --- mejora/api ---
+        carpeta=Path(ruta)
+        if isinstance(documento,Path):
+            documento=json.loads(documento.read_text('utf-8'))
+        doc=Documento.desde_dict(documento)
+        # --- mejora/api ---
         from ..modelo.jerarquia import aplanar
         plano=aplanar(doc);enviados=0;nombres=None
         def escribir_bloque(datos,columnas):
@@ -118,7 +123,10 @@ def _trabajador(documento,ruta,cola,cancelar,fallo_prueba=False):
 
 class Gestor:
     """Cola acotada de procesos spawn; una DLL fallida no afecta al proceso padre."""
-    def __init__(self,directorio=None,simultaneas=2,max_cola=32,max_duracion=300):
+    # --- mejora/api ---
+    def __init__(self,directorio=None,simultaneas=2,max_cola=32,max_duracion=300,*,documento_en_disco=False):
+        self._documento_en_disco=documento_en_disco
+        # --- mejora/api ---
         if type(simultaneas) is not int or not 1<=simultaneas<=16:raise ValueError('simultaneas fuera de rango')
         self.directorio=Path(directorio or directorio_predeterminado()).resolve();self.directorio.mkdir(parents=True,exist_ok=True)
         self.simultaneas,self.max_cola,self.max_duracion=simultaneas,max_cola,max_duracion
@@ -132,8 +140,12 @@ class Gestor:
             if self._cerrado:raise RuntimeError('Gestor cerrado')
             if sum(x['estado'] not in TERMINALES for x in self.trabajos.values())>=self.max_cola:raise ValueError('Límite de simulaciones pendientes alcanzado')
             id=uuid.uuid4().hex;ruta=self.directorio/id;ruta.mkdir()
-            (ruta/'modelo.kapsim').write_text(json.dumps(documento.a_dict(),ensure_ascii=False,allow_nan=False),'utf-8')
-            self.trabajos[id]={'id':id,'estado':'pendiente','progreso':0.,'error':None,'ruta':ruta,'documento':documento.a_dict(),'limite':float(tiempo_limite),'fallo':_fallo_prueba,'mensajes':[]}
+            # --- mejora/api ---
+            modelo=ruta/'modelo.kapsim';contenido=documento.a_dict()
+            modelo.write_text(json.dumps(contenido,ensure_ascii=False,allow_nan=False),'utf-8')
+            # En Windows, un documento grande bloquea el pipe de spawn hasta que arranca el hijo.
+            self.trabajos[id]={'id':id,'estado':'pendiente','progreso':0.,'error':None,'ruta':ruta,'documento':modelo if self._documento_en_disco else contenido,'limite':float(tiempo_limite),'fallo':_fallo_prueba,'mensajes':[]}
+            # --- mejora/api ---
             return id
     def crear_lote(self,documentos,tiempo_limite=None):
         """Reserva una serie completa de trabajos o rechaza sin enviar ninguno."""

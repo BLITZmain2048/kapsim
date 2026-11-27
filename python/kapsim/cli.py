@@ -1,5 +1,7 @@
 """Entrada de consola: motor de texto, editor Qt y servidor local."""
-import argparse,os,secrets,subprocess
+# --- mejora/api ---
+import argparse
+# --- mejora/api ---
 from pathlib import Path
 
 class FormatoAyuda(argparse.HelpFormatter):
@@ -31,10 +33,9 @@ def principal():
         abrir(a.archivo).simular(tiempo_limite=a.tiempo_limite).exportar(a.salida)
     else:
         if not 1024<=a.puerto<=65535:p.error('Puerto fuera de rango: 1024..65535')
-        from .servicio.api import crear_app,guardar_token
-        import uvicorn
-        token=secrets.token_urlsafe(32);archivo=guardar_token(a.directorio,token)
-        print('KAPSIM: http://127.0.0.1:'+str(a.puerto),flush=True);print('Token de sesión: '+token,flush=True);print('Perfil local: '+str(archivo),flush=True)
-        uvicorn.run(crear_app(a.directorio,token=token,simultaneas=a.simultaneas),host='127.0.0.1',port=a.puerto,access_log=False)
+        # --- mejora/api ---
+        from .servicio.servidor import ejecutar
+        return ejecutar(a.directorio,a.puerto,a.simultaneas)
+        # --- mejora/api ---
 
 if __name__=='__main__':raise SystemExit(principal())
