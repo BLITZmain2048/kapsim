@@ -123,6 +123,7 @@ def exportar(modelo,ruta):
     for c in doc.componentes:
         d=obtener(c.tipo);p=ps[c.id]
         if d.constructor=='referencia':continue
+        if d.constructor=='scope':continue
         if d.constructor=='acoplar':lineas.append(f"acoplar {p['L1']} {p['L2']} {p['k']:.17g}");continue
         ns=[mapa[c.id+'.'+q.nombre]['nombre'] for q in d.puertos_activos(p) if q.dominio!='senal']
         if d.constructor=='carga':
@@ -153,7 +154,7 @@ def exportar(modelo,ruta):
         if n['dominio']=='senal' and n['driver']:
             src,_=n['driver']
             for dst,q in n['puertos']:
-                if q.direccion=='entrada':lineas.append(f'conectar {src.nombre} {dst.nombre} {q.nombre[1:]}')
+                if q.direccion=='entrada' and obtener(dst.tipo).constructor!='scope':lineas.append(f'conectar {src.nombre} {dst.nombre} {q.nombre[1:]}')
     cambios={'tiempo_final':'final','cache_max':'cache','tolerancia_evento':'evento_tol','atol_potencial':'atol_v','atol_flujo':'atol_i','atol_estado':'atol_x'}
     if any(k.startswith('newton_') or k=='pasos_max' for k in doc.solver):raise ValueError('Opciones diagnósticas no representables en .ksim')
     lineas.append('solver '+' '.join(cambios.get(k,k)+'='+str(v) for k,v in doc.solver.items()))

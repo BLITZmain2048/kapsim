@@ -52,22 +52,13 @@ def fisicos(d='electrico',nombres=('p','n')):
     return tuple(Puerto(n,d,posicion=posiciones[i]) for i,n in enumerate(nombres))
 def entradas(n):return tuple(Puerto('u'+str(i),'senal','entrada',(-40,20*i),False) for i in range(n))
 def salida(unidad='1'):return (Puerto('y','senal','salida',(40,0),False,unidad),)
-def simbolo(tipo,nombre):
-    # Primitivas declarativas; no SVG, scripts ni rutas de archivos.
-    if tipo in ('tierra','referencia_rotacional'):return tuple({'tipo':'linea','puntos':p} for p in [[[0,0],[0,10]],[[-20,10],[20,10]],[[-10,20],[10,20]],[[-5,30],[5,30]]])
-    if tipo=='R':return ({'tipo':'linea','puntos':[[-40,0],[-30,0],[-20,-10],[-10,10],[0,-10],[10,10],[20,-10],[30,0],[40,0]]},)
-    if tipo=='C':return tuple({'tipo':'linea','puntos':p} for p in [[[-40,0],[-10,0]],[[-10,-20],[-10,20]],[[10,-20],[10,20]],[[10,0],[40,0]]])
-    if tipo=='L':return tuple({'tipo':'arco','rectangulo':[x,-10,20,20],'inicio':0,'angulo':180} for x in [-40,-20,0,20])
-    if tipo in ('diodo','shockley','scr'):return ({'tipo':'linea','puntos':[[-40,0],[-20,0],[-20,-20],[10,0],[-20,20],[-20,0]]},{'tipo':'linea','puntos':[[10,-20],[10,20]]},{'tipo':'linea','puntos':[[10,0],[40,0]]})
-    if tipo in ('V','I','par','velocidad','pmsm','bldc','induccion','sincrona','dc_fija','dc_campo'):
-        return ({'tipo':'arco','rectangulo':[-30,-30,60,60],'inicio':0,'angulo':360},{'tipo':'texto','posicion':[-10,0],'texto':nombre})
-    return ({'tipo':'rectangulo','rectangulo':[-30,-20,60,40]},{'tipo':'texto','posicion':[-20,0],'texto':nombre})
+from .simbolos import simbolo,NOMBRES
 CATALOGO={}
 def agregar(id,nombre,cat,puertos,params,medibles=(),constructor='basico',directo=True):
     puertos=tuple(puertos)
     if constructor!='maquina' and any(q.dominio!='senal' for q in puertos):
         puertos=tuple(replace(q,posicion=(0,-40 if q.direccion=='entrada' else 40)) if q.dominio=='senal' else q for q in puertos)
-    CATALOGO[id]=Definicion(id,nombre,cat,puertos,tuple(params),tuple(medibles),simbolo(id,nombre),constructor,directo)
+    CATALOGO[id]=Definicion(id,NOMBRES.get(id,nombre),cat,puertos,tuple(params),tuple(medibles),simbolo(id,nombre),constructor,directo)
 # Los slots son exclusivamente la representación de la ABI existente.
 for id,u,d,cat in [('R','ohm',1.,'Pasivos'),('C','F',1e-6,'Pasivos'),('L','H',1e-3,'Pasivos'),('inercia','kgm2',.01,'Mecánica'),('friccion','Nms/rad',.001,'Mecánica')]:
     pars=[par({'inercia':'J','friccion':'B'}.get(id,id),d,u,0,0,estricto=id!='friccion')]
@@ -121,6 +112,8 @@ for id in ['sensor_maquina','hall']:
     agregar(id,id,'Medidores',salida(),[par('maquina','',t='texto'),par('canal','velocidad' if id=='sensor_maquina' else 'hall_a',t='texto')],('y:{nombre}',),constructor='sensor')
 agregar('externo','Descriptor lineal externo','Extensiones',fisicos(nombres=('p0','p1')),[par('dominios',['electrico','electrico'],t='lista_texto'),par('E',[[0,0],[0,0]],t='matriz'),par('K',[[1,-1],[-1,1]],t='matriz'),par('b',[0,0],t='vector'),par('diferenciales',[],t='vector'),par('ic',[],t='vector')],constructor='externo')
 for id,dom in [('tierra','electrico'),('referencia_rotacional','rotacional')]:agregar(id,id,'Referencias',(Puerto('p',dom,posicion=(0,0)),),[],constructor='referencia')
+
+agregar('osciloscopio','Osciloscopio','Medidores',entradas(4),[],constructor='scope',directo=False)
 
 def obtener(tipo):
     """Devuelve una definición; rechaza tipos ajenos al catálogo."""

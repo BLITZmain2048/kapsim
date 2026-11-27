@@ -2,8 +2,9 @@
 import math,copy
 from PySide6.QtCore import Qt,QRectF,QPointF,Signal,QMimeData,QTimer
 from PySide6.QtGui import QColor,QPen,QBrush,QPainter,QPainterPath,QPainterPathStroker,QPolygonF
-from PySide6.QtWidgets import QGraphicsView,QGraphicsScene,QGraphicsItem,QGraphicsPathItem,QGraphicsEllipseItem
+from PySide6.QtWidgets import QGraphicsView,QGraphicsScene,QGraphicsItem,QGraphicsPathItem,QGraphicsEllipseItem,QApplication
 from ..catalogo import obtener
+from .simbolos import pintar
 from ..modelo.documento import posicion_puerto
 from .documento import puertos,extremo_xy,dominio_extremo,ruteo_extremos
 
@@ -30,7 +31,7 @@ def puerto_local(c,q):
 
 class ComponenteItem(QGraphicsItem):
     def __init__(self,c,doc):
-        super().__init__();self.c=c;self.puertos=puertos(c,doc);self.id=c.id;self.setData(0,c.id);self.setData(1,'componente')
+        super().__init__();self.c=c;self.puertos=puertos(c,doc);self.id=c.id;self.glifo=doc.metadatos.get('glifos',{}).get(c.nombre);self.conectados={e['puerto'] for w in doc.cables for e in (w.desde,w.hasta) if e.get('componente')==c.id}|{l.extremo['puerto'] for l in doc.etiquetas if l.extremo.get('componente')==c.id};self.setData(0,c.id);self.setData(1,'componente')
         self.setCacheMode(QGraphicsItem.DeviceCoordinateCache)
         self.setFlags(QGraphicsItem.ItemIsSelectable|QGraphicsItem.ItemIsMovable|QGraphicsItem.ItemSendsGeometryChanges)
         self.setPos(*c.posicion);self.setZValue(2);self.setToolTip(c.nombre+' · '+obtener(c.tipo).nombre)
@@ -42,26 +43,18 @@ class ComponenteItem(QGraphicsItem):
     def paint(self,p,opcion,widget=None):
         escena=self.scene();texto=QColor('#e5edf7' if escena.oscuro else '#24334a');p.setRenderHint(QPainter.Antialiasing)
         if self.isSelected():p.setPen(QPen(QColor('#60a5fa'),1.2,Qt.DashLine));p.setBrush(QColor(96,165,250,20));p.drawRoundedRect(QRectF(-46,-46,92,92),8,8)
+        if self.id in getattr(escena,'errores',set()):p.setPen(QPen(QColor('#ef4444'),3));p.setBrush(Qt.NoBrush);p.drawRoundedRect(QRectF(-43,-43,86,86),5,5)
         p.save();p.rotate(self.c.rotacion);p.scale(-1 if self.c.espejo else 1,1);p.setPen(QPen(texto,1.8));p.setBrush(Qt.NoBrush)
-        for s in obtener(self.c.tipo).simbolo:
-            t=s['tipo']
-            if t=='linea':p.drawPath(camino(s['puntos']))
-            elif t=='arco':p.drawArc(QRectF(*s['rectangulo']),int(s['inicio']*16),int(s['angulo']*16))
-            elif t=='rectangulo':p.drawRoundedRect(QRectF(*s['rectangulo']),3,3)
-            elif t=='texto':
-                f=p.font();f.setPointSizeF(7);p.setFont(f);p.drawText(QPointF(*s['posicion']),s['texto'])
-        p.restore();p.setPen(texto);f=p.font();f.setPointSizeF(10);f.setBold(True);p.setFont(f);p.drawText(QPointF(-35,-55),self.c.nombre)
-        d=obtener(self.c.tipo);valor=''
-        if d.parametros:
-            q=d.parametros[0];v=self.c.parametros.get(q.nombre,q.defecto)
-            if isinstance(v,(float,int)):valor=f'{v:g}'
-            elif not isinstance(v,(list,dict)):valor=str(v)
-            if q.unidad!='1' and valor:valor+=' '+q.unidad
-        f.setBold(False);f.setPointSizeF(8);p.setFont(f);p.drawText(QPointF(-35,64),valor[:34])
+        params=dict(self.c.parametros)
+        params['_controlada']='u0' in self.conectados
+        if self.glifo:params['_glifo']=self.glifo
+        pintar(p,self.c.tipo,params,texto.name(),self.c.rotacion,self.c.espejo)
+        p.restore()
         for q in self.puertos:
+            if not q.obligatorio and q.nombre not in self.conectados and not self.isSelected():continue
             xy=puerto_local(self.c,q);p.setPen(QPen(QColor(COLORES[q.dominio]),1.5));p.setBrush(QBrush(QColor(escena.fondo)));p.drawEllipse(xy,3.5,3.5)
             if self.isSelected():
-                fuente=p.font();fuente.setPointSizeF(7);p.setFont(fuente);ancho=p.fontMetrics().horizontalAdvance(q.nombre)
+                fuente=p.font();fuente.setPointSizeF(9);p.setFont(fuente);ancho=p.fontMetrics().horizontalAdvance(q.nombre)
                 p.drawText(QPointF(xy.x()-ancho-7 if xy.x()<0 else xy.x()+7,xy.y()+4),q.nombre)
         p.setPen(texto)
     def itemChange(self,cambio,valor):
@@ -126,7 +119,7 @@ class Escena(QGraphicsScene):
     def reconstruir(self):
         for v in self.views():
             if hasattr(v,'inicio'):v.cancelar_cable()
-        seleccion={i.data(0) for i in self.selectedItems()};self.reconstruyendo=True;self.clear();self.componentes={};self.uniones={};self.cables={}
+        seleccion={i.data(0) for i in self.selectedItems()};self.errores=set();self.reconstruyendo=True;self.clear();self.componentes={};self.uniones={};self.cables={}
         try:
             for c in self.sesion.doc.componentes:i=ComponenteItem(c,self.sesion.doc);self.addItem(i);self.componentes[c.id]=i
             for u in self.sesion.doc.uniones:i=UnionItem(u,dominio_extremo(self.sesion.doc,{'union':u.id}));self.addItem(i);self.uniones[u.id]=i
@@ -135,13 +128,36 @@ class Escena(QGraphicsScene):
                 except StopIteration:dom='electrico'
                 i=CableItem(w,dom);i.signo=direccion_cable(self.sesion.doc,w) if dom=='senal' else 1;self.addItem(i);self.cables[w.id]=i
             self.actualizar_cables()
-            for l in self.sesion.doc.etiquetas:
-                try:xy=self.xy(l.extremo)
-                except (KeyError,StopIteration):continue
-                t=self.addSimpleText(('ref · ' if l.referencia else '')+l.nombre);t.setData(0,'etiqueta:'+str(self.sesion.doc.etiquetas.index(l)));t.setData(1,'etiqueta');t.setFlag(QGraphicsItem.ItemIsSelectable);t.setBrush(QColor(COLORES[l.dominio]));izquierda=False
-                if 'componente' in l.extremo:
-                    ci=self.componentes[l.extremo['componente']];qi=next(q for q in ci.puertos if q.nombre==l.extremo['puerto']);izquierda=puerto_local(ci.c,qi).x()<0
-                t.setPos(xy[0]-t.boundingRect().width()-7 if izquierda else xy[0]+7,xy[1]-22);t.setZValue(5)
+            from PySide6.QtGui import QFont
+            ocupados=[QRectF(c.c.posicion[0]-42,c.c.posicion[1]-42,84,84) for c in self.componentes.values()]
+            def rotulo(texto,base,id=None,color=None):
+                t=self.addSimpleText(texto,QFont(QApplication.font().family(),10));t.setBrush(QColor(color or ('#e5edf7' if self.oscuro else '#24334a')))
+                for dx,dy in [(0,0),(0,-22),(70,0),(-90,0),(0,24),(70,-24),(0,-46),(90,24)]:
+                    t.setPos(base[0]+dx,base[1]+dy);rect=t.sceneBoundingRect().adjusted(-3,-2,3,2)
+                    if not any(rect.intersects(o) for o in ocupados) and not any(i.path().intersects(rect) for i in self.cables.values()):break
+                ocupados.append(rect)
+                if id:t.setData(0,id);t.setFlag(QGraphicsItem.ItemIsSelectable)
+                t.setData(2,color or 'auto');t.setZValue(5)
+            for c in self.sesion.doc.componentes:
+                x,y=c.posicion;vertical=c.rotacion in (90,270);base=[x+45,y-28] if vertical else [x-35,y-69]
+                rotulo(c.nombre,base)
+                d=obtener(c.tipo)
+                if d.parametros:
+                    q=d.parametros[0];v=c.parametros.get(q.nombre,q.defecto)
+                    if not isinstance(v,(dict,list)):
+                        valor=f'{v:g}' if type(v) in (float,int) else str(v)
+                        rotulo(valor+(' '+q.unidad if q.unidad!='1' else ''),[x+45,y+3] if vertical else [x-35,y+45])
+            if not self.sesion.doc.metadatos.get('etiquetas_compactas'):
+                for j,l in enumerate(self.sesion.doc.etiquetas):
+                    try:xy=self.xy(l.extremo)
+                    except (KeyError,StopIteration):continue
+                    rotulo(l.nombre,[xy[0]+8,xy[1]-28],'etiqueta:'+str(j),COLORES[l.dominio])
+            for grupo in self.sesion.doc.metadatos.get('grupos',[]):
+                t=self.addSimpleText(grupo['texto'],QFont(QApplication.font().family(),12,QFont.DemiBold));t.setBrush(QColor('#14b8a6'));t.setPos(*grupo['posicion']);t.setData(2,'titulo');t.setZValue(5)
+            for nombre,xy in self.sesion.doc.metadatos.get('referencias_visuales',{}).items():
+                for primitiva in obtener('tierra').simbolo:
+                    if primitiva['tipo']=='linea':
+                        item=self.addPath(camino(primitiva['puntos']),QPen(QColor('#e5edf7' if self.oscuro else '#24334a'),1.8));item.setPos(*xy);item.setData(2,'auto_linea')
             for i in list(self.componentes.values())+list(self.uniones.values())+list(self.cables.values()):i.setSelected(i.id in seleccion)
             self.setSceneRect(self.itemsBoundingRect().adjusted(-1000,-1000,1000,1000).united(QRectF(-2000,-2000,4000,4000)))
         finally:self.reconstruyendo=False
@@ -178,6 +194,7 @@ class Lienzo(QGraphicsView):
     coordenadas=Signal(float,float)
     zoomCambiado=Signal(float)
     etiquetaSolicitada=Signal(object)
+    medirSolicitado=Signal(object)
     def __init__(self,sesion,parent=None):
         self.escena=Escena(sesion);super().__init__(self.escena,parent);self.escena.setParent(self);self.sesion=sesion;self.inicio=None;self.quiebres=[];self.previa=None;self.espacio=False;self.paneo=None
         self.setRenderHints(QPainter.Antialiasing|QPainter.TextAntialiasing);self.setViewportUpdateMode(QGraphicsView.BoundingRectViewportUpdate)
@@ -217,7 +234,15 @@ class Lienzo(QGraphicsView):
     def mousePressEvent(self,e):
         pos=self.mapToScene(e.position().toPoint());extremo=self.puerto_en(pos)
         if e.button()==Qt.MiddleButton or (e.button()==Qt.LeftButton and self.espacio):self.paneo=e.position().toPoint();self.setCursor(Qt.ClosedHandCursor);e.accept();return
-        if e.button()==Qt.RightButton and extremo:self.etiquetaSolicitada.emit(extremo);e.accept();return
+        if e.button()==Qt.RightButton:
+            from PySide6.QtWidgets import QMenu
+            menu=QMenu(self);etiqueta=menu.addAction('Etiqueta de nodo…') if extremo else None
+            objeto=next((i for i in self.items(e.position().toPoint()) if isinstance(i,(ComponenteItem,CableItem))),None)
+            medir=menu.addAction('Medir tensión / corriente / par / velocidad…') if objeto else None
+            elegido=menu.exec(e.globalPosition().toPoint())
+            if elegido and elegido==etiqueta:self.etiquetaSolicitada.emit(extremo)
+            elif elegido and elegido==medir:self.medirSolicitado.emit(objeto.data(0))
+            e.accept();return
         if e.button()==Qt.LeftButton and (extremo or self.inicio):
             if self.inicio:
                 puntos=self.quiebres+ruta_ortogonal(self.quiebres[-1],[round(pos.x()/10)*10,round(pos.y()/10)*10])[1:]

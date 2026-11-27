@@ -11,8 +11,8 @@
         "onda": "dc"
       },
       "posicion": [
-        80,
-        80
+        110,
+        130
       ],
       "rotacion": 0,
       "espejo": false
@@ -26,8 +26,8 @@
         "onda": "dc"
       },
       "posicion": [
-        240,
-        80
+        110,
+        480
       ],
       "rotacion": 0,
       "espejo": false
@@ -40,10 +40,10 @@
         "R": 10
       },
       "posicion": [
-        400,
-        80
+        900,
+        100
       ],
-      "rotacion": 0,
+      "rotacion": 90,
       "espejo": false
     },
     {
@@ -54,10 +54,10 @@
         "R": 10
       },
       "posicion": [
-        560,
-        80
+        1080,
+        240
       ],
-      "rotacion": 0,
+      "rotacion": 90,
       "espejo": false
     },
     {
@@ -68,10 +68,10 @@
         "R": 10
       },
       "posicion": [
-        720,
-        80
+        1260,
+        380
       ],
-      "rotacion": 0,
+      "rotacion": 90,
       "espejo": false
     },
     {
@@ -160,15 +160,666 @@
         ]
       },
       "posicion": [
-        880,
-        80
+        540,
+        230
       ],
       "rotacion": 0,
       "espejo": false
     }
   ],
-  "cables": [],
-  "uniones": [],
+  "cables": [
+    {
+      "id": "6a03077aa20c45e79515fdfd1ea902c1",
+      "desde": {
+        "componente": "0d5448ee3e5a459f8d272c3511297b9a",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "4bd67171847b4bfdbe31271c53faf2c4"
+      },
+      "puntos": [
+        [
+          150,
+          130
+        ],
+        [
+          150,
+          530
+        ]
+      ]
+    },
+    {
+      "id": "af11120fe7924bd0bf6dd755bcb67faa",
+      "desde": {
+        "componente": "f5d4d2e6f58c4dedb3cc1bd0545edee5",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "59c9588f0c4c41c7bfc8a4f941bdbe23"
+      },
+      "puntos": [
+        [
+          900,
+          140
+        ],
+        [
+          900,
+          530
+        ]
+      ]
+    },
+    {
+      "id": "07280fa4fef64ff1b2ae6ece44bf3cd1",
+      "desde": {
+        "componente": "8f5fad861d8e4a5593522ace820a2e79",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "d99c7bf5726c4af485d339892a0cb98c"
+      },
+      "puntos": [
+        [
+          1080,
+          280
+        ],
+        [
+          1080,
+          530
+        ]
+      ]
+    },
+    {
+      "id": "358a18b9cfe14205a4677975ad02ab76",
+      "desde": {
+        "componente": "25867c25f9f9401c856ff8ebe46fbb96",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "9e14e5d703d74b63b6a8c04b645499e4"
+      },
+      "puntos": [
+        [
+          1260,
+          420
+        ],
+        [
+          1260,
+          530
+        ]
+      ]
+    },
+    {
+      "id": "a6eda720ae614b0fac4d0aea481aaf92",
+      "desde": {
+        "componente": "2259fd145696420bbc1dfe9356403b7e",
+        "puerto": "fn"
+      },
+      "hasta": {
+        "union": "2f94cefdd8c74e7795d27726f501d848"
+      },
+      "puntos": [
+        [
+          580,
+          230
+        ],
+        [
+          580,
+          530
+        ]
+      ]
+    },
+    {
+      "id": "bf71b73eb216441daf8e30f5a5bae93a",
+      "desde": {
+        "union": "4bd67171847b4bfdbe31271c53faf2c4"
+      },
+      "hasta": {
+        "union": "2f94cefdd8c74e7795d27726f501d848"
+      },
+      "puntos": [
+        [
+          150,
+          530
+        ],
+        [
+          580,
+          530
+        ]
+      ]
+    },
+    {
+      "id": "c8e69181cc0b47c5be08af59e83d8a68",
+      "desde": {
+        "union": "2f94cefdd8c74e7795d27726f501d848"
+      },
+      "hasta": {
+        "union": "59c9588f0c4c41c7bfc8a4f941bdbe23"
+      },
+      "puntos": [
+        [
+          580,
+          530
+        ],
+        [
+          900,
+          530
+        ]
+      ]
+    },
+    {
+      "id": "1e08a32f30de4cd592b6d5feaef82b97",
+      "desde": {
+        "union": "59c9588f0c4c41c7bfc8a4f941bdbe23"
+      },
+      "hasta": {
+        "union": "d99c7bf5726c4af485d339892a0cb98c"
+      },
+      "puntos": [
+        [
+          900,
+          530
+        ],
+        [
+          1080,
+          530
+        ]
+      ]
+    },
+    {
+      "id": "dee62093d0ea40c6a1ad058a40b262e4",
+      "desde": {
+        "union": "d99c7bf5726c4af485d339892a0cb98c"
+      },
+      "hasta": {
+        "union": "9e14e5d703d74b63b6a8c04b645499e4"
+      },
+      "puntos": [
+        [
+          1080,
+          530
+        ],
+        [
+          1260,
+          530
+        ]
+      ]
+    },
+    {
+      "id": "79a0f73b3fe141d2af775d2e6bc45f74",
+      "desde": {
+        "componente": "b3b4cc92d95c423b8c16af2d72473cc6",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "a0ee5cba3e064ae4878fd4ef6a4b444d"
+      },
+      "puntos": [
+        [
+          150,
+          480
+        ],
+        [
+          150,
+          550
+        ]
+      ]
+    },
+    {
+      "id": "9fa2a61aa8cf441488daf945a3ca6b79",
+      "desde": {
+        "componente": "2259fd145696420bbc1dfe9356403b7e",
+        "puerto": "ref"
+      },
+      "hasta": {
+        "union": "9ed565fde1d94ea890b7dfebeea7e384"
+      },
+      "puntos": [
+        [
+          500,
+          280
+        ],
+        [
+          500,
+          550
+        ]
+      ]
+    },
+    {
+      "id": "f1ba4921238f4bbfad233eb067a95e66",
+      "desde": {
+        "union": "a0ee5cba3e064ae4878fd4ef6a4b444d"
+      },
+      "hasta": {
+        "union": "9ed565fde1d94ea890b7dfebeea7e384"
+      },
+      "puntos": [
+        [
+          150,
+          550
+        ],
+        [
+          500,
+          550
+        ]
+      ]
+    },
+    {
+      "id": "691e27b45cc1445b849c1df12da93551",
+      "desde": {
+        "componente": "b3b4cc92d95c423b8c16af2d72473cc6",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "4c3b76880a2542cc806b369250db90ac"
+      },
+      "puntos": [
+        [
+          70,
+          480
+        ],
+        [
+          70,
+          210
+        ]
+      ]
+    },
+    {
+      "id": "143336ad247543e2ae27ae16e49b85dc",
+      "desde": {
+        "componente": "2259fd145696420bbc1dfe9356403b7e",
+        "puerto": "w"
+      },
+      "hasta": {
+        "union": "7d4145a58deb4db79b12d909d6a691fe"
+      },
+      "puntos": [
+        [
+          500,
+          260
+        ],
+        [
+          500,
+          210
+        ]
+      ]
+    },
+    {
+      "id": "f73d27a5c76d4f16a92741cc9145d0e6",
+      "desde": {
+        "union": "4c3b76880a2542cc806b369250db90ac"
+      },
+      "hasta": {
+        "union": "7d4145a58deb4db79b12d909d6a691fe"
+      },
+      "puntos": [
+        [
+          70,
+          210
+        ],
+        [
+          500,
+          210
+        ]
+      ]
+    },
+    {
+      "id": "aef0738edb3f4b8388c7c6de8378d8c4",
+      "desde": {
+        "componente": "f5d4d2e6f58c4dedb3cc1bd0545edee5",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "898035d99291417586880c284059f8dd"
+      },
+      "puntos": [
+        [
+          900,
+          60
+        ],
+        [
+          900,
+          200
+        ]
+      ]
+    },
+    {
+      "id": "f46bbfc0dc394847af3df25c1f8a099f",
+      "desde": {
+        "componente": "2259fd145696420bbc1dfe9356403b7e",
+        "puerto": "a"
+      },
+      "hasta": {
+        "union": "025b9c5341bc40b8946c22948f02f4c3"
+      },
+      "puntos": [
+        [
+          520,
+          190
+        ],
+        [
+          520,
+          200
+        ]
+      ]
+    },
+    {
+      "id": "be01cbac796844738ad1d5dc52ed8bb2",
+      "desde": {
+        "union": "025b9c5341bc40b8946c22948f02f4c3"
+      },
+      "hasta": {
+        "union": "898035d99291417586880c284059f8dd"
+      },
+      "puntos": [
+        [
+          520,
+          200
+        ],
+        [
+          900,
+          200
+        ]
+      ]
+    },
+    {
+      "id": "51033941f9e646699ecef97abcedf9b3",
+      "desde": {
+        "componente": "8f5fad861d8e4a5593522ace820a2e79",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "6545f37f867e45db8e939420feaf16f1"
+      },
+      "puntos": [
+        [
+          1080,
+          200
+        ],
+        [
+          1080,
+          270
+        ]
+      ]
+    },
+    {
+      "id": "9bbc28d55d9148fba19ef6aee4706a7d",
+      "desde": {
+        "componente": "2259fd145696420bbc1dfe9356403b7e",
+        "puerto": "b"
+      },
+      "hasta": {
+        "union": "782940db5a6a45bd992290bc0dbed4de"
+      },
+      "puntos": [
+        [
+          540,
+          190
+        ],
+        [
+          540,
+          270
+        ]
+      ]
+    },
+    {
+      "id": "97ab838d52094d1ead82a0ab7acabf24",
+      "desde": {
+        "union": "782940db5a6a45bd992290bc0dbed4de"
+      },
+      "hasta": {
+        "union": "6545f37f867e45db8e939420feaf16f1"
+      },
+      "puntos": [
+        [
+          540,
+          270
+        ],
+        [
+          1080,
+          270
+        ]
+      ]
+    },
+    {
+      "id": "4f80a63288f84ea2a0393a8e18d3dec9",
+      "desde": {
+        "componente": "25867c25f9f9401c856ff8ebe46fbb96",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "e4eacf2f0d014fb2b92ab5e734a4f2dd"
+      },
+      "puntos": [
+        [
+          1260,
+          340
+        ],
+        [
+          1260,
+          340
+        ]
+      ]
+    },
+    {
+      "id": "02fcdcf63d4b4e49ba332485e773bbe6",
+      "desde": {
+        "componente": "2259fd145696420bbc1dfe9356403b7e",
+        "puerto": "c"
+      },
+      "hasta": {
+        "union": "7048c2dc7e944b8f94379278cce4ed5a"
+      },
+      "puntos": [
+        [
+          560,
+          190
+        ],
+        [
+          560,
+          340
+        ]
+      ]
+    },
+    {
+      "id": "10045722bfef4f70b8507e20f0bf7563",
+      "desde": {
+        "union": "7048c2dc7e944b8f94379278cce4ed5a"
+      },
+      "hasta": {
+        "union": "e4eacf2f0d014fb2b92ab5e734a4f2dd"
+      },
+      "puntos": [
+        [
+          560,
+          340
+        ],
+        [
+          1260,
+          340
+        ]
+      ]
+    },
+    {
+      "id": "c2805db84f1643abbb68780caa10ef60",
+      "desde": {
+        "componente": "0d5448ee3e5a459f8d272c3511297b9a",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "4e21c5cf760d4e3fbb58727b40ad0da1"
+      },
+      "puntos": [
+        [
+          70,
+          130
+        ],
+        [
+          70,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "c9786c5ef3d04711a126ab5bb388f983",
+      "desde": {
+        "componente": "2259fd145696420bbc1dfe9356403b7e",
+        "puerto": "fp"
+      },
+      "hasta": {
+        "union": "d6d0d88dc55a4c37b6a7e64c15819474"
+      },
+      "puntos": [
+        [
+          500,
+          230
+        ],
+        [
+          500,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "546820c1d56045d1ace34fbe5c474ddb",
+      "desde": {
+        "union": "4e21c5cf760d4e3fbb58727b40ad0da1"
+      },
+      "hasta": {
+        "union": "d6d0d88dc55a4c37b6a7e64c15819474"
+      },
+      "puntos": [
+        [
+          70,
+          80
+        ],
+        [
+          500,
+          80
+        ]
+      ]
+    }
+  ],
+  "uniones": [
+    {
+      "id": "4bd67171847b4bfdbe31271c53faf2c4",
+      "posicion": [
+        150,
+        530
+      ]
+    },
+    {
+      "id": "59c9588f0c4c41c7bfc8a4f941bdbe23",
+      "posicion": [
+        900,
+        530
+      ]
+    },
+    {
+      "id": "d99c7bf5726c4af485d339892a0cb98c",
+      "posicion": [
+        1080,
+        530
+      ]
+    },
+    {
+      "id": "9e14e5d703d74b63b6a8c04b645499e4",
+      "posicion": [
+        1260,
+        530
+      ]
+    },
+    {
+      "id": "2f94cefdd8c74e7795d27726f501d848",
+      "posicion": [
+        580,
+        530
+      ]
+    },
+    {
+      "id": "a0ee5cba3e064ae4878fd4ef6a4b444d",
+      "posicion": [
+        150,
+        550
+      ]
+    },
+    {
+      "id": "9ed565fde1d94ea890b7dfebeea7e384",
+      "posicion": [
+        500,
+        550
+      ]
+    },
+    {
+      "id": "4c3b76880a2542cc806b369250db90ac",
+      "posicion": [
+        70,
+        210
+      ]
+    },
+    {
+      "id": "7d4145a58deb4db79b12d909d6a691fe",
+      "posicion": [
+        500,
+        210
+      ]
+    },
+    {
+      "id": "898035d99291417586880c284059f8dd",
+      "posicion": [
+        900,
+        200
+      ]
+    },
+    {
+      "id": "025b9c5341bc40b8946c22948f02f4c3",
+      "posicion": [
+        520,
+        200
+      ]
+    },
+    {
+      "id": "6545f37f867e45db8e939420feaf16f1",
+      "posicion": [
+        1080,
+        270
+      ]
+    },
+    {
+      "id": "782940db5a6a45bd992290bc0dbed4de",
+      "posicion": [
+        540,
+        270
+      ]
+    },
+    {
+      "id": "e4eacf2f0d014fb2b92ab5e734a4f2dd",
+      "posicion": [
+        1260,
+        340
+      ]
+    },
+    {
+      "id": "7048c2dc7e944b8f94379278cce4ed5a",
+      "posicion": [
+        560,
+        340
+      ]
+    },
+    {
+      "id": "4e21c5cf760d4e3fbb58727b40ad0da1",
+      "posicion": [
+        70,
+        80
+      ]
+    },
+    {
+      "id": "d6d0d88dc55a4c37b6a7e64c15819474",
+      "posicion": [
+        500,
+        80
+      ]
+    }
+  ],
   "etiquetas": [
     {
       "nombre": "g",
@@ -327,11 +978,23 @@
   "variables": {},
   "osciloscopios": [
     {
-      "nombre": "Máquina",
+      "nombre": "Máquina · 1",
       "senales": [
-        "y:M.velocidad",
-        "y:M.par",
-        "y:M.ia"
+        "y:M.velocidad"
+      ]
+    },
+    {
+      "nombre": "Máquina · 2",
+      "senales": [
+        "y:M.par"
+      ]
+    },
+    {
+      "nombre": "Máquina · 3",
+      "senales": [
+        "y:M.ia",
+        "y:M.ib",
+        "y:M.ic"
       ]
     }
   ],
@@ -342,6 +1005,29 @@
   },
   "metadatos": {
     "origen": "examples/maquinas/accionamientos.py:generador_sincrono",
-    "disposicion": "cuadrícula, etiquetas de red y cables de señal"
+    "disposicion": "manual por topología: potencia y control separados",
+    "etiquetas_compactas": true,
+    "referencias_visuales": {
+      "g": [
+        100,
+        530
+      ],
+      "ref": [
+        840,
+        550
+      ]
+    },
+    "glifos": {
+      "M": "G 3~"
+    },
+    "grupos": [
+      {
+        "texto": "GENERADOR SÍNCRONO · excitación y carga trifásica",
+        "posicion": [
+          80,
+          -40
+        ]
+      }
+    ]
   }
 }

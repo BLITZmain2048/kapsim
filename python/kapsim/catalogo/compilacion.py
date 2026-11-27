@@ -5,7 +5,7 @@ from ..modelo.documento import validar
 def compilar_tipo(d,circuito,c,p,nodos,contexto):
     """Construye un componente validado. Las señales se conectan en una segunda pasada."""
     k=d.constructor;n=c.nombre
-    if k=='referencia' or k=='acoplar' or k=='sensor':return None
+    if k in ('referencia','acoplar','sensor','scope'):return None
     if k=='pr':return circuito.pr(n,None,p['Kp'],p['Kr'],p['omega0'],p['ancho'])
     if k=='externo':return circuito.modelo(n,nodos,p['dominios'],p['E'],p['K'],p['b'],p['diferenciales'],p['ic'] or None)
     if k=='basico':
@@ -45,7 +45,7 @@ def compilar(doc):
             origen,puerto=net['driver'];h=handles[origen.id]
             salida=h.senal(puerto.nombre) if obtener(origen.tipo).constructor=='maquina' else h
             for destino,q in net['puertos']:
-                if q.direccion=='entrada':motor.conectar(salida,handles[destino.id],int(q.nombre[1:]))
+                if q.direccion=='entrada' and obtener(destino.tipo).constructor!='scope':motor.conectar(salida,handles[destino.id],int(q.nombre[1:]))
         motor.compilar()
         return motor
     except BaseException:

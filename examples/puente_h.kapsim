@@ -10,10 +10,10 @@
         "valor": 24.0
       },
       "posicion": [
-        100,
-        100
+        80,
+        240
       ],
-      "rotacion": 0,
+      "rotacion": 90,
       "espejo": false
     },
     {
@@ -24,8 +24,8 @@
         "valor": 0.5
       },
       "posicion": [
-        260,
-        100
+        150,
+        700
       ],
       "rotacion": 0,
       "espejo": false
@@ -38,8 +38,8 @@
         "valor": 1.0
       },
       "posicion": [
-        420,
-        100
+        150,
+        860
       ],
       "rotacion": 0,
       "espejo": false
@@ -52,8 +52,8 @@
         "Ts": 0.004
       },
       "posicion": [
-        580,
-        100
+        390,
+        700
       ],
       "rotacion": 0,
       "espejo": false
@@ -75,8 +75,8 @@
         ]
       },
       "posicion": [
-        740,
-        100
+        630,
+        860
       ],
       "rotacion": 0,
       "espejo": false
@@ -89,8 +89,8 @@
         "tiempo": 9.999999999999999e-06
       },
       "posicion": [
-        900,
-        100
+        880,
+        700
       ],
       "rotacion": 0,
       "espejo": false
@@ -103,8 +103,8 @@
         "tiempo": 9.999999999999999e-06
       },
       "posicion": [
-        100,
-        260
+        1100,
+        860
       ],
       "rotacion": 0,
       "espejo": false
@@ -119,10 +119,10 @@
         "Vf": 0.7
       },
       "posicion": [
-        260,
-        260
+        400,
+        140
       ],
-      "rotacion": 0,
+      "rotacion": 90,
       "espejo": false
     },
     {
@@ -135,10 +135,10 @@
         "Vf": 0.7
       },
       "posicion": [
-        420,
-        260
+        400,
+        400
       ],
-      "rotacion": 0,
+      "rotacion": 90,
       "espejo": false
     },
     {
@@ -151,10 +151,10 @@
         "Vf": 0.7
       },
       "posicion": [
-        580,
-        260
+        1100,
+        140
       ],
-      "rotacion": 0,
+      "rotacion": 90,
       "espejo": false
     },
     {
@@ -167,10 +167,10 @@
         "Vf": 0.7
       },
       "posicion": [
-        740,
-        260
+        1100,
+        400
       ],
-      "rotacion": 0,
+      "rotacion": 90,
       "espejo": false
     },
     {
@@ -182,8 +182,8 @@
         "ic": 2.0
       },
       "posicion": [
-        900,
-        260
+        620,
+        270
       ],
       "rotacion": 0,
       "espejo": false
@@ -196,8 +196,8 @@
         "R": 2.0
       },
       "posicion": [
-        100,
-        420
+        850,
+        270
       ],
       "rotacion": 0,
       "espejo": false
@@ -216,16 +216,20 @@
       },
       "puntos": [
         [
-          300,
-          100
+          190,
+          700
         ],
         [
-          540,
-          100
+          270,
+          700
         ],
         [
-          540,
-          100
+          270,
+          700
+        ],
+        [
+          350,
+          700
         ]
       ]
     },
@@ -241,16 +245,20 @@
       },
       "puntos": [
         [
-          460,
-          100
+          190,
+          860
         ],
         [
-          700,
-          100
+          390,
+          860
         ],
         [
-          700,
-          100
+          390,
+          860
+        ],
+        [
+          590,
+          860
         ]
       ]
     },
@@ -266,16 +274,20 @@
       },
       "puntos": [
         [
-          620,
-          100
+          430,
+          700
         ],
         [
-          700,
-          100
+          510,
+          700
         ],
         [
-          700,
-          120
+          510,
+          880
+        ],
+        [
+          590,
+          880
         ]
       ]
     },
@@ -291,16 +303,20 @@
       },
       "puntos": [
         [
-          620,
-          100
+          430,
+          700
         ],
         [
-          860,
-          100
+          640,
+          700
         ],
         [
-          860,
-          100
+          640,
+          700
+        ],
+        [
+          840,
+          700
         ]
       ]
     },
@@ -316,16 +332,20 @@
       },
       "puntos": [
         [
-          780,
-          100
+          670,
+          860
         ],
         [
-          60,
-          100
+          860,
+          860
         ],
         [
-          60,
-          260
+          860,
+          860
+        ],
+        [
+          1060,
+          860
         ]
       ]
     },
@@ -341,16 +361,28 @@
       },
       "puntos": [
         [
-          940,
-          100
+          920,
+          700
         ],
         [
-          260,
-          100
+          950,
+          700
         ],
         [
-          260,
-          220
+          950,
+          810
+        ],
+        [
+          410,
+          810
+        ],
+        [
+          410,
+          140
+        ],
+        [
+          440,
+          140
         ]
       ]
     },
@@ -366,16 +398,28 @@
       },
       "puntos": [
         [
-          140,
-          260
+          1140,
+          860
         ],
         [
-          420,
-          260
+          1170,
+          860
         ],
         [
-          420,
-          220
+          1170,
+          990
+        ],
+        [
+          410,
+          990
+        ],
+        [
+          410,
+          400
+        ],
+        [
+          440,
+          400
         ]
       ]
     },
@@ -391,16 +435,28 @@
       },
       "puntos": [
         [
-          140,
-          260
+          1140,
+          860
         ],
         [
-          580,
-          260
+          1170,
+          860
         ],
         [
-          580,
-          220
+          1170,
+          1010
+        ],
+        [
+          1110,
+          1010
+        ],
+        [
+          1110,
+          140
+        ],
+        [
+          1140,
+          140
         ]
       ]
     },
@@ -416,21 +472,575 @@
       },
       "puntos": [
         [
-          940,
+          920,
+          700
+        ],
+        [
+          1030,
+          700
+        ],
+        [
+          1030,
+          400
+        ],
+        [
+          1140,
+          400
+        ]
+      ]
+    },
+    {
+      "id": "937b1e8f0540483fbafcd807a2bfd5ae",
+      "desde": {
+        "componente": "fb447ef55c7f4b85b1c1ffbad75040d3",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "c2617f0bb23e4e2ba191871fc024bd98"
+      },
+      "puntos": [
+        [
+          80,
+          280
+        ],
+        [
+          80,
+          530
+        ]
+      ]
+    },
+    {
+      "id": "ab95bc1718f4415e891b2c8a010b7add",
+      "desde": {
+        "componente": "0cfc75f6508b427ca0227da366d927e9",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "568ef14a6baa45f39557cbffd7b9271c"
+      },
+      "puntos": [
+        [
+          400,
+          440
+        ],
+        [
+          400,
+          530
+        ]
+      ]
+    },
+    {
+      "id": "e55e53e2b2244b68b8dedd822c85c116",
+      "desde": {
+        "componente": "be9b348e423a4b4cbfd2ef59552e2d38",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "ea5942524c8041db9687c34e91db6e82"
+      },
+      "puntos": [
+        [
+          1100,
+          440
+        ],
+        [
+          1100,
+          530
+        ]
+      ]
+    },
+    {
+      "id": "6c748a759a4940a1b2f048730f2baa7e",
+      "desde": {
+        "union": "c2617f0bb23e4e2ba191871fc024bd98"
+      },
+      "hasta": {
+        "union": "568ef14a6baa45f39557cbffd7b9271c"
+      },
+      "puntos": [
+        [
+          80,
+          530
+        ],
+        [
+          400,
+          530
+        ]
+      ]
+    },
+    {
+      "id": "f04258498ed84442920948c933ba641e",
+      "desde": {
+        "union": "568ef14a6baa45f39557cbffd7b9271c"
+      },
+      "hasta": {
+        "union": "ea5942524c8041db9687c34e91db6e82"
+      },
+      "puntos": [
+        [
+          400,
+          530
+        ],
+        [
+          1100,
+          530
+        ]
+      ]
+    },
+    {
+      "id": "ca3cf19e73c74aacb3537b3516d7814f",
+      "desde": {
+        "componente": "fb447ef55c7f4b85b1c1ffbad75040d3",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "3ee1ac502c374169897a832bf57353f7"
+      },
+      "puntos": [
+        [
+          80,
+          200
+        ],
+        [
+          80,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "9371608340c34341b23784735f8762a7",
+      "desde": {
+        "componente": "a5cebd8cee48400e8c05c32dec152efb",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "a384c233282743998d4effadb49458ea"
+      },
+      "puntos": [
+        [
+          400,
           100
         ],
         [
-          740,
+          400,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "26c4bccc5e5344be8e5ce2869e0ed738",
+      "desde": {
+        "componente": "932da299c273446d84f09e95dc1b3b2d",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "64848300d6b5426fb9bd5da24c6bf9b2"
+      },
+      "puntos": [
+        [
+          1100,
           100
         ],
         [
-          740,
-          220
+          1100,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "70701c2b6c524b1591f4765040b826d3",
+      "desde": {
+        "union": "3ee1ac502c374169897a832bf57353f7"
+      },
+      "hasta": {
+        "union": "a384c233282743998d4effadb49458ea"
+      },
+      "puntos": [
+        [
+          80,
+          20
+        ],
+        [
+          400,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "6f8556fbafa64756a86a7c94f2ebbf74",
+      "desde": {
+        "union": "a384c233282743998d4effadb49458ea"
+      },
+      "hasta": {
+        "union": "64848300d6b5426fb9bd5da24c6bf9b2"
+      },
+      "puntos": [
+        [
+          400,
+          20
+        ],
+        [
+          1100,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "5ea631570095422894fb1ea7b5f417a8",
+      "desde": {
+        "componente": "a5cebd8cee48400e8c05c32dec152efb",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "25a63749601749dabbcd58294037ce60"
+      },
+      "puntos": [
+        [
+          400,
+          180
+        ],
+        [
+          400,
+          270
+        ]
+      ]
+    },
+    {
+      "id": "f0999e6b78a944cc8d5006373f4f06cc",
+      "desde": {
+        "componente": "0cfc75f6508b427ca0227da366d927e9",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "b1f1f1147c354dd189c69383d51f4a21"
+      },
+      "puntos": [
+        [
+          400,
+          360
+        ],
+        [
+          400,
+          270
+        ]
+      ]
+    },
+    {
+      "id": "4bac339518914fc9b1ec0c7fde905adc",
+      "desde": {
+        "componente": "cdb3a8d95e634c01b347d20c39488518",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "8af48d696b804591a0346811f4bafa27"
+      },
+      "puntos": [
+        [
+          580,
+          270
+        ],
+        [
+          580,
+          270
+        ]
+      ]
+    },
+    {
+      "id": "1af81773d74e487fb09c0dec494dd05a",
+      "desde": {
+        "union": "25a63749601749dabbcd58294037ce60"
+      },
+      "hasta": {
+        "union": "b1f1f1147c354dd189c69383d51f4a21"
+      },
+      "puntos": [
+        [
+          400,
+          270
+        ],
+        [
+          400,
+          270
+        ]
+      ]
+    },
+    {
+      "id": "cd9456e2a66e48e492a9ed83914838f1",
+      "desde": {
+        "union": "b1f1f1147c354dd189c69383d51f4a21"
+      },
+      "hasta": {
+        "union": "8af48d696b804591a0346811f4bafa27"
+      },
+      "puntos": [
+        [
+          400,
+          270
+        ],
+        [
+          580,
+          270
+        ]
+      ]
+    },
+    {
+      "id": "2f1ac056f382400eb9d5b5833dca57b7",
+      "desde": {
+        "componente": "932da299c273446d84f09e95dc1b3b2d",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "5287a946f4e04e768f560780ea09bd4a"
+      },
+      "puntos": [
+        [
+          1100,
+          180
+        ],
+        [
+          1100,
+          270
+        ]
+      ]
+    },
+    {
+      "id": "f2b5e1207ee74cb5b32aa0afbf3ce5dc",
+      "desde": {
+        "componente": "be9b348e423a4b4cbfd2ef59552e2d38",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "945f33098ae74c5e8fd3503059287e56"
+      },
+      "puntos": [
+        [
+          1100,
+          360
+        ],
+        [
+          1100,
+          270
+        ]
+      ]
+    },
+    {
+      "id": "90e8798080294514880b6b5d8f2ddb87",
+      "desde": {
+        "componente": "747d95211e794182b19b582465272ff4",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "3715529bdede48da8007c4311d72b88d"
+      },
+      "puntos": [
+        [
+          890,
+          270
+        ],
+        [
+          890,
+          270
+        ]
+      ]
+    },
+    {
+      "id": "d6f02d7be6904727894480b38b0d5c00",
+      "desde": {
+        "union": "3715529bdede48da8007c4311d72b88d"
+      },
+      "hasta": {
+        "union": "5287a946f4e04e768f560780ea09bd4a"
+      },
+      "puntos": [
+        [
+          890,
+          270
+        ],
+        [
+          1100,
+          270
+        ]
+      ]
+    },
+    {
+      "id": "c1ef06b4314f472a9529ad1174c6cd15",
+      "desde": {
+        "union": "5287a946f4e04e768f560780ea09bd4a"
+      },
+      "hasta": {
+        "union": "945f33098ae74c5e8fd3503059287e56"
+      },
+      "puntos": [
+        [
+          1100,
+          270
+        ],
+        [
+          1100,
+          270
+        ]
+      ]
+    },
+    {
+      "id": "dc2f58063dbc43abb2f1ea92d352a103",
+      "desde": {
+        "componente": "cdb3a8d95e634c01b347d20c39488518",
+        "puerto": "n"
+      },
+      "hasta": {
+        "union": "60ebebc855474f5bbf9c841eadae19b2"
+      },
+      "puntos": [
+        [
+          660,
+          270
+        ],
+        [
+          660,
+          270
+        ]
+      ]
+    },
+    {
+      "id": "4b72251df7f74ecf810ceddfcad475f4",
+      "desde": {
+        "componente": "747d95211e794182b19b582465272ff4",
+        "puerto": "p"
+      },
+      "hasta": {
+        "union": "039ad13b260342ed95020aaff700cb72"
+      },
+      "puntos": [
+        [
+          810,
+          270
+        ],
+        [
+          810,
+          270
+        ]
+      ]
+    },
+    {
+      "id": "2a63786bd1e746598f923c206165025e",
+      "desde": {
+        "union": "60ebebc855474f5bbf9c841eadae19b2"
+      },
+      "hasta": {
+        "union": "039ad13b260342ed95020aaff700cb72"
+      },
+      "puntos": [
+        [
+          660,
+          270
+        ],
+        [
+          810,
+          270
         ]
       ]
     }
   ],
-  "uniones": [],
+  "uniones": [
+    {
+      "id": "c2617f0bb23e4e2ba191871fc024bd98",
+      "posicion": [
+        80,
+        530
+      ]
+    },
+    {
+      "id": "568ef14a6baa45f39557cbffd7b9271c",
+      "posicion": [
+        400,
+        530
+      ]
+    },
+    {
+      "id": "ea5942524c8041db9687c34e91db6e82",
+      "posicion": [
+        1100,
+        530
+      ]
+    },
+    {
+      "id": "3ee1ac502c374169897a832bf57353f7",
+      "posicion": [
+        80,
+        20
+      ]
+    },
+    {
+      "id": "a384c233282743998d4effadb49458ea",
+      "posicion": [
+        400,
+        20
+      ]
+    },
+    {
+      "id": "64848300d6b5426fb9bd5da24c6bf9b2",
+      "posicion": [
+        1100,
+        20
+      ]
+    },
+    {
+      "id": "25a63749601749dabbcd58294037ce60",
+      "posicion": [
+        400,
+        270
+      ]
+    },
+    {
+      "id": "b1f1f1147c354dd189c69383d51f4a21",
+      "posicion": [
+        400,
+        270
+      ]
+    },
+    {
+      "id": "8af48d696b804591a0346811f4bafa27",
+      "posicion": [
+        580,
+        270
+      ]
+    },
+    {
+      "id": "5287a946f4e04e768f560780ea09bd4a",
+      "posicion": [
+        1100,
+        270
+      ]
+    },
+    {
+      "id": "945f33098ae74c5e8fd3503059287e56",
+      "posicion": [
+        1100,
+        270
+      ]
+    },
+    {
+      "id": "3715529bdede48da8007c4311d72b88d",
+      "posicion": [
+        890,
+        270
+      ]
+    },
+    {
+      "id": "60ebebc855474f5bbf9c841eadae19b2",
+      "posicion": [
+        660,
+        270
+      ]
+    },
+    {
+      "id": "039ad13b260342ed95020aaff700cb72",
+      "posicion": [
+        810,
+        270
+      ]
+    }
+  ],
   "etiquetas": [
     {
       "nombre": "g",
@@ -562,18 +1172,15 @@
   "variables": {},
   "osciloscopios": [
     {
-      "nombre": "Salida",
+      "nombre": "Tensión · 1",
       "senales": [
-        "v:a",
-        "v:b",
-        "i:L",
-        "i:Q1.canal",
-        "i:Q1.diodo",
-        "i:Q2.diodo",
-        "i:Q3.diodo",
-        "i:Q4.diodo",
-        "y:G1",
-        "y:G2"
+        "i:L"
+      ]
+    },
+    {
+      "nombre": "Tensión · 2",
+      "senales": [
+        "v@R"
       ]
     }
   ],
@@ -585,6 +1192,29 @@
   },
   "metadatos": {
     "origen": "puente_h.ksim",
-    "disposicion": "Cuadrícula con etiquetas de red; cruces sin unión no conectan"
+    "disposicion": "manual por topología: potencia y control separados",
+    "etiquetas_compactas": true,
+    "referencias_visuales": {
+      "g": [
+        100,
+        530
+      ]
+    },
+    "grupos": [
+      {
+        "texto": "PUENTE H · corriente bidireccional",
+        "posicion": [
+          100,
+          -90
+        ]
+      },
+      {
+        "texto": "PWM complementaria y tiempo muerto",
+        "posicion": [
+          120,
+          610
+        ]
+      }
+    ]
   }
 }

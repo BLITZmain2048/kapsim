@@ -2,7 +2,7 @@
 
 Generado por kapsim.catalogo. Cuadrícula de símbolos: 10 unidades. Parámetros y estados usan SI.
 
-## R — R
+## R — Resistencia
 
 Categoría: Pasivos. Constructor: basico.
 
@@ -17,7 +17,7 @@ Categoría: Pasivos. Constructor: basico.
 
 Medibles: Sin columna propia; utilice potenciales de red o medidores
 
-## C — C
+## C — Capacitor
 
 Categoría: Pasivos. Constructor: basico.
 
@@ -33,7 +33,7 @@ Categoría: Pasivos. Constructor: basico.
 
 Medibles: i:{nombre}
 
-## L — L
+## L — Inductor
 
 Categoría: Pasivos. Constructor: basico.
 
@@ -49,7 +49,7 @@ Categoría: Pasivos. Constructor: basico.
 
 Medibles: i:{nombre}
 
-## inercia — inercia
+## inercia — Inercia
 
 Categoría: Mecánica. Constructor: basico.
 
@@ -65,7 +65,7 @@ Categoría: Mecánica. Constructor: basico.
 
 Medibles: i:{nombre}
 
-## friccion — friccion
+## friccion — Fricción viscosa
 
 Categoría: Mecánica. Constructor: basico.
 
@@ -80,7 +80,7 @@ Categoría: Mecánica. Constructor: basico.
 
 Medibles: Sin columna propia; utilice potenciales de red o medidores
 
-## V — V
+## V — Fuente de tensión
 
 Categoría: Fuentes. Constructor: basico.
 
@@ -104,7 +104,7 @@ Categoría: Fuentes. Constructor: basico.
 
 Medibles: i:{nombre}
 
-## I — I
+## I — Fuente de corriente
 
 Categoría: Fuentes. Constructor: basico.
 
@@ -128,7 +128,7 @@ Categoría: Fuentes. Constructor: basico.
 
 Medibles: Sin columna propia; utilice potenciales de red o medidores
 
-## par — par
+## par — Fuente de par
 
 Categoría: Fuentes. Constructor: basico.
 
@@ -152,7 +152,7 @@ Categoría: Fuentes. Constructor: basico.
 
 Medibles: Sin columna propia; utilice potenciales de red o medidores
 
-## velocidad — velocidad
+## velocidad — Fuente de velocidad
 
 Categoría: Fuentes. Constructor: basico.
 
@@ -176,7 +176,7 @@ Categoría: Fuentes. Constructor: basico.
 
 Medibles: i:{nombre}
 
-## constante — constante
+## constante — Constante
 
 Categoría: Fuentes. Constructor: basico.
 
@@ -198,7 +198,7 @@ Categoría: Fuentes. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## interruptor — interruptor
+## interruptor — Interruptor ideal
 
 Categoría: Semiconductores. Constructor: basico.
 
@@ -216,7 +216,7 @@ Categoría: Semiconductores. Constructor: basico.
 
 Medibles: i:{nombre}
 
-## diodo — diodo
+## diodo — Diodo por tramos
 
 Categoría: Semiconductores. Constructor: basico.
 
@@ -233,25 +233,7 @@ Categoría: Semiconductores. Constructor: basico.
 
 Medibles: i:{nombre}
 
-## scr — scr
-
-Categoría: Semiconductores. Constructor: basico.
-
-| Puerto | Dominio | Dirección | Posición |
-|---|---|---|---|
-| p | electrico | bidireccional | (-40, 0) |
-| n | electrico | bidireccional | (40, 0) |
-| u0 | senal | entrada | (0, -40) |
-
-| Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
-|---|---|---|---|---|---|
-| Ron | real | ohm | 0 | 0 .. None | True |
-| Goff | real | S | 0 | 0 .. None | True |
-| Vf | real | V | 0 | 0 .. None | True |
-
-Medibles: i:{nombre}
-
-## igbt_canal — igbt_canal
+## scr — Tiristor SCR
 
 Categoría: Semiconductores. Constructor: basico.
 
@@ -269,7 +251,25 @@ Categoría: Semiconductores. Constructor: basico.
 
 Medibles: i:{nombre}
 
-## mosfet — mosfet
+## igbt_canal — Canal IGBT
+
+Categoría: Semiconductores. Constructor: basico.
+
+| Puerto | Dominio | Dirección | Posición |
+|---|---|---|---|
+| p | electrico | bidireccional | (-40, 0) |
+| n | electrico | bidireccional | (40, 0) |
+| u0 | senal | entrada | (0, -40) |
+
+| Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
+|---|---|---|---|---|---|
+| Ron | real | ohm | 0 | 0 .. None | True |
+| Goff | real | S | 0 | 0 .. None | True |
+| Vf | real | V | 0 | 0 .. None | True |
+
+Medibles: i:{nombre}
+
+## mosfet — MOSFET con diodo
 
 Categoría: Semiconductores. Constructor: semiconductor.
 
@@ -287,7 +287,7 @@ Categoría: Semiconductores. Constructor: semiconductor.
 
 Medibles: i:{nombre}.canal, i:{nombre}.diodo
 
-## igbt — igbt
+## igbt — IGBT con diodo
 
 Categoría: Semiconductores. Constructor: semiconductor.
 
@@ -372,7 +372,7 @@ Categoría: Mecánica. Constructor: basico.
 
 Medibles: i:{nombre}
 
-## amperimetro — amperimetro
+## amperimetro — Amperímetro
 
 Categoría: Medidores. Constructor: basico.
 
@@ -387,7 +387,7 @@ Categoría: Medidores. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## voltimetro — voltimetro
+## voltimetro — Voltímetro
 
 Categoría: Medidores. Constructor: basico.
 
@@ -402,7 +402,7 @@ Categoría: Medidores. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## sensor_velocidad — sensor_velocidad
+## sensor_velocidad — Sensor de velocidad
 
 Categoría: Medidores. Constructor: basico.
 
@@ -417,7 +417,7 @@ Categoría: Medidores. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## sensor_angulo — sensor_angulo
+## sensor_angulo — Sensor de ángulo
 
 Categoría: Medidores. Constructor: basico.
 
@@ -433,7 +433,7 @@ Categoría: Medidores. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## ganancia — ganancia
+## ganancia — Ganancia
 
 Categoría: Control. Constructor: basico.
 
@@ -448,7 +448,7 @@ Categoría: Control. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## suma — suma
+## suma — Suma
 
 Categoría: Control. Constructor: basico.
 
@@ -470,7 +470,7 @@ Categoría: Control. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## producto — producto
+## producto — Producto
 
 Categoría: Control. Constructor: basico.
 
@@ -485,7 +485,7 @@ Categoría: Control. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## integrador — integrador
+## integrador — Integrador continuo
 
 Categoría: Control. Constructor: basico.
 
@@ -500,7 +500,7 @@ Categoría: Control. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## transferencia — transferencia
+## transferencia — Función de transferencia
 
 Categoría: Control. Constructor: basico.
 
@@ -516,7 +516,7 @@ Categoría: Control. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## saturacion — saturacion
+## saturacion — Saturación
 
 Categoría: Control. Constructor: basico.
 
@@ -532,7 +532,7 @@ Categoría: Control. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## comparador — comparador
+## comparador — Comparador
 
 Categoría: Control. Constructor: basico.
 
@@ -547,7 +547,7 @@ Categoría: Control. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## pi — pi
+## pi — Regulador PI
 
 Categoría: Control. Constructor: basico.
 
@@ -572,7 +572,7 @@ Categoría: Control. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## integrador_discreto — integrador_discreto
+## integrador_discreto — Integrador discreto
 
 Categoría: Control. Constructor: basico.
 
@@ -590,7 +590,7 @@ Categoría: Control. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## transferencia_discreta — transferencia_discreta
+## transferencia_discreta — Transferencia discreta
 
 Categoría: Control. Constructor: basico.
 
@@ -608,7 +608,7 @@ Categoría: Control. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## zoh — zoh
+## zoh — Retención ZOH
 
 Categoría: Control. Constructor: basico.
 
@@ -625,7 +625,7 @@ Categoría: Control. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## retardo — retardo
+## retardo — Retardo de muestras
 
 Categoría: Control. Constructor: basico.
 
@@ -643,7 +643,7 @@ Categoría: Control. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## pwm — pwm
+## pwm — PWM por portadora
 
 Categoría: Control. Constructor: basico.
 
@@ -660,7 +660,7 @@ Categoría: Control. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## tiempo_muerto — tiempo_muerto
+## tiempo_muerto — Tiempo muerto
 
 Categoría: Control. Constructor: basico.
 
@@ -675,7 +675,7 @@ Categoría: Control. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## clarke — clarke
+## clarke — Clarke
 
 Categoría: Control. Constructor: basico.
 
@@ -692,26 +692,7 @@ Categoría: Control. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## park — park
-
-Categoría: Control. Constructor: basico.
-
-| Puerto | Dominio | Dirección | Posición |
-|---|---|---|---|
-| u0 | senal | entrada | (-40, 0) |
-| u1 | senal | entrada | (-40, 20) |
-| u2 | senal | entrada | (-40, 40) |
-| u3 | senal | entrada | (-40, 60) |
-| y | senal | salida | (40, 0) |
-
-| Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
-|---|---|---|---|---|---|
-| indice | entero | 1 | 0 | 0 .. 2 | True |
-| angulo | real | rad | 0 | None .. None | True |
-
-Medibles: y:{nombre}
-
-## inversa_park — inversa_park
+## park — Park
 
 Categoría: Control. Constructor: basico.
 
@@ -730,7 +711,26 @@ Categoría: Control. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## modulador_trifasico — modulador_trifasico
+## inversa_park — Park inversa
+
+Categoría: Control. Constructor: basico.
+
+| Puerto | Dominio | Dirección | Posición |
+|---|---|---|---|
+| u0 | senal | entrada | (-40, 0) |
+| u1 | senal | entrada | (-40, 20) |
+| u2 | senal | entrada | (-40, 40) |
+| u3 | senal | entrada | (-40, 60) |
+| y | senal | salida | (40, 0) |
+
+| Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
+|---|---|---|---|---|---|
+| indice | entero | 1 | 0 | 0 .. 2 | True |
+| angulo | real | rad | 0 | None .. None | True |
+
+Medibles: y:{nombre}
+
+## modulador_trifasico — Modulador trifásico
 
 Categoría: Control. Constructor: basico.
 
@@ -749,7 +749,7 @@ Categoría: Control. Constructor: basico.
 
 Medibles: y:{nombre}
 
-## pll — pll
+## pll — PLL SRF
 
 Categoría: Control. Constructor: basico.
 
@@ -793,7 +793,7 @@ Categoría: Control. Constructor: pr.
 
 Medibles: y:{nombre}
 
-## ventilador — ventilador
+## ventilador — Carga ventilador
 
 Categoría: Mecánica. Constructor: carga.
 
@@ -809,7 +809,7 @@ Categoría: Mecánica. Constructor: carga.
 
 Medibles: Sin columna propia; utilice potenciales de red o medidores
 
-## coulomb — coulomb
+## coulomb — Fricción de Coulomb
 
 Categoría: Mecánica. Constructor: carga.
 
@@ -842,7 +842,7 @@ Categoría: Mecánica. Constructor: reductor.
 
 Medibles: Sin columna propia; utilice potenciales de red o medidores
 
-## dc_fija — dc_fija
+## dc_fija — Máquina DC de flujo fijo
 
 Categoría: Máquinas. Constructor: maquina.
 
@@ -894,7 +894,7 @@ Categoría: Máquinas. Constructor: maquina.
 
 Medibles: y:{nombre}.par, y:{nombre}.velocidad, y:{nombre}.angulo_electrico, y:{nombre}.id, y:{nombre}.iq, y:{nombre}.ia, y:{nombre}.ib, y:{nombre}.ic, y:{nombre}.energia, y:{nombre}.perdidas, y:{nombre}.psi_d, y:{nombre}.psi_q
 
-## dc_campo — dc_campo
+## dc_campo — Máquina DC con campo
 
 Categoría: Máquinas. Constructor: maquina.
 
@@ -948,7 +948,7 @@ Categoría: Máquinas. Constructor: maquina.
 
 Medibles: y:{nombre}.par, y:{nombre}.velocidad, y:{nombre}.angulo_electrico, y:{nombre}.id, y:{nombre}.iq, y:{nombre}.ia, y:{nombre}.ib, y:{nombre}.ic, y:{nombre}.energia, y:{nombre}.perdidas, y:{nombre}.psi_d, y:{nombre}.psi_q
 
-## pmsm — pmsm
+## pmsm — Máquina PMSM
 
 Categoría: Máquinas. Constructor: maquina.
 
@@ -1002,7 +1002,7 @@ Categoría: Máquinas. Constructor: maquina.
 
 Medibles: y:{nombre}.par, y:{nombre}.velocidad, y:{nombre}.angulo_electrico, y:{nombre}.id, y:{nombre}.iq, y:{nombre}.ia, y:{nombre}.ib, y:{nombre}.ic, y:{nombre}.energia, y:{nombre}.perdidas, y:{nombre}.psi_d, y:{nombre}.psi_q
 
-## induccion — induccion
+## induccion — Máquina de inducción
 
 Categoría: Máquinas. Constructor: maquina.
 
@@ -1058,7 +1058,7 @@ Categoría: Máquinas. Constructor: maquina.
 
 Medibles: y:{nombre}.par, y:{nombre}.velocidad, y:{nombre}.angulo_electrico, y:{nombre}.id, y:{nombre}.iq, y:{nombre}.ia, y:{nombre}.ib, y:{nombre}.ic, y:{nombre}.energia, y:{nombre}.perdidas, y:{nombre}.psi_d, y:{nombre}.psi_q
 
-## sincrona — sincrona
+## sincrona — Máquina síncrona
 
 Categoría: Máquinas. Constructor: maquina.
 
@@ -1115,7 +1115,7 @@ Categoría: Máquinas. Constructor: maquina.
 
 Medibles: y:{nombre}.par, y:{nombre}.velocidad, y:{nombre}.angulo_electrico, y:{nombre}.id, y:{nombre}.iq, y:{nombre}.ia, y:{nombre}.ib, y:{nombre}.ic, y:{nombre}.energia, y:{nombre}.perdidas, y:{nombre}.psi_d, y:{nombre}.psi_q
 
-## bldc — bldc
+## bldc — Máquina BLDC
 
 Categoría: Máquinas. Constructor: maquina.
 
@@ -1172,7 +1172,7 @@ Categoría: Máquinas. Constructor: maquina.
 
 Medibles: y:{nombre}.par, y:{nombre}.velocidad, y:{nombre}.angulo_electrico, y:{nombre}.id, y:{nombre}.iq, y:{nombre}.ia, y:{nombre}.ib, y:{nombre}.ic, y:{nombre}.energia, y:{nombre}.perdidas, y:{nombre}.psi_d, y:{nombre}.psi_q, y:{nombre}.hall_a, y:{nombre}.hall_b, y:{nombre}.hall_c
 
-## sensor_maquina — sensor_maquina
+## sensor_maquina — Sensor de máquina
 
 Categoría: Medidores. Constructor: sensor.
 
@@ -1187,7 +1187,7 @@ Categoría: Medidores. Constructor: sensor.
 
 Medibles: y:{nombre}
 
-## hall — hall
+## hall — Sensores Hall
 
 Categoría: Medidores. Constructor: sensor.
 
@@ -1222,7 +1222,7 @@ Categoría: Extensiones. Constructor: externo.
 
 Medibles: Sin columna propia; utilice potenciales de red o medidores
 
-## tierra — tierra
+## tierra — Tierra eléctrica
 
 Categoría: Referencias. Constructor: referencia.
 
@@ -1235,13 +1235,29 @@ Categoría: Referencias. Constructor: referencia.
 
 Medibles: Sin columna propia; utilice potenciales de red o medidores
 
-## referencia_rotacional — referencia_rotacional
+## referencia_rotacional — Referencia mecánica
 
 Categoría: Referencias. Constructor: referencia.
 
 | Puerto | Dominio | Dirección | Posición |
 |---|---|---|---|
 | p | rotacional | bidireccional | (0, 0) |
+
+| Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
+|---|---|---|---|---|---|
+
+Medibles: Sin columna propia; utilice potenciales de red o medidores
+
+## osciloscopio — Osciloscopio
+
+Categoría: Medidores. Constructor: scope.
+
+| Puerto | Dominio | Dirección | Posición |
+|---|---|---|---|
+| u0 | senal | entrada | (-40, 0) |
+| u1 | senal | entrada | (-40, 20) |
+| u2 | senal | entrada | (-40, 40) |
+| u3 | senal | entrada | (-40, 60) |
 
 | Parámetro | Tipo | SI | Predeterminado | Rango | Expresión |
 |---|---|---|---|---|---|

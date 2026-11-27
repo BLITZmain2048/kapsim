@@ -1,0 +1,18 @@
+"""Contrato gráfico declarativo: variantes, glifos y legibilidad."""
+from kapsim.catalogo import CATALOGO
+from kapsim.catalogo.simbolos import simbolo
+
+def test_simbolos_de_potencia_y_control_sin_cajas_genericas():
+ for tipo in ('interruptor','mosfet','igbt','scr','diodo','V','I','transformador','acopladas','inercia','friccion','eje','reductor'):
+  assert len(simbolo(tipo))>=3,tipo
+ for tipo in CATALOGO:
+  for p in simbolo(tipo):
+   if p['tipo']=='texto':assert p.get('tamano',11)>=9
+ assert CATALOGO['R'].nombre=='Resistencia'
+
+def test_fuentes_y_maquinas_variantes_del_catalogo():
+ assert any(p.get('texto')=='+' for p in simbolo('V',p={'onda':'dc'}))
+ assert any(p.get('texto')=='~' for p in simbolo('V',p={'onda':'seno_pico'}))
+ assert not any(p['tipo']=='arco' for p in simbolo('V',p={'_controlada':True}))
+ assert any(p.get('texto')=='G 3~' for p in simbolo('sincrona',p={'_glifo':'G 3~'}))
+ for tipo,glifo in [('ganancia','K'),('integrador','1/s'),('pi','PI'),('retardo','z⁻¹'),('pll','PLL')]:assert any(p.get('texto')==glifo for p in simbolo(tipo))
