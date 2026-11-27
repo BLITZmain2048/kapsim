@@ -130,7 +130,12 @@ class Ventana(QMainWindow):
     def titulo(self):
         nombre=self.sesion.archivo.name if self.sesion.archivo else 'Sin título';self.setWindowTitle(nombre+(' *' if not self.sesion.pila.isClean() else '')+' — KAPSIM · Editor')
     def actualizar(self):
-        self._error_motor=None;self.actualizar_migas()
+        # --- mejora/editor ---
+        if getattr(self,'_raiz_error',None) is not self.sesion.raiz:
+            self._error_motor=None
+            self._raiz_error=None
+        self.resaltar_errores()
+        # --- fin mejora/editor ---
         self.actualizar_migas()
         if hasattr(self,'central') and self.sesion.doc.componentes:self.central.setCurrentIndex(0)
         self.titulo();self.estado_numero.setText(f'{len(self.sesion.doc.componentes)} componentes');self.inspeccionar();self.timer_problemas.start()
@@ -231,18 +236,67 @@ class Ventana(QMainWindow):
 
     def validar_en_vivo(self):
         self.problemas.clear();errores=self.sesion.problemas()
-        motor=getattr(self,'_error_motor',None)
-        if motor:errores.append(('Motor: '+motor[0],motor[1][0] if motor[1] else None))
         for texto,id in errores:i=QListWidgetItem('⚠ '+texto);i.setData(Qt.UserRole,id);self.problemas.addItem(i)
-        if not errores:self.problemas.addItem('Sin problemas de documento. La topología se comprueba al compilar en el motor.')
-        self.dock_problemas.setWindowTitle(f'Problemas ({len(errores)})')
-        if errores:
+        # --- mejora/editor ---
+        total=len(errores)+(self.agregar_error_motor() if self._error_motor else 0)
+        if not total:self.problemas.addItem('Sin problemas de documento. La topología se comprueba al compilar en el motor.')
+        self.dock_problemas.setWindowTitle(f'Problemas ({total})')
+        if total:
+        # --- fin mejora/editor ---
             estaba_visible=self.dock_problemas.isVisible();self.dock_problemas.show()
             if not estaba_visible:self.resizeDocks([self.dock_problemas],[120],Qt.Vertical)
         else:self.dock_problemas.hide()
+    # --- mejora/editor ---
+    def agregar_error_motor(self):
+        texto,ubicaciones=self._error_motor
+        for u in ubicaciones or [None]:
+            item=QListWidgetItem('Motor: '+texto+(' · '+u.texto if u and u.ruta else ''))
+            if u:
+                item.setData(Qt.UserRole,u.id)
+                item.setData(Qt.UserRole+1,list(u.ruta))
+            self.problemas.addItem(item)
+        return len(ubicaciones) or 1
+
+    def mostrar_error_motor(self,texto,documento=None):
+        from .navegacion import inventario,localizar_error
+        modelo=self.sesion.raiz
+        actuales={(u.id,u.nombre):u for u,_ in inventario(modelo)}
+        ubicaciones=[actuales[u.id,u.nombre] for u in localizar_error(texto,documento or modelo)
+                     if (u.id,u.nombre) in actuales]
+        self._raiz_error=modelo
+        self._error_motor=(texto,ubicaciones)
+        self.problemas.clear()
+        self.agregar_error_motor()
+        self.dock_problemas.show()
+        self.resizeDocks([self.dock_problemas],[120],Qt.Vertical)
+        self.dock_problemas.setWindowTitle('Problemas del motor')
+        if ubicaciones:self.ir_a_componente(ubicaciones[0].ruta,ubicaciones[0].id)
+        self.resaltar_errores()
+
+    def resaltar_errores(self):
+        escena=self.lienzo.escena
+        anteriores=getattr(escena,'errores',set())
+        motor=getattr(self,'_error_motor',None)
+        escena.errores={u.id for u in motor[1] if u.ruta==tuple(self.sesion.ruta)} if motor else set()
+        for id in anteriores | escena.errores:
+            if id in escena.componentes:escena.componentes[id].update()
+
+    def ir_a_componente(self,ruta,id):
+        if list(ruta)!=self.sesion.ruta:
+            try:self.sesion.navegar(ruta)
+            except StopIteration:return
+            self.lienzo.ajustar()
+        item=self.lienzo.escena.componentes.get(id)
+        if item:
+            self.lienzo.seleccionar([id])
+            self.lienzo.ensureVisible(item,80,80)
+
     def seleccionar_problema(self,item):
         id=item.data(Qt.UserRole)
-        if id and id in self.lienzo.escena.componentes:self.lienzo.seleccionar([id]);self.lienzo.ensureVisible(self.lienzo.escena.componentes[id],80,80)
+        if id:
+            ruta=item.data(Qt.UserRole+1)
+            self.ir_a_componente(self.sesion.ruta if ruta is None else ruta,id)
+    # --- fin mejora/editor ---
     def etiqueta(self,extremo):
         dom=dominio_extremo(self.sesion.doc,extremo) or 'electrico';nombre,ok=QInputDialog.getText(self,'Etiqueta de nodo','Nombre de red ('+dom+', local; global:nombre para alcance global)')
         if ok and nombre:
