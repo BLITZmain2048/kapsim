@@ -283,3 +283,12 @@ topologías inválidas conservan el error y la consistencia completa de respaldo
 El FOC puede elegir modos distintos a corriente cero por redondeo (§II.5.2):
 conserva flancos y relojes, pero no promete identidad literal de la bitácora.
 El informe de fase 3 cuantifica la excepción y mantiene visibles los conteos.
+
+En v0.3.1 la proyección lineal tiene una ruta directa sin Newton, con factores
+de rango reutilizables para índice 2. El paso lineal cachea h exacto, sin
+segunda corrección. Se conservan pivotes, precisión extendida y comprobación
+de RHS inconsistente. LU conserva patrones no nulos y el respaldo los copia.
+El residual Newton de un candidato aceptado se conserva sólo para el mismo
+punto en la siguiente iteración. La estimación temporal de raíces mantiene
+la cara negativa y requiere integrar hasta el evento. Los riesgos y sus
+regresiones están en el informe de fase 3, etapa 2 y RENDIMIENTO.md.

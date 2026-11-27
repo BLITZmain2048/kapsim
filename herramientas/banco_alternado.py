@@ -36,9 +36,16 @@ def biblioteca(version,destino):
         patron=r'((?:static )?(?:double|void) '+nombre+r'\([^{}]*\)\s*\{)'
         s,n=re.subn(patron,lambda m:m[1]+f'\n ks_etapa[{indice}]++;',s,count=1)
         if n:s='extern unsigned long long ks_etapa[3];\n'+s;p.write_text(s,'utf-8')
+    # La consistencia completa también evalúa un residual: no confundir
+    # ausencia de la proyección rápida en v0.2 con cero evaluaciones.
+    p=src/'numerico.c';s=p.read_text('utf-8')
+    import re
+    patron=r'(static double residuo_inicial\([^{}]*\)\s*\{)'
+    s,n=re.subn(patron,lambda m:m[1]+'\n ks_etapa_iniciales++;',s,count=1);assert n
+    p.write_text('extern unsigned long long ks_etapa_iniciales;\n'+s,'utf-8')
     p=src/'lineal.c';s=p.read_text('utf-8');ancla='static int factorizar(Lineal *s,const double *a,int n) {';assert ancla in s
     s='extern double ks_etapa_flops;\n'+s.replace(ancla,ancla+'\n ks_etapa_flops+=(double)n*n*n/3;');p.write_text(s,'utf-8')
-    (src/'metricas_etapa.c').write_text('#include "interno.h"\nunsigned long long ks_etapa[3];double ks_etapa_flops;\nKS_API void ks_metricas_etapa(unsigned long long *p,double *f){memcpy(p,ks_etapa,sizeof(ks_etapa));*f=ks_etapa_flops;}\n','utf-8')
+    (src/'metricas_etapa.c').write_text('#include "interno.h"\nunsigned long long ks_etapa[3],ks_etapa_iniciales;double ks_etapa_flops;\nKS_API unsigned long long ks_metricas_iniciales(void){return ks_etapa_iniciales;}\nKS_API void ks_metricas_etapa(unsigned long long *p,double *f){memcpy(p,ks_etapa,sizeof(ks_etapa));*f=ks_etapa_flops;}\n','utf-8')
     gcc=shutil.which('gcc') or r'C:\Program Files (x86)\GFortran\13.2\x64\bin\gcc.exe'
     env=os.environ.copy();env['PATH']=str(Path(gcc).parent)+os.pathsep+env['PATH'];tmp=destino/'_temporales';tmp.mkdir();env.update(TMP=str(tmp),TEMP=str(tmp))
     lib=destino/'instrumentada.dll'

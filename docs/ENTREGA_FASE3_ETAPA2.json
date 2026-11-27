@@ -1,0 +1,15 @@
+{
+  "version": "0.3.1",
+  "sha256_externos": {
+    "03_entregables/INFORME_FASE3_ETAPA2.md": "01073c154ede2c60ea2bdf5e70a2e9b02e449b5a12698f7a1e2cabea56f1dd96",
+    "03_entregables/kapsim_fase3_etapa2/SHA256.json": "2f110431f9a150a602bbf8937a63075bb5e5e8ca8d3cad53dc862c96011ac205",
+    "04_notas/FASE3_BITACORA.md": "2463101e3eec2ef889ed274bd6b0ed11a3a72ddf514874525fc69259fe0fdee8",
+    "02_trabajo/fase3/etapa2/antes/alternado.json": "86d117fa0da903e0b2f40cfe093087a1fbc1c008e2dbcc6a7bfc4cec5b28c236",
+    "02_trabajo/fase3/etapa2/definitivo/alternado.json": "3cbf645088410680946d1dbb8198c6ee39fd9ef51137ff728dfc5b9ed12b5e55",
+    "02_trabajo/fase3/etapa2/contadores_completos/contadores.json": "07c8848f63a0272e767022e2506cf4c530853839fa1edbb8a6826072191e0123"
+  },
+  "pruebas_python": 152,
+  "C": 3,
+  "adversos": 22,
+  "canales": 33
+}

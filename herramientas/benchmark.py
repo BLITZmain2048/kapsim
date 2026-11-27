@@ -95,6 +95,8 @@ def trabajador(args):
         if hasattr(_lib,'ks_metricas_etapa'):
             mc=(ct.c_uint64*3)();fl=ct.c_double();_lib.ks_metricas_etapa.argtypes=[ct.POINTER(ct.c_uint64),ct.POINTER(ct.c_double)];_lib.ks_metricas_etapa(mc,ct.byref(fl))
             detalle.update(residuales_paso=int(mc[0]),residuales_algebraicos=int(mc[1]),evaluaciones_no_lineales=int(mc[2]),flops_lu_estimados=fl.value)
+        if hasattr(_lib,'ks_metricas_iniciales'):
+            _lib.ks_metricas_iniciales.restype=ct.c_uint64;detalle['residuales_inicializacion']=int(_lib.ks_metricas_iniciales())
         detalle['factorizaciones_reales']=detalle['lu_reales']+detalle['rango']
         datos=np.column_stack([r['t'],r['lado']]+[r['v:p']-r['v:n'] if n=='bus' else r[n] for n in canales])
         salida=Path(args.salida);salida.parent.mkdir(parents=True,exist_ok=True)

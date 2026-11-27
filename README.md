@@ -136,3 +136,13 @@ Use un destino nuevo para conservar las entregas anteriores. La batería de
 cierre contiene 148 pruebas Python y tres ejecutables C; el revisor añade 22
 casos adversos. El informe cuantifica las diferencias de eventos a corriente
 cero y el rendimiento, sin afirmar igualdad literal de bitácoras.
+
+## Rendimiento v0.3.1
+
+Desde esta carpeta, `python -B herramientas/benchmark.py alternado --etiqueta
+etapa2/otra_corrida --pares 3` compara v0.2.0 y los fuentes actuales en procesos
+nuevos intercalados, con prioridad/afinidad registradas. No reemplaza la
+referencia inmutable. `--version-actual 1ec07ff` permite medir v0.3.0.
+La batería actual tiene 152 pruebas Python y tres ejecutables C, más 22 casos
+adversos del revisor. Consulte [el informe de etapa 2](../../03_entregables/INFORME_FASE3_ETAPA2.md)
+y [la documentación numérica](docs/RENDIMIENTO.md).
