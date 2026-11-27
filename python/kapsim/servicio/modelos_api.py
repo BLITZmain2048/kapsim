@@ -40,13 +40,19 @@ def ruta_segura(raiz, nombre):
 
 def listar_modelos(raiz, limite, offset):
     """Solo inventaría archivos reales. No recorre enlaces ni junctions."""
+    def real(ruta):
+        try:
+            return ruta.resolve() == ruta
+        except (OSError, RuntimeError, ValueError):
+            return False
+
     modelos = []
     for carpeta, directorios, archivos in os.walk(raiz, followlinks=False):
         padre = Path(carpeta)
         directorios[:] = sorted(
             nombre for nombre in directorios
             if not nombre.startswith('.') and (padre != raiz or nombre.casefold() != 'simulaciones')
-            and (padre / nombre).resolve() == padre / nombre
+            and real(padre / nombre)
         )
         for nombre in sorted(archivos):
             if not nombre.startswith('.') and nombre.lower().endswith('.kapsim'):

@@ -124,8 +124,9 @@ def _trabajador(documento,ruta,cola,cancelar,fallo_prueba=False):
 class Gestor:
     """Cola acotada de procesos spawn; una DLL fallida no afecta al proceso padre."""
     # --- mejora/api ---
-    def __init__(self,directorio=None,simultaneas=2,max_cola=32,max_duracion=300,*,documento_en_disco=False):
+    def __init__(self,directorio=None,simultaneas=2,max_cola=32,max_duracion=300,*,documento_en_disco=False,lanzador=None):
         self._documento_en_disco=documento_en_disco
+        self._lanzador=lanzador
         # --- mejora/api ---
         if type(simultaneas) is not int or not 1<=simultaneas<=16:raise ValueError('simultaneas fuera de rango')
         self.directorio=Path(directorio or directorio_predeterminado()).resolve();self.directorio.mkdir(parents=True,exist_ok=True)
@@ -199,9 +200,20 @@ class Gestor:
                 activos=sum(x['estado']=='ejecutando' for x in self.trabajos.values())
                 for x in list(self.trabajos.values()):
                     if x['estado']=='pendiente' and activos<self.simultaneas:
-                        x['cola']=self.ctx.Queue(maxsize=16);x['cancelar']=self.ctx.Event()
-                        x['proceso']=self.ctx.Process(target=_trabajador,args=(x['documento'],str(x['ruta']),x['cola'],x['cancelar'],x['fallo']))
-                        x['inicio']=time.monotonic();x['estado']='ejecutando';x['proceso'].start();activos+=1
+                        # --- mejora/api ---
+                        try:
+                            if self._lanzador is None:
+                                x['cola']=self.ctx.Queue(maxsize=16);x['cancelar']=self.ctx.Event()
+                                x['proceso']=self.ctx.Process(target=_trabajador,args=(x['documento'],str(x['ruta']),x['cola'],x['cancelar'],x['fallo']))
+                            else:
+                                x['cola'],x['cancelar'],x['proceso']=self._lanzador(x['ruta'],x['fallo'])
+                            x['inicio']=time.monotonic();x['proceso'].start()
+                        except (OSError, ValueError, TypeError, RuntimeError):
+                            self._terminar(x)
+                            x.update(estado='error',error='No se pudo iniciar el proceso trabajador')
+                            continue
+                        x['estado']='ejecutando';activos+=1
+                        # --- mejora/api ---
                     if x['estado']!='ejecutando':continue
                     for _ in range(32):
                         try:m=x['cola'].get_nowait()

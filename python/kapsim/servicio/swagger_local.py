@@ -247,8 +247,10 @@ def montar_documentacion(app):
         return Response(_JS, media_type='application/javascript', headers=_CABECERAS)
 
     def servir(archivo):
+        mime = 'application/javascript' if archivo.suffix == '.js' else 'text/css'
+
         def cargar():
-            return FileResponse(archivo, headers=_CABECERAS)
+            return FileResponse(archivo, media_type=mime, headers=_CABECERAS)
         return cargar
 
     for nombre, recurso in archivos.items():

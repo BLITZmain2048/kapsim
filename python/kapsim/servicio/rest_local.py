@@ -13,7 +13,7 @@ import secrets
 
 from fastapi import Body, FastAPI, Path as ParamRuta, Query, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 import numpy as np
 from starlette.exceptions import HTTPException
 
@@ -117,14 +117,15 @@ def contrato(ejemplo, codigo=200, *errores):
 
 
 def crear_app(directorio, *, token=None, simultaneas=2, max_cola=32,
-              max_duracion=300, max_bytes=1024 * 1024, ejemplos=None):
+              max_duracion=300, max_bytes=1024 * 1024, ejemplos=None, lanzador=None):
     """Construye una aplicación autenticada con límites y rutas de trabajo locales."""
     raiz = Path(directorio).resolve()
     empaquetados = Path(__file__).resolve().parents[1] / 'ejemplos'
     carpeta_ejemplos = Path(ejemplos or (
         empaquetados if empaquetados.is_dir() else Path(__file__).resolve().parents[3] / 'examples'
     ))
-    gestor = Gestor(raiz / 'simulaciones', simultaneas, max_cola, max_duracion, documento_en_disco=True)
+    gestor = Gestor(raiz / 'simulaciones', simultaneas, max_cola, max_duracion,
+                    documento_en_disco=True, lanzador=lanzador)
     limites = {'simultaneas': simultaneas, 'max_cola': max_cola,
                'segundos': max_duracion, 'bytes': max_bytes}
 
@@ -291,7 +292,8 @@ def crear_app(directorio, *, token=None, simultaneas=2, max_cola=32,
                           nombres=nombres, unidades=r.unidades, eventos=r.eventos)
         unidades = {s: r.unidades[s] for s in r.nombres if s in r.unidades}
         if formato == 'json':
-            return {'senales': r.nombres, 'unidades': unidades, 'datos': r.datos.tolist(), 'eventos': r.eventos}
+            return JSONResponse({'senales': r.nombres, 'unidades': unidades,
+                                 'datos': r.datos.tolist(), 'eventos': r.eventos})
         if formato == 'csv':
             f = io.StringIO()
             w = csv.writer(f)

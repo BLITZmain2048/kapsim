@@ -88,7 +88,12 @@ def ejecutar(directorio, puerto=8765, simultaneas=2, *, controlado=False):
                 listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
             listener.bind(('127.0.0.1', puerto))
             puerto_real = listener.getsockname()[1]
-            app = crear_app(directorio, simultaneas=simultaneas)
+            lanzador = None
+            if os.name == 'nt':
+                from .trabajador_api import preparar_trabajador
+
+                lanzador = preparar_trabajador
+            app = crear_app(directorio, simultaneas=simultaneas, lanzador=lanzador)
             servidor = ServidorLocal(app, directorio, f'http://127.0.0.1:{puerto_real}', controlado)
             try:
                 servidor.run(sockets=[listener])
