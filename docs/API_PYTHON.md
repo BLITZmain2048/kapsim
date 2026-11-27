@@ -44,3 +44,70 @@ Los tipos, parámetros, unidades, puertos y símbolos se consultan en `kapsim.ca
 Formato v2: `modelo.agrupar(['R1','C1'], 'Carga')` devuelve el id de subsistema. `modelo.subsistema('Carga')` ofrece una vista enlazada de su contenido; `modelo.parametro('Carga/R1.R', '100*k')` edita una hoja por ruta. `modelo.desagrupar('Carga')` elimina un nivel. La máscara del padre prevalece sobre valores locales y usa el mismo evaluador seguro; no se ejecuta código. `modelo.etiqueta('red','R1.p',alcance='global')` declara alcance explícito.
 
 `gestor.parcial(id, desde=0, max_filas=8192)` devuelve `(Resultado|None, siguiente_fila)`. Repetir con el cursor devuelto reconstruye el historial original, incluidas caras simultáneas. El flujo puede no contener todavía filas; consulte estado antes de considerarlo terminado.
+
+## Cliente oficial para el servidor local
+
+`kapsim.cliente.Cliente` usa httpx para HTTP y websockets para los flujos.
+Está disponible con el extra `kapsim[api]`. Inicia primero el servicio desde
+**Herramientas → API** o desde la CLI. Consulta [Primeros pasos](API_PRIMEROS_PASOS.md).
+
+```python
+from pathlib import Path
+from kapsim.cliente import Cliente
+
+with Cliente() as api:
+    print(api.salud(), api.info())
+    print(len(api.catalogo()))
+    print(api.modelos())
+    doc = api.ejemplo("buck")
+    assert api.validar(doc)["valido"]
+    res = api.simular(doc, parametros={"L.L": 1e-3}, senales=["v:out"])
+    print(res.nombres, res.unidades, res.datos.shape)
+
+    # La cadena es una ruta en el directorio del servidor.
+    # El objeto Path indica un archivo JSON que lee este cliente.
+    local = Path("examples/buck.kapsim")
+    id = api.simular(local, esperar=False)
+    print(api.progreso(id))
+    completo = api.esperar(id, tiempo_espera=60)
+```
+
+Sin credenciales explícitas, `Cliente()` busca `.perfil/sesion.json` y
+`datos_api/.perfil/sesion.json` en el directorio actual y sus padres.
+Puedes indicar `Cliente(sesion=...)`, `Cliente(directorio=...)` o
+`KAPSIM_SESION`. También se admite `Cliente(url, token)`. Una conexión
+abierta con descubrimiento vuelve a leer el token si se regenera en el
+mismo servidor.
+
+`simular` y `validar` aceptan un diccionario, `Documento`, `Modelo`, `Path`
+local o una cadena de ruta relativa en el servidor. `archivo="sub/buck.kapsim"`
+equivale a la ruta relativa. `simular(..., esperar=False)` devuelve el id.
+Usa `resultados(id)` para descargar el último resultado y `cancelar(id)` para
+terminar un trabajo. `puntos=0` conserva todas las filas. `tiempo_limite` es
+el plazo del servidor y `tiempo_espera` es el plazo del cliente.
+
+```python
+def observar(mensaje):
+    if mensaje["tipo"] == "progreso":
+        print(mensaje["estado"], mensaje["progreso"])
+    else:
+        print(mensaje["desde_fila"], mensaje["datos"].shape)
+
+with Cliente() as api:
+    doc = api.ejemplo("buck")
+    resultado = api.simular(doc, callback=observar, tiempo_espera=60)
+    resultados = api.barrido(doc, {"L.L": [0.5e-3, 1e-3, 2e-3]},
+                             senales=["v:out"])
+```
+
+También se puede usar `transmitir(id, observar)` sobre una simulación ya
+encolada. Los bloques contienen datos NumPy, nombres, unidades y el índice
+inicial. Los resultados del barrido llevan `parametros_barrido` y se devuelven
+en orden cartesiano. Con `esperar=False` se obtienen los identificadores.
+
+Captura `ErrorAPI` como base. `ErrorSesion` y `ErrorConexion` identifican
+problemas de descubrimiento o transporte. `ErrorAutenticacion`,
+`ErrorPeticion`, `ErrorRecurso` y `ErrorEstado` exponen `status`, `campo`
+y `causa` HTTP. `ErrorSimulacion`, `SimulacionCancelada` y `TiempoAgotado`
+indican el desenlace del trabajador. `ErrorEspera` indica un plazo del
+cliente y conserva el `id` del trabajo.
