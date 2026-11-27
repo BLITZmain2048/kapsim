@@ -1,0 +1,290 @@
+"""Editor de escritorio 4B: biblioteca, inspector, problemas y persistencia local."""
+from pathlib import Path
+import copy,json,re,uuid,math
+from datetime import datetime,timezone
+from PySide6.QtCore import Qt,QTimer,QSettings,QMimeData,QSize
+from PySide6.QtGui import QAction,QKeySequence,QDrag,QShortcut
+from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QDockWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QLineEdit,QLabel,QTreeWidget,QTreeWidgetItem,QListWidget,QListWidgetItem,QScrollArea,QFileDialog,QMessageBox,QInputDialog,QDialog,QDialogButtonBox,QPlainTextEdit,QComboBox,QCheckBox,QSpinBox,QToolBar)
+from ..catalogo import CATALOGO,obtener
+from ..modelo.documento import Documento,parametros,validar
+from ..modelo.expresiones import Expresiones
+from ..modelo.netlist import importar
+from .documento import Sesion,guardar_borrador,carpeta_local,dominio_extremo
+from .lienzo import Lienzo,MIME
+from .tema import icono,aplicar_tema
+
+class Biblioteca(QTreeWidget):
+    def __init__(self,parent=None):
+        super().__init__(parent);self.setHeaderHidden(True);self.setDragEnabled(True);self.setAlternatingRowColors(False);categorias={}
+        for d in CATALOGO.values():
+            if d.categoria not in categorias:categorias[d.categoria]=QTreeWidgetItem(self,[d.categoria])
+            i=QTreeWidgetItem(categorias[d.categoria],[d.identificador+' · '+d.nombre]);i.setData(0,Qt.UserRole,d.identificador);i.setToolTip(0,', '.join(p.nombre+' ['+p.unidad+']' for p in d.parametros))
+        self.expandAll()
+    def filtrar(self,texto):
+        texto=texto.casefold()
+        for j in range(self.topLevelItemCount()):
+            c=self.topLevelItem(j);visible=False
+            for k in range(c.childCount()):
+                i=c.child(k);ver=texto in (i.text(0)+' '+c.text(0)).casefold();i.setHidden(not ver);visible|=ver
+            c.setHidden(not visible)
+    def startDrag(self,acciones):
+        i=self.currentItem();tipo=i.data(0,Qt.UserRole) if i else None
+        if not tipo:return
+        mime=QMimeData();mime.setData(MIME,tipo.encode());drag=QDrag(self);drag.setMimeData(mime);drag.exec(Qt.CopyAction)
+
+class Ventana(QMainWindow):
+    def __init__(self,archivo=None,*,directorio=None,recuperar=True):
+        super().__init__();self.setObjectName('KAPSIMEditor');self.resize(1400,900);self.sesion=Sesion(self);self.ruta_config=Path(directorio or carpeta_local());self.ruta_config.mkdir(parents=True,exist_ok=True)
+        self.preferencias=QSettings(str(self.ruta_config/'preferencias.ini'),QSettings.IniFormat);self.oscuro=self.preferencias.value('oscuro',True,type=bool);self._cerrar_sin_preguntar=False;self._actualizando=False
+        self.recuperacion=self.ruta_config/'recuperacion';self.recuperacion.mkdir(exist_ok=True);self.archivo_recuperacion=self.recuperacion/('sesion_'+uuid.uuid4().hex+'.kapsim')
+        self.lienzo=Lienzo(self.sesion,self);self.setCentralWidget(self.lienzo);self.acciones={};self.crear_biblioteca();self.crear_inspector();self.crear_problemas();self.crear_acciones();self.crear_menus()
+        self.estado_xy=QLabel('x: 0 · y: 0');self.estado_zoom=QLabel('100 %');self.estado_numero=QLabel('0 componentes');self.statusBar().addWidget(self.estado_xy,1);self.statusBar().addPermanentWidget(self.estado_numero);self.statusBar().addPermanentWidget(self.estado_zoom)
+        self.lienzo.coordenadas.connect(lambda x,y:self.estado_xy.setText(f'x: {x:.0f} · y: {y:.0f}'))
+        self.lienzo.zoomCambiado.connect(lambda z:self.estado_zoom.setText(f'{z*100:.0f} %'));self.lienzo.etiquetaSolicitada.connect(self.etiqueta)
+        self.lienzo.escena.selectionChanged.connect(self.inspeccionar);self.sesion.cambiado.connect(self.actualizar);self.sesion.pila.cleanChanged.connect(self.titulo);self.sesion.aviso.connect(self.aviso)
+        self.timer_problemas=QTimer(self);self.timer_problemas.setSingleShot(True);self.timer_problemas.setInterval(120);self.timer_problemas.timeout.connect(self.validar_en_vivo)
+        self.timer_guardado=QTimer(self);self.timer_guardado.setInterval(30000);self.timer_guardado.timeout.connect(self.autoguardar);self.timer_guardado.start()
+        self.tema(self.oscuro);self.actualizar();self.cargar_recientes()
+        geometria=self.preferencias.value('geometria')
+        if geometria:self.restoreGeometry(geometria)
+        if archivo:self.abrir_archivo(archivo,confirmar=False)
+        elif recuperar:QTimer.singleShot(0,self.ofrecer_recuperacion)
+    def dock(self,titulo,widget,area):
+        d=QDockWidget(titulo,self);d.setObjectName(titulo);d.setWidget(widget);d.setMinimumWidth(245);self.addDockWidget(area,d);return d
+    def crear_biblioteca(self):
+        panel=QWidget();v=QVBoxLayout(panel);v.setContentsMargins(10,10,10,10);self.busqueda=QLineEdit();self.busqueda.setPlaceholderText('Buscar componente…');v.addWidget(self.busqueda);self.biblioteca=Biblioteca();v.addWidget(self.biblioteca);self.busqueda.textChanged.connect(self.biblioteca.filtrar)
+        self.biblioteca.itemDoubleClicked.connect(lambda i,col:self.insertar(i.data(0,Qt.UserRole)) if i.data(0,Qt.UserRole) else None)
+        self.dock_biblioteca=self.dock('Biblioteca',panel,Qt.LeftDockWidgetArea)
+    def crear_inspector(self):
+        self.panel_inspector=QWidget();self.formulario=QFormLayout(self.panel_inspector);self.formulario.setContentsMargins(12,12,12,12);self.formulario.setSpacing(9);self.formulario.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        self.scroll_inspector=QScrollArea();self.scroll_inspector.setWidgetResizable(True);self.scroll_inspector.setWidget(self.panel_inspector);self.campos={};self.dock_inspector=self.dock('Propiedades',self.scroll_inspector,Qt.RightDockWidgetArea)
+    def crear_problemas(self):
+        self.problemas=QListWidget();self.problemas.itemClicked.connect(self.seleccionar_problema);self.dock_problemas=self.dock('Problemas',self.problemas,Qt.BottomDockWidgetArea);self.dock_problemas.setMinimumHeight(110)
+    def accion(self,clave,texto,atajo,funcion,imagen=None):
+        a=QAction(icono(imagen or clave),texto,self)
+        if atajo:
+            if atajo in ('R','M','W','F','L','Delete','Escape'):
+                directo=QShortcut(QKeySequence(atajo),self.lienzo);directo.setContext(Qt.WidgetWithChildrenShortcut);directo.activated.connect(funcion);a.setToolTip(texto+' ('+atajo+')')
+            else:a.setShortcut(QKeySequence(atajo));a.setShortcutContext(Qt.WindowShortcut)
+        a.triggered.connect(funcion);self.acciones[clave]=a;return a
+    def crear_acciones(self):
+        self.accion('nuevo','Nuevo','Ctrl+N',self.nuevo);self.accion('abrir','Abrir…','Ctrl+O',self.abrir_dialogo);self.accion('guardar','Guardar','Ctrl+S',self.guardar)
+        self.accion('guardar_como','Guardar como…','Ctrl+Shift+S',lambda:self.guardar(como=True),'guardar')
+        self.accion('importar','Importar .ksim…',None,self.importar_dialogo,'abrir')
+        self.acciones['deshacer']=self.sesion.pila.createUndoAction(self,'Deshacer');self.acciones['deshacer'].setShortcut(QKeySequence.Undo)
+        self.acciones['rehacer']=self.sesion.pila.createRedoAction(self,'Rehacer');self.acciones['rehacer'].setShortcuts([QKeySequence('Ctrl+Y'),QKeySequence('Ctrl+Shift+Z')])
+        self.accion('copiar','Copiar','Ctrl+C',self.copiar);self.accion('pegar','Pegar','Ctrl+V',self.pegar);self.accion('duplicar','Duplicar','Ctrl+D',self.duplicar)
+        self.accion('rotar','Rotar 90°','R',lambda:self.sesion.transformar(self.lienzo.seleccion(),'rotar'));self.accion('espejo','Espejar','M',lambda:self.sesion.transformar(self.lienzo.seleccion(),'espejo'))
+        self.accion('borrar','Borrar','Delete',lambda:self.sesion.borrar(self.lienzo.seleccion()))
+        self.accion('cable','Cable — clic en un puerto','W',self.modo_cable);self.accion('ajustar','Ajustar a la vista','F',self.lienzo.ajustar)
+        self.accion('variables','Variables del modelo…',None,self.variables);self.accion('opciones','Opciones del solver…',None,self.opciones)
+        self.accion('tema','Cambiar tema',None,lambda:self.tema(not self.oscuro));self.accion('etiqueta','Etiqueta de nodo…','L',self.etiqueta_seleccion)
+        self.accion('cancelar','Cancelar cable/selección','Escape',self.cancelar,'cable')
+    def crear_menus(self):
+        archivo=self.menuBar().addMenu('Archivo')
+        for n in ('nuevo','abrir','guardar','guardar_como','importar'):archivo.addAction(self.acciones[n])
+        self.menu_recientes=archivo.addMenu('Recientes');archivo.addSeparator();salir=archivo.addAction('Salir');salir.setShortcut('Ctrl+Q');salir.triggered.connect(self.close)
+        editar=self.menuBar().addMenu('Editar')
+        for n in ('deshacer','rehacer','copiar','pegar','duplicar','borrar','rotar','espejo'):editar.addAction(self.acciones[n])
+        modelo=self.menuBar().addMenu('Modelo')
+        for n in ('variables','opciones','cable','etiqueta'):modelo.addAction(self.acciones[n])
+        ver=self.menuBar().addMenu('Vista');ver.addAction(self.acciones['ajustar']);ver.addAction(self.acciones['tema']);ver.addSeparator()
+        for d in (self.dock_biblioteca,self.dock_inspector,self.dock_problemas):ver.addAction(d.toggleViewAction())
+        barra=QToolBar('Herramientas',self);barra.setObjectName('Herramientas');barra.setIconSize(QSize(22,22));self.addToolBar(barra)
+        for n in ('nuevo','abrir','guardar','deshacer','rehacer','rotar','espejo','borrar','cable','etiqueta','ajustar','variables','opciones','tema'):barra.addAction(self.acciones[n])
+        ayuda=self.menuBar().addMenu('Ayuda');a=ayuda.addAction('Atajos y uso')
+        a.triggered.connect(lambda:QMessageBox.information(self,'KAPSIM · Editor','Arrastre componentes. Clic en puerto para cablear; clic vacío añade quiebres; clic en cable crea una unión. Esc cancela. Ctrl+Z/Y deshace/rehace. R rota; M espeja.'))
+    def aviso(self,texto):self.statusBar().showMessage(texto,9000)
+    def titulo(self):
+        nombre=self.sesion.archivo.name if self.sesion.archivo else 'Sin título';self.setWindowTitle(nombre+(' *' if not self.sesion.pila.isClean() else '')+' — KAPSIM · Editor')
+    def actualizar(self):
+        self.titulo();self.estado_numero.setText(f'{len(self.sesion.doc.componentes)} componentes');self.inspeccionar();self.timer_problemas.start()
+    def insertar(self,tipo):
+        if not tipo:return
+        id=self.sesion.insertar(tipo,self.lienzo.centro());self.lienzo.seleccionar([id]);self.lienzo.setFocus()
+    def modo_cable(self):self.lienzo.setFocus();self.lienzo.setCursor(Qt.CrossCursor);self.aviso('Cable: pulse un puerto para iniciar; Esc cancela.')
+    def cancelar(self):self.lienzo.cancelar_cable();self.lienzo.escena.clearSelection()
+    def copiar(self):
+        datos=self.sesion.copiar(self.lienzo.seleccion())
+        # Qt crea y conserva el contenedor nativo. Un QMimeData Python dejado
+        # en el portapapeles produce doble liberación al salir en Qt 6.12/offscreen.
+        QApplication.clipboard().setText('KAPSIM/1\n'+json.dumps(datos,ensure_ascii=False))
+    def pegar(self):
+        texto=QApplication.clipboard().text()
+        if texto.startswith('KAPSIM/1\n'):
+            try:
+                self.lienzo.cancelar_cable();ids=self.sesion.pegar(json.loads(texto.split('\n',1)[1]));self.lienzo.seleccionar(ids)
+            except (ValueError,TypeError,KeyError) as e:self.aviso(str(e))
+        else:self.aviso('El portapapeles no contiene una selección KAPSIM')
+    def duplicar(self):
+        datos=self.sesion.copiar(self.lienzo.seleccion())
+        if datos['componentes']:self.lienzo.cancelar_cable();self.lienzo.seleccionar(self.sesion.pegar(datos))
+    def limpiar_formulario(self):
+        while self.formulario.count():
+            x=self.formulario.takeAt(0)
+            if x.widget():x.widget().hide();x.widget().deleteLater()
+        self.campos={}
+    def inspeccionar(self):
+        if self._actualizando:return
+        self._actualizando=True
+        try:
+            self.limpiar_formulario();cs=[c for c in self.sesion.doc.componentes if c.id in self.lienzo.seleccion()]
+            if len(cs)!=1:self.formulario.addRow(QLabel('Seleccione un componente' if not cs else f'{len(cs)} componentes seleccionados'));return
+            c=cs[0];d=obtener(c.tipo);self.formulario.addRow('Tipo',QLabel(d.nombre));nombre=QLineEdit(c.nombre);nombre.setObjectName('nombre');self.campos['nombre']=nombre;self.formulario.addRow('Nombre',nombre);nombre.editingFinished.connect(lambda:self.cambiar_nombre(c.id,nombre))
+            for q in d.parametros:
+                valor=c.parametros.get(q.nombre,q.defecto)
+                if q.tipo in ('enum','booleano'):
+                    campo=QComboBox();valores=list(q.opciones) if q.tipo=='enum' else [False,True]
+                    campo.addItems([str(v) for v in valores]);campo.setCurrentIndex(valores.index(valor) if valor in valores else 0)
+                    campo.activated.connect(lambda ix,id=c.id,n=q.nombre,vs=valores:self.sesion.propiedad(id,n,vs[ix]))
+                else:
+                    campo=QLineEdit(json.dumps(valor,ensure_ascii=False) if isinstance(valor,(list,dict)) else str(valor));campo.editingFinished.connect(lambda id=c.id,param=q,linea=campo:self.cambiar_parametro(id,param,linea))
+                campo.setObjectName(q.nombre);campo.setToolTip(q.descripcion+(' · admite expresiones' if q.expresion else ''));self.campos[q.nombre]=campo
+                self.formulario.addRow(q.nombre+(' ['+q.unidad+']' if q.unidad!='1' else ''),campo)
+            self.error_inspector=QLabel();self.error_inspector.setWordWrap(True);self.error_inspector.setStyleSheet('color:#ef6464');self.formulario.addRow(self.error_inspector)
+        finally:self._actualizando=False
+    def error_campo(self,campo,mensaje):
+        campo.setProperty('invalido',bool(mensaje));campo.style().unpolish(campo);campo.style().polish(campo);campo.setToolTip(mensaje or campo.toolTip());self.error_inspector.setText(mensaje)
+    def cambiar_nombre(self,id,campo):
+        if self._actualizando or not any(c.id==id for c in self.sesion.doc.componentes):return
+        nombre=campo.text().strip()
+        if not re.fullmatch(r'[\w.-]+',nombre) or len(nombre.encode())>40 or any(c.nombre==nombre and c.id!=id for c in self.sesion.doc.componentes):self.error_campo(campo,'Nombre vacío, duplicado o inválido');return
+        self.sesion.propiedad(id,'nombre',nombre)
+    def cambiar_parametro(self,id,q,campo):
+        if self._actualizando or not any(c.id==id for c in self.sesion.doc.componentes):return
+        texto=campo.text().strip()
+        try:
+            if q.tipo in ('texto','enum'):valor=texto
+            elif q.tipo in ('vector','matriz','lista_texto'):valor=json.loads(texto)
+            else:
+                try:valor=json.loads(texto)
+                except ValueError:valor=texto
+            self.sesion.propiedad(id,q.nombre,valor)
+        except (ValueError,TypeError) as e:self.error_campo(campo,str(e))
+    def validar_en_vivo(self):
+        self.problemas.clear();errores=self.sesion.problemas()
+        for texto,id in errores:i=QListWidgetItem('⚠ '+texto);i.setData(Qt.UserRole,id);self.problemas.addItem(i)
+        if not errores:self.problemas.addItem('Sin problemas de documento. La topología se comprueba al compilar en el motor.')
+        self.dock_problemas.setWindowTitle(f'Problemas ({len(errores)})')
+    def seleccionar_problema(self,item):
+        id=item.data(Qt.UserRole)
+        if id and id in self.lienzo.escena.componentes:self.lienzo.seleccionar([id]);self.lienzo.ensureVisible(self.lienzo.escena.componentes[id],80,80)
+    def etiqueta(self,extremo):
+        dom=dominio_extremo(self.sesion.doc,extremo) or 'electrico';nombre,ok=QInputDialog.getText(self,'Etiqueta de nodo','Nombre de red ('+dom+')')
+        if ok and nombre:
+            try:self.sesion.etiquetar(extremo,nombre,dom,nombre in ('g','GND','ref'))
+            except ValueError as e:self.aviso(str(e))
+    def etiqueta_seleccion(self):
+        cs=[c for c in self.sesion.doc.componentes if c.id in self.lienzo.seleccion()]
+        if len(cs)==1:
+            from .documento import puertos
+            qs=puertos(cs[0],self.sesion.doc)
+            if qs:self.etiqueta({'componente':cs[0].id,'puerto':qs[0].nombre})
+        else:self.aviso('Seleccione un componente o pulse con botón derecho sobre un puerto.')
+    def confirmar_cambios(self):
+        if self.sesion.pila.isClean():return True
+        r=QMessageBox.question(self,'Cambios sin guardar','¿Guardar los cambios del esquema?',QMessageBox.Save|QMessageBox.Discard|QMessageBox.Cancel,QMessageBox.Save)
+        if r==QMessageBox.Cancel:return False
+        if r==QMessageBox.Save:return self.guardar()
+        return True
+    def nuevo(self):
+        if self.confirmar_cambios():self.lienzo.cancelar_cable();self.sesion.establecer(Documento());self.lienzo.centerOn(0,0)
+    def abrir_dialogo(self):
+        ruta,_=QFileDialog.getOpenFileName(self,'Abrir esquema',str(self.sesion.archivo.parent if self.sesion.archivo else Path.cwd()),'KAPSIM (*.kapsim);;Netlist (*.ksim)',options=QFileDialog.DontUseNativeDialog)
+        if ruta:self.abrir_archivo(ruta)
+    def importar_dialogo(self):
+        ruta,_=QFileDialog.getOpenFileName(self,'Importar netlist',str(Path.cwd()),'Netlist (*.ksim)',options=QFileDialog.DontUseNativeDialog)
+        if ruta:self.abrir_archivo(ruta)
+    def abrir_archivo(self,ruta,confirmar=True):
+        if confirmar and not self.confirmar_cambios():return False
+        try:
+            p=Path(ruta);m=importar(p) if p.suffix.lower()=='.ksim' else None;doc=m.documento if m else Documento.cargar(p)
+            self.validar_geometria(doc);self.lienzo.cancelar_cable();self.sesion.establecer(doc,None if m else p);self.agregar_reciente(p);self.lienzo.ajustar()
+            if m:self.sesion.pila.resetClean()
+            return True
+        except (ValueError,KeyError,TypeError,OSError) as e:QMessageBox.critical(self,'No se pudo abrir',str(e));return False
+    def validar_geometria(self,doc):
+        if len(doc.componentes)>512 or len(doc.cables)>8192:raise ValueError('Documento demasiado grande para el editor')
+        ids=[]
+        for c in doc.componentes:
+            obtener(c.tipo);ids.append(c.id)
+            if c.rotacion not in (0,90,180,270) or len(c.posicion)!=2 or any(type(x) not in (int,float) or not math.isfinite(x) or abs(x)>1e7 for x in c.posicion):raise ValueError(c.nombre+': geometría inválida')
+        for u in doc.uniones:
+            ids.append(u.id)
+            if len(u.posicion)!=2 or any(not math.isfinite(x) for x in u.posicion):raise ValueError('Unión inválida')
+        for w in doc.cables:
+            ids.append(w.id)
+            if any(len(p)!=2 or any(not math.isfinite(x) for x in p) for p in w.puntos):raise ValueError('Cable inválido')
+        if len(ids)!=len(set(ids)):raise ValueError('Identificadores duplicados')
+    def guardar(self,como=False):
+        p=self.sesion.archivo
+        if como or p is None:
+            ruta,_=QFileDialog.getSaveFileName(self,'Guardar esquema',str(p or Path.cwd()/'esquema.kapsim'),'KAPSIM (*.kapsim)',options=QFileDialog.DontUseNativeDialog)
+            if not ruta:return False
+            p=Path(ruta)
+            if p.suffix.lower()!='.kapsim':p=p.with_suffix('.kapsim')
+        return self.guardar_en(p)
+    def guardar_en(self,ruta):
+        try:guardar_borrador(self.sesion.doc,ruta);self.sesion.archivo=Path(ruta);self.sesion.pila.setClean();self.agregar_reciente(ruta);self.titulo();self.aviso('Esquema guardado');return True
+        except (OSError,ValueError) as e:QMessageBox.critical(self,'No se pudo guardar',str(e));return False
+    def agregar_reciente(self,p):
+        recientes=self.preferencias.value('recientes',[],type=list);s=str(Path(p).resolve());recientes=[s]+[x for x in recientes if x!=s];self.preferencias.setValue('recientes',recientes[:8]);self.cargar_recientes()
+    def cargar_recientes(self):
+        self.menu_recientes.clear()
+        for p in self.preferencias.value('recientes',[],type=list):a=self.menu_recientes.addAction(str(p));a.triggered.connect(lambda marcado=False,ruta=p:self.abrir_archivo(ruta))
+    def autoguardar(self):
+        if self.sesion.pila.isClean():return
+        try:
+            d=Documento.desde_dict(self.sesion.doc.a_dict());d.metadatos['_recuperacion']={'archivo':str(self.sesion.archivo or ''),'fecha':datetime.now(timezone.utc).isoformat()};guardar_borrador(d,self.archivo_recuperacion);self.aviso('Copia de recuperación actualizada')
+        except (OSError,ValueError) as e:self.aviso('No se pudo autoguardar: '+str(e))
+    def ofrecer_recuperacion(self):
+        archivos=sorted((p for p in self.recuperacion.glob('*.kapsim') if p!=self.archivo_recuperacion),key=lambda p:p.stat().st_mtime,reverse=True)
+        if archivos and QMessageBox.question(self,'Recuperar esquema','Hay una copia de recuperación. ¿Abrir la más reciente?',QMessageBox.Yes|QMessageBox.No)==QMessageBox.Yes:
+            try:d=Documento.cargar(archivos[0]);self.validar_geometria(d);meta=d.metadatos.pop('_recuperacion',{});self.sesion.establecer(d,meta.get('archivo') or None);self.sesion.pila.resetClean();self.lienzo.ajustar()
+            except (OSError,ValueError) as e:self.aviso(str(e))
+    def variables(self):
+        dialogo=QDialog(self);dialogo.setWindowTitle('Variables del modelo');dialogo.resize(570,420);v=QVBoxLayout(dialogo);v.addWidget(QLabel('Una variable por línea: k = 2 · Se admiten referencias y funciones seguras.'))
+        editor=QPlainTextEdit('\n'.join(k+' = '+str(x) for k,x in self.sesion.doc.variables.items()));v.addWidget(editor);error=QLabel();error.setWordWrap(True);error.setStyleSheet('color:#ef6464');v.addWidget(error);botones=QDialogButtonBox(QDialogButtonBox.Ok|QDialogButtonBox.Cancel);v.addWidget(botones)
+        def leer():
+            datos={}
+            for ln,linea in enumerate(editor.toPlainText().splitlines(),1):
+                linea=linea.split('#',1)[0].strip()
+                if not linea:continue
+                if '=' not in linea:raise ValueError(f'Línea {ln}: falta =')
+                k,x=(s.strip() for s in linea.split('=',1))
+                if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*',k) or k in ('pi','e','sqrt','sin','cos','exp','log') or k in datos:raise ValueError(f'Línea {ln}: nombre inválido o duplicado')
+                datos[k]=x
+            e=Expresiones(datos)
+            for k in datos:e.variable(k)
+            return datos
+        def comprobar():
+            try:leer();error.setText('');botones.button(QDialogButtonBox.Ok).setEnabled(True);editor.setProperty('invalido',False)
+            except ValueError as e:error.setText(str(e));botones.button(QDialogButtonBox.Ok).setEnabled(False);editor.setProperty('invalido',True)
+            editor.style().unpolish(editor);editor.style().polish(editor)
+        editor.textChanged.connect(comprobar);botones.accepted.connect(dialogo.accept);botones.rejected.connect(dialogo.reject);comprobar()
+        if dialogo.exec()==QDialog.Accepted:self.sesion.editar('Editar variables',lambda d:setattr(d,'variables',leer()))
+    def opciones(self):
+        dialogo=QDialog(self);dialogo.setWindowTitle('Opciones del solver');v=QVBoxLayout(dialogo);form=QFormLayout();v.addLayout(form);op=self.sesion.doc.solver;campos={}
+        metodo=QComboBox();metodo.addItems(['trapezoidal','euler']);metodo.setCurrentText(op.get('metodo','trapezoidal'));form.addRow('Método',metodo);adapt=QCheckBox('Control adaptativo del paso');adapt.setChecked(bool(op.get('adaptativo',1)));form.addRow(adapt)
+        for n,defecto,unidad in [('tiempo_final',.01,'s'),('paso_max',1e-4,'s'),('paso_min',1e-13,'s'),('rtol',1e-5,'1'),('atol_potencial',1e-7,'V / rad/s'),('atol_flujo',1e-9,'A / Nm'),('atol_estado',1e-8,'SI'),('tolerancia_evento',1e-11,'s')]:
+            campo=QLineEdit(str(op.get(n,defecto)));campos[n]=campo;form.addRow(n+' ['+unidad+']',campo)
+        error=QLabel();error.setWordWrap(True);error.setStyleSheet('color:#ef6464');v.addWidget(error);b=QDialogButtonBox(QDialogButtonBox.Ok|QDialogButtonBox.Cancel);v.addWidget(b)
+        def leer():
+            d=dict(op);d.update(metodo=metodo.currentText(),adaptativo=int(adapt.isChecked()));e=Expresiones(self.sesion.doc.variables)
+            for k,w in campos.items():
+                d[k]=e.evaluar(w.text())
+                if d[k]<=0:raise ValueError(k+': debe ser positivo')
+            if d['paso_min']>d['paso_max']:raise ValueError('paso_min supera paso_max')
+            validar(Documento(solver=d));return d
+        def aceptar():
+            try:leer();dialogo.accept()
+            except ValueError as e:error.setText(str(e))
+        b.accepted.connect(aceptar);b.rejected.connect(dialogo.reject)
+        if dialogo.exec()==QDialog.Accepted:self.sesion.editar('Cambiar solver',lambda d:setattr(d,'solver',leer()))
+    def tema(self,oscuro):
+        self.oscuro=oscuro;aplicar_tema(QApplication.instance(),oscuro);self.lienzo.escena.oscuro=oscuro;self.lienzo.escena.fondo='#111827' if oscuro else '#f3f6fa';self.lienzo.escena.update();self.preferencias.setValue('oscuro',oscuro)
+    def closeEvent(self,e):
+        if not self._cerrar_sin_preguntar and not self.confirmar_cambios():e.ignore();return
+        self.preferencias.setValue('geometria',self.saveGeometry());self.preferencias.sync()
+        if self.archivo_recuperacion.exists():self.archivo_recuperacion.unlink()
+        e.accept()

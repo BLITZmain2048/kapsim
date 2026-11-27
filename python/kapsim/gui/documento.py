@@ -1,0 +1,203 @@
+"""Edición transaccional del documento: cada gesto produce un comando deshacible."""
+from pathlib import Path
+import copy,json,uuid,re,os
+from PySide6.QtCore import QObject,Signal,QSaveFile,QIODevice
+from PySide6.QtGui import QUndoCommand,QUndoStack
+from ..modelo import Modelo
+from ..modelo.documento import Documento,Componente,Cable,Union,Etiqueta,parametros,posicion_puerto,validar
+from ..modelo.expresiones import Expresiones
+from ..catalogo import obtener
+
+PASO=10
+
+def ajustar(x):return round(x/PASO)*PASO
+
+def carpeta_local():
+    actual=Path.cwd().resolve()
+    for p in (actual,*actual.parents):
+        if (p/'02_trabajo/kapsim').is_dir():return p/'02_trabajo/fase4b'
+    return actual/'datos_kapsim_gui'
+
+def puertos(c,doc):
+    try:p=parametros(c,Expresiones(doc.variables))
+    except ValueError:p={x.nombre:copy.deepcopy(x.defecto) for x in obtener(c.tipo).parametros};p.update({k:v for k,v in c.parametros.items() if k in ('neutro','rotor_bobinado') and type(v) is int})
+    return obtener(c.tipo).puertos_activos(p)
+
+def extremo_xy(doc,e):
+    if 'union' in e:return list(next(u.posicion for u in doc.uniones if u.id==e['union']))
+    c=next(c for c in doc.componentes if c.id==e['componente']);q=next(q for q in puertos(c,doc) if q.nombre==e['puerto'])
+    return posicion_puerto(c,q)
+
+def dominio_extremo(doc,e):
+    if 'componente' in e:
+        c=next(c for c in doc.componentes if c.id==e['componente'])
+        return next(q.dominio for q in puertos(c,doc) if q.nombre==e['puerto'])
+    vistos={e['union']};pendientes=[e['union']]
+    while pendientes:
+        u=pendientes.pop()
+        for w in doc.cables:
+            for a,b in ((w.desde,w.hasta),(w.hasta,w.desde)):
+                if a.get('union')!=u:continue
+                if 'componente' in b:return dominio_extremo(doc,b)
+                if b['union'] not in vistos:vistos.add(b['union']);pendientes.append(b['union'])
+    return None
+
+def reparar_cables(doc):
+    """Ajusta extremos y primeros/últimos segmentos, conservando quiebres interiores."""
+    for w in doc.cables:
+        try:a,b=extremo_xy(doc,w.desde),extremo_xy(doc,w.hasta)
+        except (StopIteration,KeyError):continue
+        if len(w.puntos)<4:w.puntos=[a,[b[0],a[1]],b];continue
+        ps=copy.deepcopy(w.puntos);viejo_a,viejo_b=ps[0],ps[-1]
+        if ps[1][0]==viejo_a[0]:ps[1][0]=a[0]
+        else:ps[1][1]=a[1]
+        if ps[-2][0]==viejo_b[0]:ps[-2][0]=b[0]
+        else:ps[-2][1]=b[1]
+        ps[0],ps[-1]=a,b;w.puntos=ps
+
+def guardar_borrador(doc,ruta):
+    """Guardado atómico, también de esquemas incompletos; nunca ejecuta el modelo."""
+    data=json.dumps(doc.a_dict(),ensure_ascii=False,indent=2,allow_nan=False).encode('utf-8')
+    f=QSaveFile(str(ruta))
+    if not f.open(QIODevice.WriteOnly):raise OSError(f.errorString())
+    if f.write(data)!=len(data) or not f.commit():raise OSError(f.errorString())
+
+class Cambio(QUndoCommand):
+    def __init__(self,sesion,texto,antes,despues):
+        super().__init__(texto);self.sesion=sesion;self.antes=antes;self.despues=despues
+    def aplicar(self,d):self.sesion.doc=Documento.desde_dict(copy.deepcopy(d));self.sesion.cambiado.emit()
+    def redo(self):self.aplicar(self.despues)
+    def undo(self):self.aplicar(self.antes)
+
+class Sesion(QObject):
+    cambiado=Signal()
+    aviso=Signal(str)
+    def __init__(self,parent=None):
+        super().__init__(parent);self.doc=Documento();self.pila=QUndoStack(self);self.archivo=None
+    def editar(self,texto,funcion):
+        antes=self.doc.a_dict();candidato=Documento.desde_dict(copy.deepcopy(antes));funcion(candidato);despues=candidato.a_dict()
+        if antes!=despues:self.pila.push(Cambio(self,texto,antes,despues))
+    def establecer(self,doc,archivo=None):
+        self.doc=doc;self.archivo=Path(archivo) if archivo else None;self.pila.clear();self.pila.setClean();self.cambiado.emit()
+    def nombre_unico(self,tipo,existentes=None):
+        nombres=set(existentes or [c.nombre for c in self.doc.componentes]);prefijo=re.sub(r'[^A-Za-z0-9_]','',tipo) or 'C'
+        prefijo={'tierra':'G','referencia_rotacional':'Ref','interruptor':'S','constante':'K'}.get(tipo,prefijo)
+        j=1
+        while prefijo+str(j) in nombres:j+=1
+        return prefijo+str(j)
+    def insertar(self,tipo,pos):
+        id=uuid.uuid4().hex;nombre=self.nombre_unico(tipo);obtener(tipo)
+        self.editar('Insertar '+nombre,lambda d:d.componentes.append(Componente(id,tipo,nombre,posicion=[ajustar(pos[0]),ajustar(pos[1])])))
+        return id
+    def mover(self,posiciones):
+        def cambio(d):
+            for c in d.componentes:
+                if c.id in posiciones:c.posicion=[ajustar(x) for x in posiciones[c.id]]
+            for u in d.uniones:
+                if u.id in posiciones:u.posicion=[ajustar(x) for x in posiciones[u.id]]
+            reparar_cables(d)
+        self.editar('Mover selección',cambio)
+    def transformar(self,ids,operacion):
+        def cambio(d):
+            for c in d.componentes:
+                if c.id in ids:
+                    if operacion=='rotar':c.rotacion=(c.rotacion+90)%360
+                    else:c.espejo=not c.espejo
+            reparar_cables(d)
+        self.editar('Rotar selección' if operacion=='rotar' else 'Espejar selección',cambio)
+    def borrar(self,ids):
+        def cambio(d):
+            d.componentes=[c for c in d.componentes if c.id not in ids];d.uniones=[u for u in d.uniones if u.id not in ids]
+            d.cables=[w for w in d.cables if w.id not in ids and w.desde.get('componente') not in ids and w.hasta.get('componente') not in ids and w.desde.get('union') not in ids and w.hasta.get('union') not in ids]
+            d.etiquetas=[e for i,e in enumerate(d.etiquetas) if 'etiqueta:'+str(i) not in ids and e.extremo.get('componente') not in ids and e.extremo.get('union') not in ids]
+        self.editar('Borrar selección',cambio)
+    def propiedad(self,id,nombre,valor):
+        def cambio(d):
+            c=next(c for c in d.componentes if c.id==id)
+            if nombre=='nombre':
+                if not re.fullmatch(r'[\w.-]+',valor) or len(valor.encode('utf-8'))>40 or any(x.nombre==valor and x.id!=id for x in d.componentes):raise ValueError('Nombre inválido o duplicado')
+                anterior=c.nombre;c.nombre=valor
+                for otro in d.componentes:
+                    for k in ('L1','L2','maquina'):
+                        if otro.parametros.get(k)==anterior:otro.parametros[k]=valor
+            else:c.parametros[nombre]=valor;parametros(c,Expresiones(d.variables))
+            reparar_cables(d)
+        self.editar('Cambiar '+nombre,cambio)
+    def conectar(self,a,b,puntos):
+        def cambio(d):
+            da,db=dominio_extremo(d,a),dominio_extremo(d,b)
+            if da and db and da!=db:raise ValueError('No se puede conectar '+da+' con '+db)
+            if a==b:raise ValueError('El cable debe conectar extremos distintos')
+            d.cables.append(Cable(uuid.uuid4().hex,copy.deepcopy(a),copy.deepcopy(b),copy.deepcopy(puntos)));reparar_cables(d)
+        self.editar('Conectar puertos',cambio)
+    def derivar(self,a,id_cable,punto,puntos):
+        """Divide un segmento y conecta la derivación dentro del mismo comando."""
+        def cambio(d):
+            w=next(w for w in d.cables if w.id==id_cable);dom=dominio_extremo(d,w.desde);da=dominio_extremo(d,a)
+            if da and dom and da!=dom:raise ValueError('No se puede conectar '+da+' con '+dom)
+            ps=w.puntos or [extremo_xy(d,w.desde),extremo_xy(d,w.hasta)]
+            mejor=None
+            for i,(x,y) in enumerate(zip(ps,ps[1:])):
+                q=[x[0],min(max(punto[1],min(x[1],y[1])),max(x[1],y[1]))] if x[0]==y[0] else [min(max(punto[0],min(x[0],y[0])),max(x[0],y[0])),x[1]]
+                distancia=(q[0]-punto[0])**2+(q[1]-punto[1])**2
+                if mejor is None or distancia<mejor[0]:mejor=(distancia,i,q)
+            _,i,q=mejor
+            if q==ps[0]:b=w.desde
+            elif q==ps[-1]:b=w.hasta
+            else:
+                u=Union(uuid.uuid4().hex,q);d.uniones.append(u);b={'union':u.id};final=w.hasta;w.hasta=b
+                d.cables.append(Cable(uuid.uuid4().hex,copy.deepcopy(b),final,[q]+ps[i+1:]));w.puntos=ps[:i+1]+[q]
+            d.cables.append(Cable(uuid.uuid4().hex,copy.deepcopy(a),copy.deepcopy(b),copy.deepcopy(puntos)));reparar_cables(d)
+        self.editar('Crear unión y derivación',cambio)
+    def etiquetar(self,e,nombre,dominio,referencia=False):
+        if not re.fullmatch(r'[\w.-]{1,40}',nombre):raise ValueError('Etiqueta inválida')
+        self.editar('Etiquetar nodo',lambda d:d.etiquetas.append(Etiqueta(nombre,copy.deepcopy(e),dominio,referencia)))
+    def copiar(self,ids):
+        d=self.doc.a_dict();cs=[c for c in d['componentes'] if c['id'] in ids];permitidos={c['id'] for c in cs};us={u['id'] for u in d['uniones'] if u['id'] in ids}
+        # Incluir uniones interiores únicamente si ninguna rama sale de la selección.
+        for u in d['uniones']:
+            vecinos=[b for w in d['cables'] for a,b in ((w['desde'],w['hasta']),(w['hasta'],w['desde'])) if a.get('union')==u['id']]
+            if vecinos and all(v.get('componente') in permitidos or v.get('union') in us for v in vecinos):us.add(u['id'])
+        def dentro(e):return e.get('componente') in permitidos or e.get('union') in us
+        return {'componentes':cs,'uniones':[u for u in d['uniones'] if u['id'] in us],'cables':[w for w in d['cables'] if dentro(w['desde']) and dentro(w['hasta'])],'etiquetas':[e for e in d['etiquetas'] if dentro(e['extremo'])]}
+    def pegar(self,datos,desplazamiento=(30,30)):
+        if not isinstance(datos,dict) or len(datos.get('componentes',[]))>512:raise ValueError('Portapapeles de esquema inválido')
+        nuevos=[]
+        def cambio(d):
+            nombres={c.nombre for c in d.componentes};remap={};renombres={}
+            for x in datos.get('componentes',[]):
+                c=Componente(**copy.deepcopy(x));viejo=c.id;c.id=uuid.uuid4().hex;remap[viejo]=c.id;nuevo=self.nombre_unico(re.sub(r'\d+$','',c.nombre),nombres);nombres.add(nuevo);renombres[c.nombre]=nuevo;c.nombre=nuevo
+                c.posicion=[ajustar(v+a) for v,a in zip(c.posicion,desplazamiento)];d.componentes.append(c);nuevos.append(c.id)
+            for c in d.componentes:
+                if c.id in nuevos:
+                    for k in ('L1','L2','maquina'):
+                        if c.parametros.get(k) in renombres:c.parametros[k]=renombres[c.parametros[k]]
+            for x in datos.get('uniones',[]):
+                u=Union(**copy.deepcopy(x));viejo=u.id;u.id=uuid.uuid4().hex;remap[viejo]=u.id;u.posicion=[v+a for v,a in zip(u.posicion,desplazamiento)];d.uniones.append(u)
+            def extremo(e):
+                e=copy.deepcopy(e);k='componente' if 'componente' in e else 'union';e[k]=remap[e[k]];return e
+            for x in datos.get('cables',[]):
+                w=Cable(**copy.deepcopy(x));w.id=uuid.uuid4().hex;w.desde=extremo(w.desde);w.hasta=extremo(w.hasta);w.puntos=[[v+a for v,a in zip(p,desplazamiento)] for p in w.puntos];d.cables.append(w)
+            etiquetas={e.nombre for e in d.etiquetas};mapa_labels={}
+            for x in datos.get('etiquetas',[]):
+                e=Etiqueta(**copy.deepcopy(x));e.extremo=extremo(e.extremo)
+                if not e.referencia:
+                    anterior=e.nombre
+                    if anterior not in mapa_labels:
+                        j=2;n=anterior
+                        while n in etiquetas:n=anterior+'_'+str(j);j+=1
+                        mapa_labels[anterior]=n;etiquetas.add(n)
+                    e.nombre=mapa_labels[anterior]
+                d.etiquetas.append(e)
+            reparar_cables(d)
+        self.editar('Pegar selección',cambio);return nuevos
+    def problemas(self):
+        errores=[]
+        for c in self.doc.componentes:
+            try:parametros(c,Expresiones(self.doc.variables))
+            except (ValueError,TypeError) as e:errores.append((str(e),c.id))
+        try:validar(self.doc)
+        except (ValueError,TypeError,KeyError) as e:
+            texto=str(e);c=next((c for c in self.doc.componentes if c.nombre+'.' in texto or c.nombre+':' in texto),None)
+            if texto not in [x[0] for x in errores]:errores.append((texto,c.id if c else None))
+        return errores

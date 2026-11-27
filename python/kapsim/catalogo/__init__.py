@@ -54,6 +54,7 @@ def entradas(n):return tuple(Puerto('u'+str(i),'senal','entrada',(-40,20*i),Fals
 def salida(unidad='1'):return (Puerto('y','senal','salida',(40,0),False,unidad),)
 def simbolo(tipo,nombre):
     # Primitivas declarativas; no SVG, scripts ni rutas de archivos.
+    if tipo in ('tierra','referencia_rotacional'):return tuple({'tipo':'linea','puntos':p} for p in [[[0,0],[0,10]],[[-20,10],[20,10]],[[-10,20],[10,20]],[[-5,30],[5,30]]])
     if tipo=='R':return ({'tipo':'linea','puntos':[[-40,0],[-30,0],[-20,-10],[-10,10],[0,-10],[10,10],[20,-10],[30,0],[40,0]]},)
     if tipo=='C':return tuple({'tipo':'linea','puntos':p} for p in [[[-40,0],[-10,0]],[[-10,-20],[-10,20]],[[10,-20],[10,20]],[[10,0],[40,0]]])
     if tipo=='L':return tuple({'tipo':'arco','rectangulo':[x,-10,20,20],'inicio':0,'angulo':180} for x in [-40,-20,0,20])
