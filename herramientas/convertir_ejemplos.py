@@ -52,10 +52,6 @@ class Captura(Circuito):
 def principal():
     for p in (R/'examples').glob('*.ksim'):
         m=importar(p)
-        if p.stem in ('buck','boost'):
-            original=m.documento.solver['tiempo_final'];ajustado=float(np.nextafter(original,0.))
-            m.documento.solver['tiempo_final']=ajustado
-            m.documento.metadatos['ajuste_horizonte']={'solicitado_original':original,'usado':ajustado,'diferencia_s':ajustado-original,'motivo':'v0.3.3 aborta con el último paso sub-ULP a 40 ms; se conserva el original y se excluye solo ese ULP, sin modificar el núcleo'}
         m.guardar(p.with_suffix('.kapsim'))
     import accionamientos as a
     a.Circuito=Captura

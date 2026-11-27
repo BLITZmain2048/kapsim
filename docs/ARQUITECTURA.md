@@ -401,3 +401,10 @@ plazo. La GUI Qt del editor (4B), historial de comandos/selección/enrutado y
 osciloscopios Qt (4C) aún no están implementados.
 
 El parser C también reconoce descriptores lineales y las cargas/reductor existentes; son nuevas rutas de construcción, con las mismas estampas y sin cambiar el algoritmo numérico.
+
+## Final a un ULP — 4B
+
+Si los dos medios Euler requieren un punto medio igual a un extremo por redondeo,
+se ejecuta un único Euler hasta el extremo canónico. No se omite el intervalo ni
+se desplaza el evento o el horizonte. Las regresiones buck/boost alcanzan 40 ms
+sin rechazos y conservan bit a bit el prefijo de la trayectoria.

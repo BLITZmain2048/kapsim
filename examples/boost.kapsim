@@ -299,16 +299,10 @@
     "metodo": "trapezoidal",
     "adaptativo": 0,
     "paso_max": 2.4999999999999998e-06,
-    "tiempo_final": 0.039999999999999994
+    "tiempo_final": 0.04
   },
   "metadatos": {
     "origen": "boost.ksim",
-    "disposicion": "Cuadrícula con etiquetas de red; cruces sin unión no conectan",
-    "ajuste_horizonte": {
-      "solicitado_original": 0.04,
-      "usado": 0.039999999999999994,
-      "diferencia_s": -6.938893903907228e-18,
-      "motivo": "v0.3.3 aborta con el último paso sub-ULP a 40 ms; se conserva el original y se excluye solo ese ULP, sin modificar el núcleo"
-    }
+    "disposicion": "Cuadrícula con etiquetas de red; cruces sin unión no conectan"
   }
 }

@@ -27,9 +27,6 @@ por comas, E/K aplanadas por filas, b, diferenciales e ic. Su importación y
 exportación se prueban contra la misma API C. Ningún texto contiene callbacks.
 
 
-Los documentos generados buck/boost usan 0.039999999999999994 s: un ULP
-(6.938893903907228e-18 s) antes de los 40 ms originales. El núcleo v0.3.3
-aborta al intentar integrar ese último ULP en las netlists literales. El ajuste
-está declarado en metadatos y en el informe, no se aplica de forma automática a
-simulaciones del usuario. Se conserva la netlist original y se compara bit a bit
-sobre ese horizonte común. Corregir el final sub-ULP del núcleo queda pendiente.
+Desde 4B los documentos buck/boost recuperan exactamente 0.04 s. El reinicio usa
+un solo Euler si su punto medio no es representable. El ajuste histórico de 4A
+queda documentado en su informe; no se usa en el formato actual.

@@ -2,6 +2,9 @@
 /* A2: el extremo y su lado se transportan, no se reconstruyen sumando mitades. */ static int integrar(ks_circuito *c,double t,const double *z,double fin,int metodo,int lado,double *out,double *tmp) {
     if(metodo==2) {
         double medio=t+(fin-t)/2;
+        /* §I.7–I.8: a un ULP del final no existe un punto medio representable.
+         * Un único Euler conserva el extremo canónico y evita un subpaso h=0. */
+        if(medio<=t||medio>=fin)return ks_paso(c,t,z,fin,1,lado,out);
         if(ks_paso(c,t,z,medio,1,1,tmp))return -1;
         return ks_paso(c,medio,tmp,fin,1,lado,out);
     }
