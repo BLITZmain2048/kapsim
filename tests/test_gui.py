@@ -167,3 +167,22 @@ def test_interaccion_no_carga_dll(editor):
     import subprocess,sys,os
     programa="from PySide6.QtWidgets import QApplication; app=QApplication([]); from kapsim.gui.ventana import Ventana; import sys; w=Ventana(recuperar=False); assert 'kapsim._motor' not in sys.modules; w._cerrar_sin_preguntar=True; w.close()"
     subprocess.run([sys.executable,'-B','-c',programa],check=True)
+
+
+def test_salida_portapapeles_proceso_nuevo(tmp_path):
+    import subprocess,sys,os
+    programa="""import ctypes,faulthandler,sys
+if sys.platform=='win32':ctypes.windll.kernel32.SetErrorMode(0x8003)
+f=open(sys.argv[1],'w');faulthandler.enable(file=f)
+from PySide6.QtWidgets import QApplication
+app=QApplication([])
+from kapsim.gui.ventana import Ventana
+w=Ventana(directorio=sys.argv[2],recuperar=False)
+a=w.sesion.insertar('R',(0,0));w.lienzo.seleccionar([a]);w.copiar();w.pegar()
+assert len(w.sesion.doc.componentes)==2
+assert 'kapsim._motor' not in sys.modules
+w._cerrar_sin_preguntar=True;w.close()
+"""
+    for i in range(3):
+        p=subprocess.run([sys.executable,'-B','-c',programa,str(tmp_path/('fallo'+str(i)+'.log')),str(tmp_path/('perfil'+str(i)))],capture_output=True,text=True)
+        assert p.returncode==0,(p.returncode,p.stdout,p.stderr)

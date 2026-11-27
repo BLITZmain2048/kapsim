@@ -36,10 +36,24 @@ def decimar(resultado,senales=None,max_puntos=2000):
     indices.update(map(int,iguales));indices.update(map(int,iguales+1))
     return Resultado(datos=a[sorted(indices)],nombres=nombres,unidades=resultado.unidades,eventos=resultado.eventos)
 
+def _preparar_diagnostico(ruta):
+    """Configura únicamente el hijo: sin diálogos de fallo nativo y con trazas."""
+    import faulthandler
+    if os.name=='nt':
+        import ctypes as ct
+        kernel=ct.WinDLL('kernel32',use_last_error=True)
+        kernel.SetErrorMode.argtypes=[ct.c_uint];kernel.SetErrorMode.restype=ct.c_uint
+        kernel.SetErrorMode(0x0001|0x0002|0x8000)
+    archivo=(Path(ruta)/'fallo_nativo.log').open('a',encoding='utf-8',buffering=1)
+    faulthandler.enable(file=archivo,all_threads=True)
+    return archivo
+
 def _trabajador(documento,ruta,cola,cancelar,fallo_prueba=False):
-    # Solo esta función importa y carga la biblioteca compartida.
-    if fallo_prueba:os._exit(37)
+    # Se configura el diagnóstico antes de cargar la DLL o provocar el fallo.
+    diagnostico=None
     try:
+        diagnostico=_preparar_diagnostico(ruta)
+        if fallo_prueba:os._exit(37)
         from ..modelo import Modelo
         from .._motor import _lib
         import ctypes as ct
@@ -77,6 +91,10 @@ def _trabajador(documento,ruta,cola,cancelar,fallo_prueba=False):
     except BaseException as e:
         try:cola.put({'tipo':'error','error':str(e)},timeout=2)
         except Exception:pass
+    finally:
+        if diagnostico is not None:
+            import faulthandler
+            faulthandler.disable();diagnostico.close()
 
 class Gestor:
     """Cola acotada de procesos spawn; una DLL fallida no afecta al proceso padre."""

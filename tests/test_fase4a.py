@@ -255,3 +255,16 @@ def test_barrido_atomico_y_limite_previo(tmp_path):
         with pytest.raises(ValueError,match='espacios'):g.crear_lote([rc().documento,rc().documento])
         assert not g.trabajos
     with pytest.raises(ValueError,match='64'):ks.barrido(rc(),{'R.R':range(1000000)})
+
+
+def test_diagnostico_trabajador_y_dialogos_desactivados(tmp_path):
+    programa="""import sys,faulthandler,ctypes
+from kapsim.servicio import _preparar_diagnostico
+f=_preparar_diagnostico(sys.argv[1]);assert faulthandler.is_enabled()
+if sys.platform=='win32':
+ ctypes.windll.kernel32.GetErrorMode.restype=ctypes.c_uint
+ assert ctypes.windll.kernel32.GetErrorMode() & 0x8003 == 0x8003
+faulthandler.disable();f.close()
+"""
+    subprocess.run([sys.executable,'-B','-c',programa,str(tmp_path)],check=True)
+    assert (tmp_path/'fallo_nativo.log').exists()
