@@ -130,11 +130,12 @@ int ks_copiar_lineal(Lineal *d,const Lineal *s) {
     int n=s->capacidad;
     if(n&&ks_lineal_reservar(d,n))return -1;
     if(n){memcpy(d->lu,s->lu,(size_t)n*n*sizeof(double));memcpy(d->piv,s->piv,(size_t)n*sizeof(int));memcpy(d->esc,s->esc,(size_t)n*sizeof(double));}
+    if(n){memcpy(d->patron,s->patron,(size_t)n*n*sizeof(int));memcpy(d->filas,s->filas,2*((size_t)n+1)*sizeof(size_t));d->dim=s->dim;}
     return 0;
 }
 void ks_liberar_cache(Cache *ca,int n) {
     int i;if(!ca)return;
-    for(i=0;i<n;i++){ks_lu_densa.liberar(&ca[i].sistema);free(ca[i].modos);}free(ca);
+    for(i=0;i<n;i++){ks_lu_densa.liberar(&ca[i].sistema);ks_rango_liberar(&ca[i].rango);free(ca[i].modos);}free(ca);
 }
 int ks_copiar_cache(Cache **destino,const Cache *origen,int cantidad,int modos) {
     int i;Cache *ca=calloc(MAXIMO((size_t)cantidad,1),sizeof(Cache));
@@ -143,6 +144,7 @@ int ks_copiar_cache(Cache **destino,const Cache *origen,int cantidad,int modos) 
         ca[i].clave=origen[i].clave;ca[i].uso=origen[i].uso;ca[i].h=origen[i].h;ca[i].metodo=origen[i].metodo;ca[i].valido=origen[i].valido;
         ca[i].modos=calloc(MAXIMO((size_t)modos,1),sizeof(int));
         if(!ca[i].modos||(origen[i].valido&&ks_copiar_lineal(&ca[i].sistema,&origen[i].sistema))){ks_liberar_cache(ca,cantidad);return -1;}
+        if(origen[i].valido&&ks_rango_copiar(&ca[i].rango,&origen[i].rango)){ks_liberar_cache(ca,cantidad);return -1;}
         if(origen[i].valido)memcpy(ca[i].modos,origen[i].modos,(size_t)modos*sizeof(int));
     }
     *destino=ca;return 0;
@@ -157,7 +159,7 @@ double ks_norma_algebraica(ks_circuito *c,const double *k,const double *b,const 
         size_t q=c->pos_lineales[p];int row=(int)(q/n),col=(int)(q%n);
         if(!c->dinamica[row]){double v=k[q]*z[col];r[row]+=v;esc[row]+=fabs(v);}
     }
-    for(p=0;p<c->n_pos_no_lineales;p++) {
+    for(p=0;jac&&p<c->n_pos_no_lineales;p++) {
         size_t q=c->pos_no_lineales[p];int row=(int)(q/n),col=(int)(q%n);
         if(!c->dinamica[row])esc[row]+=fabs(jac[q]*z[col]);
     }
@@ -166,4 +168,16 @@ double ks_norma_algebraica(ks_circuito *c,const double *k,const double *b,const 
         norma=MAXIMO(norma,fabs(r[i])/esc[i]);
     }
     return norma;
+}
+
+/* §I.5: una retención o flanco cambia b, no K. Sólo estas filas cambian
+ * coeficientes. La comparación completa de modos relevantes evita colisiones. */
+int ks_modo_matriz(const Componente *m) {
+    int t=m->cfg.tipo;
+    return t==KS_INTERRUPTOR||t==KS_DIODO||t==KS_SCR||t==KS_CANAL_IGBT||t==KS_SATURACION?m->modo:0;
+}
+uint64_t ks_firma_lineal(const ks_circuito *c) {
+    uint64_t h=1469598103934665603ULL;int i;
+    for(i=0;i<c->nc;i++){h^=(uint64_t)(ks_modo_matriz(&c->comp[i])+2);h*=1099511628211ULL;}
+    return h;
 }

@@ -1,6 +1,6 @@
 #include "interno.h"
 /* LU densa con pivoteo parcial escalado por filas. Nunca se forma A^-1 (§I.9). */ static int factorizar(Lineal *s,const double *a,int n) {
-    int i,j,k,p;
+    int i,j,k,p,nj,u;
     double mejor,v,tmp,*esc;
     if(ks_lineal_reservar(s,n))return -1;
     esc=s->esc;
@@ -36,33 +36,46 @@
             esc[k]=esc[p];
             esc[p]=tmp;
         }
+        /* §I.9: omitir productos por ceros exactos conserva el orden de
+         * todas las restas no nulas. El pivoteo y los umbrales no cambian. */
+        nj=0;for(j=k+1;j<n;j++)if(s->lu[k*n+j]!=0)s->patron[nj++]=j;
         for(i=k+1;i<n;i++) {
             if(s->lu[i*n+k]==0)continue;
             s->lu[i*n+k]/=s->lu[k*n+k];
-            for(j=k+1;j<n;j++)s->lu[i*n+j]-=s->lu[i*n+k]*s->lu[k*n+j];
+            for(u=0;u<nj;u++){j=s->patron[u];s->lu[i*n+j]-=s->lu[i*n+k]*s->lu[k*n+j];}
         }
+    }
+    {
+        size_t q=0;
+        for(i=0;i<n;i++) {
+            s->filas[i]=q;
+            for(j=0;j<i;j++)if(s->lu[i*n+j]!=0)s->patron[q++]=j;
+            s->filas[n+1+i]=q;
+            for(j=i+1;j<n;j++)if(s->lu[i*n+j]!=0)s->patron[q++]=j;
+        }
+        s->filas[n]=q;s->dim=n;
     }
     return 0;
 }
 static void resolver(const Lineal *s,double *b,int n) {
-    int i,j,p;
+    int i,j,p;size_t q;
     double v;
     for(i=0;i<n;i++) {
         p=s->piv[i];
         v=b[p];
         b[p]=b[i];
         b[i]=v;
-        for(j=0;j<i;j++)b[i]-=s->lu[i*n+j]*b[j];
+        for(q=s->filas[i];q<s->filas[n+1+i];q++){j=s->patron[q];b[i]-=s->lu[i*n+j]*b[j];}
     }
     for(i=n-1;i>=0;i--) {
-        for(j=i+1;j<n;j++)b[i]-=s->lu[i*n+j]*b[j];
+        for(q=s->filas[n+1+i];q<s->filas[i+1];q++){j=s->patron[q];b[i]-=s->lu[i*n+j]*b[j];}
         b[i]/=s->lu[i*n+i];
     }
 }
 static void liberar(Lineal *s) {
     free(s->lu);
     free(s->piv);
-    free(s->esc);
+    free(s->esc);free(s->patron);free(s->filas);s->patron=NULL;s->filas=NULL;s->dim=0;
     s->esc=NULL;s->capacidad=0;
     s->lu=NULL;
     s->piv=NULL;
@@ -170,6 +183,10 @@ int ks_lineal_reservar(Lineal *s,int n) {
         s->lu=lu;
         piv=realloc(s->piv,(size_t)n*sizeof(int));if(!piv)return -1;s->piv=piv;
         esc=realloc(s->esc,(size_t)n*sizeof(double));if(!esc)return -1;s->esc=esc;
+        int *patron=realloc(s->patron,(size_t)n*n*sizeof(int));size_t *filas;
+        if(!patron)return -1;
+        s->patron=patron;
+        filas=realloc(s->filas,2*((size_t)n+1)*sizeof(size_t));if(!filas)return -1;s->filas=filas;
         s->capacidad=n;
     }
     return 0;

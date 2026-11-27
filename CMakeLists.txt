@@ -23,7 +23,7 @@ if(Python3_FOUND)
   set_tests_properties(validacion_python PROPERTIES ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python;KAPSIM_LIB=$<TARGET_FILE:kapsim_core>;KAPSIM_CLI=$<TARGET_FILE:kapsim>;MPLCONFIGDIR=${CMAKE_CURRENT_SOURCE_DIR}/_temporales/matplotlib")
 endif()
 
-add_executable(pruebas_lu tests/pruebas_lu.c core/src/lineal.c)
+add_executable(pruebas_lu tests/pruebas_lu.c core/src/lineal.c core/src/rango.c)
 target_compile_definitions(pruebas_lu PRIVATE KS_ESTATICO)
 target_include_directories(pruebas_lu PRIVATE core/include core/src)
 add_executable(pruebas_jacobianos tests/pruebas_jacobianos.c ${FUENTES})

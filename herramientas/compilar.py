@@ -34,7 +34,7 @@ for nombre, fuente in [('kapsim', 'cli/principal.c'), ('pruebas_c', 'tests/prueb
     ejecutar([gcc, *opciones, fuente, '-Lbuild', '-lkapsim_core', *([] if os.name == 'nt' else ['-Wl,-rpath,$ORIGIN']), '-o', salida / (nombre + ('.exe' if os.name == 'nt' else '')), '-lm'])
 pruebas_internas=['pruebas_lu','pruebas_jacobianos']
 for nombre in pruebas_internas:
-    adicionales=['core/src/lineal.c'] if nombre=='pruebas_lu' else fuentes
+    adicionales=['core/src/lineal.c','core/src/rango.c'] if nombre=='pruebas_lu' else fuentes
     ejecutar([gcc,*opciones,'-Icore/src','-DKS_ESTATICO','tests/'+nombre+'.c',*adicionales,'-o',salida/(nombre+('.exe' if os.name=='nt' else '')),'-lm'])
 if '--probar' in sys.argv:
     os.environ['PYTHONPATH'] = str(raiz / 'python')

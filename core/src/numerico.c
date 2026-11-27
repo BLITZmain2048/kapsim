@@ -1,5 +1,5 @@
 #include "interno.h"
-static int no_lineal(const ks_circuito *c) {
+int ks_es_no_lineal(const ks_circuito *c) {
     int i;
     if(c->complementarios)return 1;
     for(i=0;i<c->nc;i++)if(c->comp[i].cfg.tipo==KS_SHOCKLEY||c->comp[i].cfg.tipo==KS_PRODUCTO||(c->comp[i].cfg.tipo>=KS_PARK&&c->comp[i].cfg.tipo<=KS_MODULADOR_TRIFASICO)||(c->comp[i].externo&&c->comp[i].externo->contrato.no_lineal))return 1;
@@ -36,8 +36,13 @@ static double residuo_inicial(ks_circuito *c,double t,const double *e,const doub
  * La diferenciación de KCL permite el tercer modo DCM con iL=0, vL=0. */
 int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
     c->rendimiento[4]++;
-    if(c->iniciado&&c->masa_comprobada&&c->masa_regular&&!c->complementarios&&!ks_algebraico(c,t,lado,z))return 0;
-    int n=c->n,nn=2*n,i,j,row,it,nl=no_lineal(c),rc=-1;
+    int punto_singular=0;
+    if(c->iniciado&&c->masa_comprobada&&c->masa_regular&&!c->complementarios) {
+        int rc_algebraico=ks_algebraico(c,t,lado,z);
+        if(!rc_algebraico)return 0;
+        punto_singular=rc_algebraico==-2;
+    }
+    int n=c->n,nn=2*n,i,j,row,it,nl=ks_es_no_lineal(c),rc=-1;
     size_t n2=(size_t)n*n;
     double *buf=c->w_inicio.datos,*a,*rhs;
     double *e,*k,*jac,*b,*nr,*der,*hold,*zn;
@@ -98,7 +103,7 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
         memset(rhs,0,(size_t)nn*sizeof(double));
         memset(nr,0,(size_t)n*sizeof(double));
         memset(jac,0,n2*sizeof(double));
-        ks_no_lineal(c,t,z,nr,jac);
+        if(nl)ks_no_lineal(c,t,z,nr,jac);
         {
             int invalido=0;
             for(i=0;i<n;i++)if(!isfinite(nr[i]))invalido=1;
@@ -109,7 +114,7 @@ int ks_consistente(ks_circuito *c,double t,int lado,double *z) {
             }
         }
         int punto_regular=0;
-        if(masa_regular) {
+        if(masa_regular&&!punto_singular) {
             row=0;
             for(i=0;i<n;i++)if(c->dinamica[i]) {
                 a[(size_t)row*n+i]=1;
@@ -202,7 +207,7 @@ static double residual(ks_circuito *c,double t,const double *a,const double *rhs
  * se resuelven directamente. Todo historial proviene del estado confirmado. */
 int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int lado,double *out) {
     c->rendimiento[0]++;
-    int n=c->n,i,j,it,rc=0,nl=no_lineal(c);
+    int n=c->n,i,j,it,rc=0,nl=ks_es_no_lineal(c);
     size_t n2=(size_t)n*n;
     double h=fin-t;
     double alpha=(metodo?1:2)/h;
@@ -221,7 +226,7 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
     trial=delta+n;
     rt=trial+n;
     if(ks_matrices(c,t,1,&e,&k,b0))return -1;
-    ks_no_lineal(c,t,z,nr,NULL);
+    if(nl)ks_no_lineal(c,t,z,nr,NULL);else memset(nr,0,(size_t)n*sizeof(double));
     if(ks_matrices(c,fin,lado,&e,&k,b))return -1;
     for(i=0;i<n;i++)rhs[i]=b[i];
     for(size_t p=0;p<c->n_pos_lineales;p++) {
@@ -232,10 +237,10 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
     for(i=0;i<n;i++)if(c->dinamica[i]&&!metodo)rhs[i]+=b0[i]-nr[i];
     if(!nl) {
         Cache *ca=NULL;
-        uint64_t key=firma(c);
-        for(i=0;i<c->ncache;i++)if(c->cache[i].valido&&c->cache[i].clave==key&&fabs(c->cache[i].h-h)<=1e-10*MAXIMO(c->cache[i].h,h)&&c->cache[i].metodo==metodo) {
+        uint64_t key=ks_firma_lineal(c);
+        for(i=0;i<c->ncache;i++)if(c->cache[i].valido&&c->cache[i].clave==key&&c->cache[i].h==h&&c->cache[i].metodo==metodo) {
             int igual=1,l;
-            for(l=0;l<c->nc;l++)if(c->cache[i].modos[l]!=c->comp[l].modo)igual=0;
+            for(l=0;l<c->nc;l++)if(c->cache[i].modos[l]!=ks_modo_matriz(&c->comp[l]))igual=0;
             if(!igual)continue;
             ca=&c->cache[i];
             c->estad.aciertos_cache++;
@@ -254,7 +259,7 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
                 ca->h=h;
                 ca->metodo=metodo;
                 ca->valido=0;
-                for(i=0;i<c->nc;i++)ca->modos[i]=c->comp[i].modo;
+                for(i=0;i<c->nc;i++)ca->modos[i]=ks_modo_matriz(&c->comp[i]);
                 if(ks_factorizar(c,&ca->sistema,a,n))rc=-1;
                 else ca->valido=1;
             }
@@ -263,16 +268,6 @@ int ks_paso(ks_circuito *c,double t,const double *z,double fin,int metodo,int la
         if(!rc) {
             memcpy(out,rhs,(size_t)n*sizeof(double));
             ks_lu_densa.resolver(ca?&ca->sistema:local,out,n);
-            /* §I.7–I.9: h sólo difiere por redondeo; una corrección con A(h)
-             * evita introducir deriva de energía al reutilizar A(h_cache). */
-            if(ca&&ca->h!=h) {
-                memcpy(delta,rhs,(size_t)n*sizeof(double));
-                for(size_t p=0;p<c->n_pos_lineales;p++) {
-                    size_t q=c->pos_lineales[p];delta[q/n]-=a[q]*out[q%n];
-                }
-                ks_lu_densa.resolver(&ca->sistema,delta,n);
-                for(i=0;i<n;i++)out[i]+=delta[i];
-            }
             if(ca)ca->uso=++c->uso;
         }
     }
@@ -324,6 +319,25 @@ int ks_factorizar(ks_circuito *c,Lineal *s,const double *a,int n) {
     return ks_lu_densa.factorizar(s,a,n);
 }
 int ks_rango(ks_circuito *c,double *a,double *b,int n,int requeridas,double tol) {
+    /* §I.6: mismo pivoteo/precisión extendida, factores por modo también
+     * para restricciones derivadas de índice 2. No se regulariza el corte. */
+    if(c->iniciado&&!ks_es_no_lineal(c)&&c->ncache) {
+        uint64_t key=ks_firma_lineal(c);Cache *ca=NULL;int i,j,metodo=n==c->n?3:4;
+        for(i=0;i<c->ncache;i++)if(c->cache[i].valido&&c->cache[i].metodo==metodo&&c->cache[i].clave==key) {
+            int igual=1;for(j=0;j<c->nc;j++)if(c->cache[i].modos[j]!=ks_modo_matriz(&c->comp[j]))igual=0;
+            if(igual){ca=&c->cache[i];break;}
+        }
+        if(!ca) {
+            int lru=0;for(i=0;i<c->ncache;i++)if(!c->cache[i].valido){lru=i;break;}
+            else if(c->cache[i].uso<c->cache[lru].uso)lru=i;
+            ca=&c->cache[lru];ca->valido=0;
+            c->rendimiento[2]++;c->estad.factorizaciones++;
+            if(ks_rango_factorizar(&ca->rango,a,n,requeridas,tol)==-1)return -1;
+            ca->clave=key;ca->metodo=metodo;ca->h=0;ca->valido=1;
+            for(i=0;i<c->nc;i++)ca->modos[i]=ks_modo_matriz(&c->comp[i]);
+        }else if(!ca->rango.estado)c->estad.aciertos_cache++;
+        ca->uso=++c->uso;return ks_rango_resolver(&ca->rango,b);
+    }
     c->rendimiento[2]++;c->estad.factorizaciones++;
     return ks_resolver_rango(a,b,n,requeridas,tol);
 }

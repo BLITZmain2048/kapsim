@@ -31,7 +31,7 @@ int ks_iniciar(ks_circuito *c,const ks_opciones *p) {
     memset(c->rendimiento,0,sizeof(c->rendimiento));
     memcpy(c->z,c->ic,(size_t)c->n*sizeof(double));
     for(i=0;i<c->ncache;i++) {
-        ks_lu_densa.liberar(&c->cache[i].sistema);
+        ks_lu_densa.liberar(&c->cache[i].sistema);ks_rango_liberar(&c->cache[i].rango);
         free(c->cache[i].modos);
     }
     free(c->cache);

@@ -54,7 +54,7 @@ typedef struct {
 Registro;
 typedef struct {
     double *lu,*esc;
-    int *piv,capacidad;
+    int *piv,*patron,capacidad,dim;size_t *filas;
 }
 Lineal;
 typedef struct {
@@ -63,11 +63,15 @@ typedef struct {
     Lineal lu;
 } Espacio;
 typedef struct {
+    long double *mem;int *indices,n,filas,estado;
+} Rango;
+typedef struct {
     uint64_t clave,uso;
     double h;
     int metodo,valido;
     int *modos;
     Lineal sistema;
+    Rango rango;
 }
 Cache;
 struct ks_resultado {
@@ -163,6 +167,7 @@ void ks_estampar_directo(ks_circuito *c,double t,int lado,double *E,double *K,do
 void ks_estampar(ks_circuito *c,double t,int lado,double *E,double *K,double *b);
 void ks_no_lineal(ks_circuito *c,double t,const double *z,double *r,double *j);
 int ks_localizar_denso(ks_circuito *c,double t,const double *z,double *fin,int metodo,int *temporal,double *cand,double *tmp,int *activar,int *evento);
+int ks_es_no_lineal(const ks_circuito *c);
 int ks_algebraico(ks_circuito *c,double t,int lado,double *z);
 int ks_consistente(ks_circuito *c,double t,int lado,double *z);
 int ks_paso(ks_circuito *c,double t,const double *z,double h,int metodo,int lado,double *out);
@@ -183,3 +188,11 @@ int ks_factorizar(ks_circuito *c,Lineal *s,const double *a,int n);
 int ks_rango(ks_circuito *c,double *a,double *b,int n,int requeridas,double tol);
 int ks_resolver_rango(double *a,double *b,int n,int requeridas,double tol);
 #endif
+
+int ks_rango_factorizar(Rango *s,const double *a,int n,int requeridas,double tol);
+int ks_rango_resolver(Rango *s,double *b);
+void ks_rango_liberar(Rango *s);
+int ks_rango_copiar(Rango *d,const Rango *s);
+
+int ks_modo_matriz(const Componente *m);
+uint64_t ks_firma_lineal(const ks_circuito *c);

@@ -59,7 +59,7 @@ void ks_destruir(ks_circuito *c) {
     if(!c)return;
     ks_liberar_espacios(c);
     for(i=0;i<c->ncache;i++) {
-        ks_lu_densa.liberar(&c->cache[i].sistema);
+        ks_lu_densa.liberar(&c->cache[i].sistema);ks_rango_liberar(&c->cache[i].rango);
         free(c->cache[i].modos);
     }
     for(i=0;i<c->nc;i++) {
