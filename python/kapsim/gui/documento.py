@@ -265,19 +265,32 @@ class Sesion(QObject):
                 d.metadatos['anotaciones']=[a for a in d.metadatos['anotaciones'] if a['id'] not in ids]
         self.editar('Borrar selección',cambio)
     def propiedad(self,id,nombre,valor):
+        if nombre=='nombre':
+            self.renombrar(id,valor)
+            return
         def cambio(d):
             c=next(c for c in d.componentes if c.id==id)
-            if nombre=='nombre':
-                if not re.fullmatch(r'[\w.-]+',valor) or len(valor.encode('utf-8'))>40 or any(x.nombre==valor and x.id!=id for x in d.componentes):raise ValueError('Nombre inválido o duplicado')
-                anterior=c.nombre;c.nombre=valor
-                for panel in d.osciloscopios:
-                    panel['senales']=[next((pref+valor+v[len(pref+anterior):] for pref in ('i:','i2:','y:','x:','v@','i@','w@','T@') if v==pref+anterior or v.startswith(pref+anterior+'.') or v.startswith(pref+anterior+':')),v) for v in panel['senales']]
-                for otro in d.componentes:
-                    for k in ('L1','L2','maquina'):
-                        if otro.parametros.get(k)==anterior:otro.parametros[k]=valor
-            else:c.parametros[nombre]=valor;parametros(c,Expresiones(getattr(d,'_variables_contexto',d.variables)))
+            c.parametros[nombre]=valor
+            parametros(c,Expresiones(getattr(d,'_variables_contexto',d.variables)))
             reparar_cables(d)
         self.editar('Cambiar '+nombre,cambio)
+    def renombrar(self,id,nuevo):
+        from .referencias import renombrar_senales
+        def cambio(raiz):
+            d=self.en_ruta(raiz,self.ruta)
+            c=next(c for c in d.componentes if c.id==id)
+            if not re.fullmatch(r'[\w.-]+',nuevo) or len(nuevo.encode('utf-8'))>40 or any(x.nombre==nuevo and x.id!=id for x in d.componentes):
+                raise ValueError('Nombre inválido o duplicado')
+            if c.nombre==nuevo:
+                return
+            anterior=c.nombre
+            renombrar_senales(raiz,c,nuevo)
+            for otro in d.componentes:
+                for k in ('L1','L2','maquina'):
+                    if otro.parametros.get(k)==anterior:otro.parametros[k]=nuevo
+            d._variables_contexto=self.contexto(raiz)
+            reparar_cables(d)
+        self.editar('Cambiar nombre',cambio,raiz=True)
     def conectar(self,a,b,puntos):
         def cambio(d):
             da,db=dominio_extremo(d,a),dominio_extremo(d,b)

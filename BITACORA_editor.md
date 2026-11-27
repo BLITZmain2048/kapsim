@@ -10,4 +10,5 @@
 - La prueba automatizada de impresión usa un destino PDF de Qt. La enumeración nativa de impresoras generó `0x80040155` en esta sesión de Windows. La comprobación de un controlador físico queda pendiente.
 - La acción de impresión indica que se requiere una sesión gráfica cuando Qt usa un backend sin pantalla. La regresión comprueba esa salida y el camino de impresión PDF.
 - Los rótulos arrastrables conservan el objeto de texto nativo de Qt y su caché de pantalla. El gesto guarda su clave en los datos del objeto. La batería específica del editor dio 28/28 y los tres ejecutables C devolvieron 0.
+- Auditoría 09. Renombrar resuelve dueño y canal por ID antes de editar el documento. El reproductor original cambió de `y:X.par` a `y:M.par` para el bloque independiente. La PMSM conservó muestras idénticas con los nombres correctos al renombrar, deshacer y rehacer. Pasaron los 31 casos específicos del editor.
 - Evidencia, mediciones y resumen de archivos compartidos en `04_notas/mejoras/editor/`.

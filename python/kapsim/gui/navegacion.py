@@ -19,14 +19,16 @@ class Ubicacion:
         return ' / '.join((*self.nombres, self.nombre))
 
 
-def hojas(doc, ruta=(), nombres=()):
+def hojas(doc, ruta=(), nombres=(), *, materializar=False):
     yield ruta, nombres, doc
     for c in doc.componentes:
         if c.tipo == 'subsistema':
             hijo = c.contenido
             if not isinstance(hijo, Documento):
                 hijo = Documento.desde_dict(hijo)
-            yield from hojas(hijo, (*ruta, c.id), (*nombres, c.nombre))
+                if materializar:
+                    c.contenido = hijo
+            yield from hojas(hijo, (*ruta, c.id), (*nombres, c.nombre), materializar=materializar)
 
 
 def inventario(doc):

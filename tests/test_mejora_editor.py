@@ -371,3 +371,64 @@ def test_tooltip_y_menu_contextual(editor, qtbot):
     editor.acciones['deshacer'].trigger()
     assert not editor.sesion.doc.componentes[0].espejo
     menu.deleteLater()
+
+
+def renombrar_desde_inspector(editor, qtbot, id, nombre):
+    editor.lienzo.seleccionar([id])
+    campo = editor.campos['nombre']
+    campo.setText(nombre)
+    qtbot.keyClick(campo, Qt.Key_Return)
+
+
+def test_auditoria_09_conserva_sonda_de_nombre_punteado(editor, qtbot):
+    # Reproductor de auditoria_mejoras/evidencia/contratos.py, caso «renombre».
+    m = Modelo()
+    objetivo = m.agregar('constante', 'M')
+    m.agregar('constante', 'M.par', valor=9)
+    m.documento.osciloscopios = [{'nombre': 'Medida', 'senales': ['y:M.par', 'y:M']}]
+    editor.sesion.establecer(m.documento)
+    renombrar_desde_inspector(editor, qtbot, objetivo, 'X')
+    assert editor.sesion.doc.osciloscopios[0]['senales'] == ['y:M.par', 'y:X']
+    editor.acciones['deshacer'].trigger()
+    assert editor.sesion.doc.osciloscopios[0]['senales'] == ['y:M.par', 'y:M']
+    editor.acciones['rehacer'].trigger()
+    assert editor.sesion.doc.osciloscopios[0]['senales'] == ['y:M.par', 'y:X']
+
+
+def test_auditoria_09_canal_real_de_maquina_sigue_su_id(editor, qtbot):
+    m = Modelo()
+    objetivo = m.agregar('pmsm', 'M')
+    m.agregar('constante', 'M.ref', valor=9)
+    originales = ['y:M.par', 'y:M.velocidad', 'y:M.ref', 'x:M:0', 'v:M', 'T@M']
+    renombradas = ['y:X.par', 'y:X.velocidad', 'y:M.ref', 'x:X:0', 'v:M', 'T@X']
+    m.documento.osciloscopios = [{'nombre': 'Canales', 'senales': originales}]
+    editor.sesion.establecer(m.documento)
+    renombrar_desde_inspector(editor, qtbot, objetivo, 'X')
+    assert editor.sesion.doc.osciloscopios[0]['senales'] == renombradas
+    editor.acciones['deshacer'].trigger()
+    assert editor.sesion.doc.osciloscopios[0]['senales'] == originales
+    editor.acciones['rehacer'].trigger()
+    assert editor.sesion.doc.osciloscopios[0]['senales'] == renombradas
+
+
+def test_auditoria_09_renombre_actualiza_panel_raiz_con_nombre_del_motor(editor, qtbot):
+    m = Modelo()
+    a = m.agregar('subsistema', 'A')
+    b = m.agregar('subsistema', 'B')
+    hoja = m.subsistema('A')
+    objetivo = hoja.agregar('constante', 'K')
+    m.subsistema('B').agregar('constante', 'K')
+    hoja.documento.osciloscopios = [{'nombre': 'Hoja', 'senales': ['y:K']}]
+    m.documento.osciloscopios = [{'nombre': 'Raíz', 'senales': ['y:A.K', 'y:B.K']}]
+    editor.sesion.establecer(m.documento)
+    editor.entrar_subsistema(a)
+    renombrar_desde_inspector(editor, qtbot, objetivo, 'X')
+    assert editor.sesion.doc.osciloscopios[0]['senales'] == ['y:X']
+    assert editor.sesion.raiz.osciloscopios[0]['senales'] == ['y:X', 'y:K']
+    editor.acciones['deshacer'].trigger()
+    assert editor.sesion.doc.osciloscopios[0]['senales'] == ['y:K']
+    assert editor.sesion.raiz.osciloscopios[0]['senales'] == ['y:A.K', 'y:B.K']
+    editor.acciones['rehacer'].trigger()
+    editor.volver_nivel(0)
+    editor.entrar_subsistema(b)
+    assert editor.sesion.raiz.osciloscopios[0]['senales'] == ['y:X', 'y:K']
