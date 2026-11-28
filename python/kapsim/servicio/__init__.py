@@ -61,6 +61,14 @@ def _unidades_documento(res,plano):
         if comp.tipo in estados:res.unidades['x:'+comp.nombre+':0']=estados[comp.tipo]
         for q in d.puertos:
             if q.direccion=='salida':res.unidades['y:'+comp.nombre+('.'+q.nombre if d.constructor=='maquina' else '')]=q.unidad
+        # --- mejora/osciloscopio ---
+        if comp.tipo=='pll':
+            from ..modelo.documento import parametros
+            from ..modelo.expresiones import Expresiones
+            from ..resultado import unidad_pll
+            p=parametros(comp,Expresiones(plano.variables))
+            res.unidades['y:'+comp.nombre]=unidad_pll(p['indice'])
+        # --- fin mejora/osciloscopio ---
     for label in plano.etiquetas:
         if label.dominio=='rotacional':res.unidades['v:'+label.nombre]='rad/s'
     return res
@@ -164,24 +172,31 @@ class Gestor:
             if x['estado'] in TERMINALES:return self.estado(id)
             if 'cancelar' in x:x['cancelar'].set()
             self._terminar(x);x['estado']='cancelada';return self.estado(id)
+    # --- mejora/osciloscopio ---
     def _terminar(self,x):
-        # --- mejora/api ---
-        proceso=x.get('proceso')
-        if proceso is None:return
-        plazo_recoleccion=5 if os.name=='nt' else 1
-        if x['estado'] in TERMINALES and proceso.is_alive():
-            proceso.join(timeout=plazo_recoleccion)
-        for detener in (proceso.terminate,proceso.kill):
-            if not proceso.is_alive():return
+        proceso = x.get('proceso')
+        if proceso is None:
+            return
+        plazo = 5 if os.name == 'nt' else 1
+        if x.get('estado') in TERMINALES and proceso.is_alive():
+            # El hijo ya publicó su desenlace. Puede seguir cerrando archivos y la cola.
+            proceso.join(timeout=plazo)
+        for detener in (proceso.terminate, proceso.kill):
+            if not proceso.is_alive():
+                return
             try:
                 detener()
-            except (PermissionError,ProcessLookupError):
-                # Windows puede rechazar TerminateProcess si el hijo ya está saliendo.
-                proceso.join(timeout=plazo_recoleccion)
-                if proceso.is_alive():raise
+            except (PermissionError, ProcessLookupError) as error:
+                # Win32 devuelve acceso denegado si el proceso salió entre ambas llamadas.
+                if isinstance(error, PermissionError) and getattr(error, 'winerror', None) != 5:
+                    raise
+                proceso.join(timeout=plazo)
+                if proceso.is_alive():
+                    raise
                 return
-            proceso.join(timeout=1)
-        # --- mejora/api ---
+            proceso.join(timeout=plazo)
+        if proceso.is_alive():
+            raise RuntimeError('El trabajador sigue ejecutándose después de detenerlo')
     def resultado(self,id):
         with self._lock:
             x=self.trabajos[id]

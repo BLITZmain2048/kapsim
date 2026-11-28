@@ -3,6 +3,12 @@ from pathlib import Path
 import csv,json
 import numpy as np
 
+# --- mejora/osciloscopio ---
+def unidad_pll(indice):
+    """Unidad del canal seleccionado en la ABI del PLL SRF."""
+    return 'rad' if indice == 0 else 'rad/s'
+# --- fin mejora/osciloscopio ---
+
 class Resultado:
     """Arreglo de resultados con caras de evento, unidades y bitácora CSV.
 
@@ -56,3 +62,17 @@ class Resultado:
         fig.suptitle(titulo);fig.tight_layout()
         if ruta:fig.savefig(ruta,dpi=150);plt.close(fig)
         return fig
+
+    # --- mejora/osciloscopio ---
+    def thd(self, nombre, *, f0, **opciones):
+        """Calcula armónicos y THD de una columna; il habilita TDD en A RMS."""
+        from .analisis import thd
+        if opciones.get('il') is not None and self.unidades.get(nombre) != 'A':
+            raise ValueError('TDD requiere una señal de corriente en A.')
+        return thd(self.t, self[nombre], f0=f0, **opciones)
+
+    def potencia(self, *pares, f0, **opciones):
+        """Calcula potencia de pares de nombres (tensión, corriente), en SI."""
+        from .analisis import potencia
+        return potencia(self.t, *((self[v], self[i]) for v, i in pares), f0=f0, **opciones)
+    # --- fin mejora/osciloscopio ---

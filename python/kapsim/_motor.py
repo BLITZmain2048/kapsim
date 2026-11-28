@@ -92,6 +92,9 @@ class Circuito:
         self.op = opciones()
         self.componentes = {}
         self._callbacks=[]
+        # --- mejora/osciloscopio ---
+        self._unidades_pll = {}
+        # --- fin mejora/osciloscopio ---
         if not self._ptr:
             raise MemoryError('Sin memoria para circuito')
     def _comprobar(self, codigo):
@@ -134,7 +137,13 @@ class Circuito:
             if v.ndim!=1 or not np.all(np.isfinite(v)):raise ValueError('Coeficientes no finitos o no vectoriales')
             listas.append((ct.c_double*len(v))(*v))
         q.onda,q.periodo,q.origen=ONDAS.index(onda),real_abi(periodo,nombre+'.periodo'),real_abi(origen,nombre+'.origen')
-        return self._comprobar(_lib.ks_agregar_dinamico(self.ptr,nombre.encode(),ct.byref(q),listas[0],len(a),listas[1],len(b)))
+        # --- mejora/osciloscopio ---
+        identificador = self._comprobar(_lib.ks_agregar_dinamico(self.ptr,nombre.encode(),ct.byref(q),listas[0],len(a),listas[1],len(b)))
+        if tipo == 'pll':
+            from .resultado import unidad_pll
+            self._unidades_pll['y:'+nombre] = unidad_pll(q.p[7])
+        return identificador
+        # --- fin mejora/osciloscopio ---
     def limites_modos(self,iteraciones=256,busqueda=4096):
         self._comprobar(_lib.ks_limites_modos(self.ptr,entero_abi(iteraciones,'iteraciones',1),entero_abi(busqueda,'busqueda',0)))
     def modelo(self,nombre,nodos,dominios,E,K,b,diferenciales=(),ic=None,residuo=None):
@@ -226,14 +235,22 @@ class Circuito:
         r = _lib.ks_simular(self.ptr, ct.byref(self.op))
         if not r:
             raise RuntimeError(_lib.ks_ultimo_error(self.ptr).decode('utf-8'))
-        return Resultado(r)
+        # --- mejora/osciloscopio ---
+        return self._resultado_unidades(r)
+        # --- fin mejora/osciloscopio ---
     def iniciar(self, **valores):
         self.op = opciones(**valores)
         self._configurar_newton()
         self._comprobar(_lib.ks_iniciar(self.ptr, ct.byref(self.op)))
     def avanzar(self, hasta):
         self._comprobar(_lib.ks_avanzar(self.ptr, real_abi(hasta,'hasta')))
-        return Resultado(_lib.ks_resultados(self.ptr))
+        # --- mejora/osciloscopio ---
+        return self._resultado_unidades(_lib.ks_resultados(self.ptr))
+    def _resultado_unidades(self, puntero):
+        resultado = Resultado(puntero)
+        resultado.unidades.update((n,u) for n,u in self._unidades_pll.items() if n in resultado.nombres)
+        return resultado
+    # --- fin mejora/osciloscopio ---
     def guardar(self):
         return Estado(self)
     def restaurar(self, estado):

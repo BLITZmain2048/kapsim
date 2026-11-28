@@ -1,8 +1,9 @@
 """Coordinación Qt del servicio de procesos, sin cargar la DLL en la ventana."""
 from pathlib import Path
 import re,time,threading,copy
-import numpy as np
-from ..resultado import Resultado
+# --- mejora/osciloscopio ---
+from .osciloscopio_flujo import FlujoOsciloscopio,etiquetas_unicas
+# --- fin mejora/osciloscopio ---
 from PySide6.QtCore import QObject,QTimer,Qt,QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QProgressBar,QLabel,QToolBar,QInputDialog,QListWidgetItem,QMessageBox,QDialog,QVBoxLayout,QFormLayout,QLineEdit,QDialogButtonBox,QDockWidget
@@ -34,10 +35,21 @@ class SimulacionGUI(QObject):
   if self.ids:return
   try:
    self.w._error_motor=None;self.w.validar_en_vivo()
-   self.preview=None;self._bloques=[];self._filas_preview=0;self._cursor=0;self._ultimo_dibujo=0.;self.resultados=[];self.documento=Documento.desde_dict(self.w.sesion.raiz.a_dict());validar(self.documento)
+   # --- mejora/osciloscopio ---
+   self.documento=Documento.desde_dict(self.w.sesion.raiz.a_dict());validar(self.documento)
+   self._anterior=getattr(self,'_ultima_completa',[])
+   self.preview=None;self._ultimo_dibujo=0.
+   # --- fin mejora/osciloscopio ---
    docs=documentos or [self.documento]
    if self.gestor is None:self.gestor=Gestor(self.w.ruta_config/'simulaciones',simultaneas=2,max_duracion=300)
-   self.ids=self.gestor.crear_lote(docs);self.etiquetas=etiquetas or ['Simulación'];self.t0=time.monotonic();self.resultados=[];self.w.lienzo.escena.errores=set();self.w.lienzo.escena.update();self.timer.start();self.ejecutar.setEnabled(False);self.detener.setEnabled(True);self.progreso.show();self.reloj.setText('Iniciando trabajador…')
+   # --- mejora/osciloscopio ---
+   nombres=etiquetas if etiquetas is not None else (['Simulación'] if len(docs)==1 else [f'Corrida {n+1}' for n in range(len(docs))])
+   if len(nombres)!=len(docs):raise ValueError('Cada corrida debe tener una etiqueta.')
+   self.ids=self.gestor.crear_lote(docs)
+   self.etiquetas=etiquetas_unicas(nombres)
+   self._flujo=FlujoOsciloscopio(self.gestor,self.ids,self.etiquetas,docs)
+   self.t0=time.monotonic();self.resultados=[];self.w.lienzo.escena.errores=set();self.w.lienzo.escena.update();self.timer.start();self.ejecutar.setEnabled(False);self.detener.setEnabled(True);self.progreso.show();self.reloj.setText('Iniciando trabajador…')
+   # --- fin mejora/osciloscopio ---
   except (ValueError,RuntimeError,OSError) as e:self.error(str(e))
  def consultar(self):
   if not self.ids:return
@@ -47,30 +59,48 @@ class SimulacionGUI(QObject):
    pares=list(zip(estado.get('senales',[]),estado.get('muestras',[])))
    visibles=[(n,v) for n,v in pares if n not in ('t','lado') and not n.endswith((':g',':ref'))]
    if visibles:self.muestra.setText(f'{visibles[0][0]} = {visibles[0][1]:.6g}')
-  if len(self.ids)==1 and time.monotonic()-self._ultimo_dibujo>=.25:
-   self._actualizar_preview(self.ids[0]);self._ultimo_dibujo=time.monotonic()
-  if not all(s['estado'] in TERMINALES for s in estados):return
+  # --- mejora/osciloscopio ---
+  terminado=all(s['estado'] in TERMINALES for s in estados)
+  exitoso=terminado and all(s['estado']=='completada' for s in estados)
+  if not exitoso and (terminado or time.monotonic()-self._ultimo_dibujo>=.25):
+   self._actualizar_preview(estados);self._ultimo_dibujo=time.monotonic()
+  if not terminado:return
+  # --- fin mejora/osciloscopio ---
   ids=self.ids;self.ids=[];self.timer.stop();self.ejecutar.setEnabled(True);self.detener.setEnabled(False)
   if all(s['estado']=='completada' for s in estados):
    self.resultados=[(et,self.gestor.resultado(i)) for et,i in zip(self.etiquetas,ids)]
    for (_,res),id in zip(self.resultados,ids):res.documento=Documento.desde_dict(self.gestor.trabajos[id]['documento'])
+   # --- mejora/osciloscopio ---
+   self._ultima_completa=self.resultados
+   self._flujo=None
+   # --- fin mejora/osciloscopio ---
    self.reloj.setText(f'Completada · {time.monotonic()-self.t0:.2f} s')
    if getattr(self,'preview',None):self.preview.actualizar_resultados(self.resultados);self.preview_dock.setWindowTitle('Osciloscopio · resultado completo')
    else:self.mostrar()
   else:
    e=next((s for s in estados if s['estado']!='completada'),estados[0]);self.reloj.setText(e['estado']);
-   if getattr(self,'preview',None):self.preview_dock.setWindowTitle('Vista parcial · '+e['estado'])
+   # --- mejora/osciloscopio ---
+   self._flujo=None
+   if getattr(self,'preview',None):
+    self.preview_dock.setWindowTitle(self.preview_dock.windowTitle().split(' · ')[0]+' · '+e['estado'])
+   # --- fin mejora/osciloscopio ---
    if e['estado']!='cancelada':self.error(e.get('error') or e['estado'],del_motor=True)
- def _actualizar_preview(self,id):
-  res,siguiente=self.gestor.parcial(id,self._cursor)
-  if res is None:return
-  self._cursor=siguiente;self._bloques.append(res.datos);self._filas_preview+=len(res.t)
-  while self._filas_preview>100000 and len(self._bloques)>1:self._filas_preview-=len(self._bloques.pop(0))
-  parcial=Resultado(datos=np.vstack(self._bloques),nombres=res.nombres,unidades=res.unidades);parcial.documento=self.documento;rs=[('Simulación',parcial)]
+ # --- mejora/osciloscopio ---
+ def _actualizar_preview(self,estados):
+  rs=self._flujo.actualizar(estados)
+  if rs is None:return
   if self.preview is None:
-   v=Osciloscopio(rs,self.documento,oscuro=self.w.oscuro,parent=self.w);v.configuracionCambiada.connect(lambda ps:self.w.sesion.editar('Configurar osciloscopios',lambda d:setattr(d,'osciloscopios',ps),raiz=True));self.ventanas.append(v);dock=QDockWidget('Vista parcial · en curso',self.w);dock.setObjectName('Flujo'+id);v.setWindowFlags(Qt.Widget);dock.setWidget(v);self.w.addDockWidget(Qt.BottomDockWidgetArea,dock);dock.setFloating(True);dock.resize(1100,650);self.docks.append(dock);self.preview=v;self.preview_dock=dock;dock.show();v.show()
+   v=Osciloscopio(rs,self.documento,oscuro=self.w.oscuro,parent=self.w,anterior=self._anterior)
+   v.configuracionCambiada.connect(lambda ps:self.guardar_paneles(ps,v.rutas_paneles));self.ventanas.append(v)
+   dock=QDockWidget('Vista parcial · en curso',self.w);dock.setObjectName('Flujo'+self.ids[0])
+   v.setWindowFlags(Qt.Widget);dock.setWidget(v);self.w.addDockWidget(Qt.BottomDockWidgetArea,dock)
+   dock.setFloating(True);dock.resize(1100,650);self.docks.append(dock)
+   self.preview=v;self.preview_dock=dock;dock.show();v.show()
   else:self.preview.actualizar_resultados(rs)
-  if self._cursor>100000:self.preview_dock.setWindowTitle('Vista parcial · últimas 100.000 filas')
+  etiqueta='Vista parcial' if len(self.ids)==1 else f'Vista parcial de barrido · {len(rs)}/{len(self.ids)} series'
+  if self._flujo.recortado:etiqueta+=f' · últimas {self._flujo.max_filas:,} filas por serie'.replace(',',' ')
+  self.preview_dock.setWindowTitle(etiqueta)
+ # --- fin mejora/osciloscopio ---
  def cancelar(self):
   if not self.ids:return
   gestor=self.gestor;ids=list(self.ids);self.detener.setEnabled(False);self.reloj.setText('Deteniendo…')
@@ -89,13 +119,26 @@ class SimulacionGUI(QObject):
   if ids:w.lienzo.seleccionar(ids);w.lienzo.ensureVisible(w.lienzo.escena.componentes[ids[0]])
  def mostrar(self):
   if not self.resultados:self.w.aviso('Ejecute una simulación para abrir resultados.');return
-  v=Osciloscopio(self.resultados,self.documento,oscuro=self.w.oscuro,parent=self.w);v.configuracionCambiada.connect(lambda ps:self.guardar_paneles(ps));self.ventanas.append(v);dock=QDockWidget('Osciloscopio',self.w);dock.setObjectName('Osciloscopio'+str(len(self.docks)));v.setWindowFlags(Qt.Widget);dock.setWidget(v);self.w.addDockWidget(Qt.BottomDockWidgetArea,dock);dock.setFloating(True);dock.resize(1100,650);self.docks.append(dock);dock.show();v.show()
- def guardar_paneles(self,ps):
-  self.w.sesion.editar('Configurar osciloscopios',lambda d:setattr(d,'osciloscopios',ps),raiz=True)
+  # --- mejora/osciloscopio ---
+  v=Osciloscopio(self.resultados,self.documento,oscuro=self.w.oscuro,parent=self.w,anterior=getattr(self,'_anterior',[]))
+  v.configuracionCambiada.connect(lambda ps:self.guardar_paneles(ps,v.rutas_paneles))
+  self.ventanas.append(v);dock=QDockWidget('Osciloscopio',self.w);dock.setObjectName('Osciloscopio'+str(len(self.docks)));v.setWindowFlags(Qt.Widget);dock.setWidget(v);self.w.addDockWidget(Qt.BottomDockWidgetArea,dock);dock.setFloating(True);dock.resize(1100,650);self.docks.append(dock);dock.show();v.show()
+ def guardar_paneles(self,ps,rutas=((),)):
+  from .osciloscopio import paneles_por_nivel
+  niveles=paneles_por_nivel(ps,rutas)
+  def guardar(d):
+   for ruta,paneles in niveles.items():
+    try:nivel=self.w.sesion.en_ruta(d,ruta)
+    except StopIteration:continue
+    nivel.osciloscopios=paneles
+  self.w.sesion.editar('Configurar osciloscopios',guardar,raiz=True)
+  # --- fin mejora/osciloscopio ---
  def sincronizar_config(self):
   if not self.resultados:return
-  try:ps=paneles_documento(self.w.sesion.raiz)
+  # --- mejora/osciloscopio ---
+  try:ps=paneles_documento(self.w.sesion.raiz,con_origen=True)
   except (ValueError,KeyError):return
+  # --- fin mejora/osciloscopio ---
   from .osciloscopio import senal
   for v in self.ventanas:
    if v.resultados is not self.resultados or ps==v.paneles:continue
