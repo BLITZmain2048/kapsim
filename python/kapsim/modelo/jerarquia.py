@@ -30,16 +30,38 @@ def validar_especial(c,p):
 
 def jerarquico(doc):return any(c.tipo in ESTRUCTURALES for c in doc.componentes)
 
-def aplanar(doc):
+# --- mejora/osciloscopio ---
+def resolver_sonda(senal, nombres, nodos):
+    """Traduce el nombre base y conserva el sufijo de canal o de estado."""
+    if senal.startswith('v:'):
+        return 'v:' + nodos.get(senal[2:],senal[2:])
+    m = re.fullmatch(r'(y:|i2?:|[xzw]:|[viwT]@)(.+)',senal)
+    if m:
+        prefijo, nombre = m.groups()
+        cortes = [len(nombre),*(i for i in range(len(nombre)-1,0,-1) if nombre[i] in '.:')]
+        for i in cortes:
+            destino = nombres.get(nombre[:i])
+            if destino is not None:
+                return prefijo + destino + nombre[i:]
+    return senal
+
+
+def aplanar(doc, *, origen_paneles=None):
+# --- fin mejora/osciloscopio ---
     """Elimina bloques estructurales sin introducir estados ni cambiar orden original.
 
     Las etiquetas locales se prefijan con la ruta. Las globales conectan niveles.
     Una máscara aporta variables seguras al contenido, nunca código Python.
     """
     if not jerarquico(doc):return copy.deepcopy(doc)
-    salida=Documento(solver=copy.deepcopy(doc.solver),osciloscopios=copy.deepcopy(doc.osciloscopios),metadatos=copy.deepcopy(doc.metadatos))
+    # --- mejora/osciloscopio ---
+    salida=Documento(solver=copy.deepcopy(doc.solver),metadatos=copy.deepcopy(doc.metadatos))
+    paneles, alias_nodos = [], {}
+    # --- fin mejora/osciloscopio ---
     hojas=[];todos_ids=set();gotos={};froms=[];enlaces=[];rangos=doc.metadatos.get('_orden_compilacion',[]);orden_et=doc.metadatos.get('_orden_etiquetas',[]);etiquetas_ordenadas=[];total=[0]
-    def recorrer(actual,ruta,heredadas,interfaces=None,prof=0):
+    # --- mejora/osciloscopio ---
+    def recorrer(actual,ruta,heredadas,interfaces=None,prof=0,ruta_ids=()):
+    # --- fin mejora/osciloscopio ---
         if prof>16:raise ValueError('Jerarquía supera 16 niveles')
         total[0]+=len(actual.componentes)
         if total[0]>4096:raise ValueError('Jerarquía supera 4096 componentes')
@@ -80,8 +102,11 @@ def aplanar(doc):
             if len(ll.nombre)>40:raise ValueError('Nombre de red jerárquico supera 40 caracteres: '+ll.nombre)
             ll.extremo=extremo(l.extremo)
             etiquetas_ordenadas.append((getattr(l,'id','') or (pref+':'+str(i)),ll))
-        if prof:
-            salida.osciloscopios.extend(copy.deepcopy(actual.osciloscopios))
+            # --- mejora/osciloscopio ---
+            if ruta_ids and l.dominio!='senal':
+                alias_nodos.setdefault(pref,{})[l.nombre]=ll.extremo
+        paneles.extend((pref,ruta_ids,p) for p in actual.osciloscopios)
+        # --- fin mejora/osciloscopio ---
         for c in actual.componentes:
             if c.tipo!='subsistema':continue
             p=ps[c.id];hijo=Documento.desde_dict(c.contenido.a_dict() if isinstance(c.contenido,Documento) else c.contenido);inter={}
@@ -91,7 +116,9 @@ def aplanar(doc):
                 inter[q['interno']]=(q,reemplazos[c.id+'.'+q['nombre']])
             env=dict(valores);mascara=Expresiones({**env,**hijo.variables,**p['mascara']})
             hijo.variables.update({k:mascara.variable(k) for k in p['mascara']})
-            recorrer(hijo,ruta+[c.nombre],env,inter,prof+1)
+            # --- mejora/osciloscopio ---
+            recorrer(hijo,ruta+[c.nombre],env,inter,prof+1,ruta_ids+(c.id,))
+            # --- fin mejora/osciloscopio ---
     recorrer(doc,[],{})
     for tag,n in froms:
         if tag not in gotos:raise ValueError(n+': From sin Goto '+tag[1])
@@ -117,11 +144,34 @@ def aplanar(doc):
     usados={e['union'] for w in salida.cables for e in (w.desde,w.hasta) if 'union' in e}|{l.extremo['union'] for l in salida.etiquetas if 'union' in l.extremo}
     salida.uniones=[u for u in salida.uniones if u.id in usados]
     # Un From nunca puede convertir una entrada sin conductor en cero silencioso.
-    if gotos:
+    # --- mejora/osciloscopio ---
+    tiene_paneles_locales=any(ruta for _,ruta,_ in paneles)
+    if gotos or (tiene_paneles_locales and alias_nodos):
         ps={c.id:parametros(c,Expresiones({})) for c in salida.componentes};_,mapa=extraer_nodos(salida,ps)
+    if gotos:
         for tag,n in gotos.items():
             u='union:tag_'+uuid.uuid5(uuid.NAMESPACE_URL,repr(tag)).hex
             if u in mapa and not mapa[u]['driver']:raise ValueError(n+': Goto sin origen de señal '+tag[1])
+    nombres_por_nivel={}
+    if tiene_paneles_locales:
+        for (pref,nombre),final in renombres.items():
+            nombres_por_nivel.setdefault(pref,{})[nombre]=final
+    for pref,ruta,p in paneles:
+        panel=copy.deepcopy(p)
+        origen=None
+        if ruta and isinstance(panel,dict) and isinstance(panel.get('senales'),list):
+            nombres=nombres_por_nivel.get(pref,{})
+            nodos={n:mapa[extremo_clave(e)]['nombre'] for n,e in alias_nodos.get(pref,{}).items()}
+            originales=panel['senales']
+            panel['senales']=[resolver_sonda(s,nombres,nodos) if isinstance(s,str) else s for s in originales]
+            if origen_paneles is not None:
+                origen=dict(ruta=ruta,nombres={v:k for k,v in nombres.items()},
+                            nodos={v:k for k,v in nodos.items()},
+                            senales={s:o for s,o in zip(panel['senales'],originales) if isinstance(s,str)})
+        salida.osciloscopios.append(panel)
+        if origen_paneles is not None:
+            origen_paneles.append(origen)
+    # --- fin mejora/osciloscopio ---
     return salida
 
 def agrupar(doc,ids,nombre='Subsistema',pos=None):
@@ -236,6 +286,12 @@ def renovar_ids_subsistema(c):
         for l in d.etiquetas:
             extremo(l.extremo)
             if l.id:l.id=mapa[l.id]
+        # --- mejora/osciloscopio ---
+        for panel in d.osciloscopios:
+            id_scope=panel.get('componente_scope')
+            if id_scope in mapa:
+                panel['componente_scope']=mapa[id_scope]
+        # --- fin mejora/osciloscopio ---
         for clave in ('_orden_compilacion','_orden_etiquetas'):
             if clave in d.metadatos:d.metadatos[clave]=[mapa.get(v,v) for v in d.metadatos[clave]]
     interfaz(c);actualizar(hijos);c.contenido=hijos.a_dict()

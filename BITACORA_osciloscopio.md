@@ -19,3 +19,10 @@
 - La carpeta del proyecto `04_notas/mejoras/osciloscopio/` conserva las
   capturas, el banco y el informe de cierre. Los experimentos se ejecutaron
   con la DLL del worktree y el Python compartido de LEEME.md, sin red.
+- Auditoría 02, 05 y 15. Se reprodujeron `bordes.py` y `contratos.py` desde
+  copias temporales. Se añadió la regresión del salto en ambos sentidos,
+  persistencia de sondas por instancia y las unidades del PLL en directo,
+  flujo y NPZ.
+- El cierre de trabajos en Windows confirma la salida del proceso si
+  `TerminateProcess` devuelve `WinError 5` durante la terminación concurrente.
+  Se conserva el error si el proceso continúa vivo.

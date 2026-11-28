@@ -57,12 +57,15 @@ def senal(res,doc,nombre):
   if c.tipo in ('R','friccion'):return (va-vb)/ps[c.id]['R'] if c.tipo=='R' else (va-vb)*ps[c.id]['B'],'A' if c.tipo=='R' else 'Nm'
  raise ValueError('Señal no disponible: '+nombre)
 
-def paneles_documento(doc):
+def paneles_documento(doc, *, con_origen=False):
  from ..modelo.documento import validar
  from ..catalogo import obtener
  from ..modelo.jerarquia import aplanar
- doc=aplanar(doc)
+ origenes=[]
+ doc=aplanar(doc,origen_paneles=origenes if con_origen else None)
  _,nets,_=validar(doc);paneles=[dict(p) for p in doc.osciloscopios]
+ for panel,origen in zip(paneles,origenes):
+  if origen is not None:panel['_origen_panel']=origen
  for c in doc.componentes:
   if c.tipo!='osciloscopio':continue
   ss=[]
@@ -71,6 +74,24 @@ def paneles_documento(doc):
     origen,puerto=net['driver'];ss.append('y:'+origen.nombre+('.'+puerto.nombre if obtener(origen.tipo).constructor=='maquina' else ''))
   if ss and not any(p.get('componente_scope')==c.id for p in paneles):paneles.append({'nombre':c.nombre,'senales':ss,'componente_scope':c.id})
  return paneles
+
+
+def paneles_por_nivel(paneles, rutas):
+    """Restituye la referencia local antes de guardar una edición del Scope."""
+    from ..modelo.jerarquia import resolver_sonda
+
+    niveles = {ruta:[] for ruta in rutas}
+    for entrada in paneles:
+        panel = dict(entrada)
+        origen = panel.pop('_origen_panel',None)
+        ruta = ()
+        if origen is not None:
+            ruta = origen['ruta']
+            locales = origen['senales']
+            panel['senales'] = [locales[s] if s in locales else resolver_sonda(s,origen['nombres'],origen['nodos'])
+                                for s in panel['senales']]
+        niveles.setdefault(ruta,[]).append(panel)
+    return niveles
 
 
 def nombre_visible(n):
@@ -96,7 +117,7 @@ class Osciloscopio(QMainWindow):
         self.resultados = resultados if isinstance(resultados, list) else [('Simulación', resultados)]
         self.anterior = dict(anterior)
         self.doc, self.oscuro = doc, oscuro
-        self.paneles = paneles or paneles_documento(doc)
+        self.paneles = paneles or paneles_documento(doc,con_origen=True)
         self._manual = False
         self._cursores_manuales = any('cursores' in p for p in self.paneles)
         self.setAcceptDrops(True)
@@ -193,6 +214,7 @@ class Osciloscopio(QMainWindow):
         return titulo
 
     def pintar_paneles(self, conservar=False, seguir=True):
+        self.rutas_paneles = {(), *(p['_origen_panel']['ruta'] for p in self.paneles if '_origen_panel' in p)}
         vista = self.limites() if conservar else None
         cursores = [c.value() for c in self.cursores[:2]] if conservar and self._cursores_manuales else []
         rangos_y = [plot.viewRange()[1] for plot in getattr(self,'plots',[])] if conservar else []

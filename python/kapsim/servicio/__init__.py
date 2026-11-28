@@ -61,6 +61,14 @@ def _unidades_documento(res,plano):
         if comp.tipo in estados:res.unidades['x:'+comp.nombre+':0']=estados[comp.tipo]
         for q in d.puertos:
             if q.direccion=='salida':res.unidades['y:'+comp.nombre+('.'+q.nombre if d.constructor=='maquina' else '')]=q.unidad
+        # --- mejora/osciloscopio ---
+        if comp.tipo=='pll':
+            from ..modelo.documento import parametros
+            from ..modelo.expresiones import Expresiones
+            from ..resultado import unidad_pll
+            p=parametros(comp,Expresiones(plano.variables))
+            res.unidades['y:'+comp.nombre]=unidad_pll(p['indice'])
+        # --- fin mejora/osciloscopio ---
     for label in plano.etiquetas:
         if label.dominio=='rotacional':res.unidades['v:'+label.nombre]='rad/s'
     return res
@@ -151,11 +159,27 @@ class Gestor:
             if x['estado'] in TERMINALES:return self.estado(id)
             if 'cancelar' in x:x['cancelar'].set()
             self._terminar(x);x['estado']='cancelada';return self.estado(id)
+    # --- mejora/osciloscopio ---
     def _terminar(self,x):
         p=x.get('proceso')
-        if p and p.is_alive():
-            p.terminate();p.join(timeout=1)
-            if p.is_alive():p.kill();p.join(timeout=1)
+        if not p or not p.is_alive():
+            return
+        for detener in (p.terminate,p.kill):
+            try:
+                detener()
+            except PermissionError as error:
+                # Windows puede rechazar TerminateProcess mientras el hijo
+                # está saliendo entre la consulta de is_alive y la llamada.
+                if getattr(error,'winerror',None) != 5:
+                    raise
+                p.join(timeout=1)
+                if p.is_alive():
+                    raise
+                return
+            p.join(timeout=1)
+            if not p.is_alive():
+                return
+    # --- fin mejora/osciloscopio ---
     def resultado(self,id):
         with self._lock:
             x=self.trabajos[id]

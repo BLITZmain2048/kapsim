@@ -3,6 +3,12 @@ from pathlib import Path
 import csv,json
 import numpy as np
 
+# --- mejora/osciloscopio ---
+def unidad_pll(indice):
+    """Unidad del canal seleccionado en la ABI del PLL SRF."""
+    return 'rad' if indice == 0 else 'rad/s'
+# --- fin mejora/osciloscopio ---
+
 class Resultado:
     """Arreglo de resultados con caras de evento, unidades y bitácora CSV.
 

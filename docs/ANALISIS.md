@@ -11,6 +11,9 @@ Para trazas densas, Qt pinta los mismos vértices con segmentos contiguos.
 - **Tiempo** muestra paneles con leyendas a la derecha, dos cursores y una
   lectura rápida. El eje temporal es común. Organice las señales por unidad
   con **Configurar paneles…**.
+- Las sondas de un subsistema conservan sus referencias locales al guardar.
+  El aplanado usa el mapa del compilador para identificar la instancia
+  después de duplicarla o renombrarla.
 - **Mediciones** usa la ventana visible o el intervalo entre cursores. Seleccione
   una traza y use **Configurar traza** para elegir sus medidas o excluirla.
 - **Espectro** toma una instantánea de la traza y el intervalo seleccionados al
@@ -60,7 +63,9 @@ e = escalon(res.t, res["y:velocidad"], tiempo_escalon=0.1, inicial=0,
 
 `analisis.thd(t, y, ...)` y `analisis.potencia(t, (v, i), ...)` aceptan arreglos
 directamente. Las funciones reciben valores SI. Los cocientes sin referencia y
-los tiempos que no se alcanzan se identifican con `None`.
+los tiempos que no se alcanzan se identifican con `None`. La salida del PLL se
+registra en rad para índice 0 y en rad/s para índice 1. Resultados parciales,
+NPZ y mediciones conservan esa unidad.
 
 ## Medidas y escalón
 

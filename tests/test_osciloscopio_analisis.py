@@ -9,9 +9,11 @@ os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 
-from kapsim import Modelo, Resultado
-from kapsim.gui.osciloscopio import Osciloscopio
+from kapsim import Modelo, Resultado, abrir
+from kapsim.analisis import medir
+from kapsim.gui.osciloscopio import Osciloscopio, paneles_documento
 from kapsim.gui.osciloscopio_flujo import FlujoOsciloscopio, etiquetas_unicas
+from kapsim.servicio import Gestor
 
 
 def escenario(amplitud=1., *, eventos=()):
@@ -151,3 +153,148 @@ def test_flujo_barrido_ventana_rodante_y_curvas_qt(scope):
     assert b[0][1].t[0]==pytest.approx(.03333)
     assert scope.trazas[2][2][0]==2.
     assert etiquetas==['R=20','R=20 (2)']
+
+
+def test_cierre_trabajador_que_sale_durante_terminate():
+    class Proceso:
+        def __init__(self, sale):
+            self.sale, self.vivo = sale, True
+
+        def is_alive(self):
+            return self.vivo
+
+        def terminate(self):
+            permiso = PermissionError('Acceso denegado')
+            permiso.winerror = 5
+            raise permiso
+
+        def join(self, timeout):
+            self.vivo = not self.sale
+
+        kill = terminate
+
+    gestor = object.__new__(Gestor)
+    gestor._terminar({'proceso':Proceso(sale=True)})
+    with pytest.raises(PermissionError,match='Acceso denegado'):
+        gestor._terminar({'proceso':Proceso(sale=False)})
+
+
+def test_auditoria_02_caras_de_salto_en_analisis_y_scope(scope):
+    # Caso bordes.py y su escalón inverso, con las dos caras en t=1.
+    t = [0.,1.,1.,2.]
+    scope.paneles = [dict(nombre='Escalón',senales=['v:salto'])]
+    for y,anterior,posterior in [([0,0,10,10],0,10),([10,10,0,0],10,0)]:
+        res = Resultado(datos=np.column_stack((t,y)),nombres=['t','v:salto'])
+        scope.actualizar_resultados([('Simulación',res)])
+        intervalos = [(0,1,anterior,anterior),(1,2,posterior,posterior),(0,2,5,np.sqrt(50))]
+        for a,b,media,rms in intervalos:
+            m = medir(t,y,a,b)
+            assert (m['media'],m['rms']) == pytest.approx((media,rms),abs=1e-14)
+            scope.plots[0].setXRange(a,b,padding=0)
+            scope.actualizar_medidas()
+            m = scope.ultima_medida
+            assert (m['media'],m['rms']) == pytest.approx((media,rms),abs=1e-14)
+            scope.panel_mediciones.refrescar()
+            tabla = scope.panel_mediciones.tabla
+            assert tabla.item(0,1).text()=='V'
+            assert float(tabla.item(0,4).text()) == pytest.approx(media)
+            assert float(tabla.item(0,5).text()) == pytest.approx(rms,rel=1e-6)
+
+
+def test_auditoria_05_paneles_locales_duplicados_guardan_y_reabren(qtbot,tmp_path):
+    from kapsim.gui.ventana import Ventana
+
+    m = Modelo()
+    m.agregar('V','Bus',valor=12)
+    m.agregar('R','Carga',R=2)
+    m.conectar('Bus.p','Carga.p').conectar('Bus.n','Carga.n')
+    m.etiqueta('g','Bus.n',referencia=True)
+    id_uno = m.agregar('subsistema','Celda1')
+    h = m.subsistema('Celda1')
+    h.agregar('constante','Salida',valor=1)
+    h.documento.osciloscopios = [dict(nombre='Medida',senales=['y:Salida'])]
+    m.documento.solver.update(tiempo_final=.02,paso_max=.001,adaptativo=0)
+    assert paneles_documento(m.documento)[0]['senales']==['y:Salida']
+
+    def ventana(n):
+        w=Ventana(directorio=tmp_path/n,recuperar=False)
+        w._cerrar_sin_preguntar=True
+        qtbot.addWidget(w)
+        return w
+
+    def simular(w):
+        doc=w.sesion.raiz
+        with Modelo(doc).compilar() as motor:
+            res=motor.simular(**doc.solver)
+        w.simulacion.documento=doc
+        w.simulacion.resultados=[('Simulación',res)]
+        w.simulacion.mostrar()
+        scope=w.simulacion.ventanas[-1]
+        assert not scope.faltantes
+        assert len(scope.trazas)==2
+        assert [float(y[-1]) for _,_,y,_ in scope.trazas]==[1,2]
+        return scope
+
+    w=ventana('primera')
+    w.sesion.establecer(m.documento)
+    id_dos,=w.sesion.pegar(w.sesion.copiar([id_uno]))
+    assert [p['senales'] for p in paneles_documento(w.sesion.raiz)]==[['y:Celda1.Salida'],['y:Celda2.Salida']]
+    w.sesion.propiedad(id_dos,'nombre','CeldaCopia')
+    w.sesion.navegar([id_dos])
+    w.sesion.editar('Ajustar copia',lambda d:d.componentes[0].parametros.update(valor=2))
+    w.sesion.navegar([])
+    o=simular(w)
+    o.mover_cursor(0,.003)
+    o.mover_cursor(1,.017)
+    o.guardar_config()
+    ruta=tmp_path/'celdas.kapsim'
+    assert w.guardar_en(ruta)
+    w.close()
+
+    guardado=abrir(ruta)
+    assert not guardado.documento.osciloscopios
+    for celda in ('Celda1','CeldaCopia'):
+        p,=guardado.subsistema(celda).documento.osciloscopios
+        assert p['senales']==['y:Salida'] and p['cursores']==[.003,.017]
+        assert '_origen_panel' not in p
+    w=ventana('reabierta')
+    assert w.abrir_archivo(ruta,confirmar=False)
+    o=simular(w)
+    assert [p['senales'] for p in o.paneles]==[['y:Celda1.Salida'],['y:CeldaCopia.Salida']]
+    w.close()
+
+
+def test_auditoria_15_unidades_pll_en_resultados_flujo_npz_y_medidas(qtbot,tmp_path):
+    m=Modelo()
+    m.agregar('V','Bus',valor=1)
+    m.agregar('R','Carga')
+    m.conectar('Bus.p','Carga.p').conectar('Bus.n','Carga.n')
+    m.etiqueta('g','Bus.n',referencia=True)
+    m.variables['salida_omega']=1
+    for fase,nombre in enumerate(('A','B','C')):
+        m.agregar('constante',nombre,onda='seno_pico',valor=230,frecuencia=50,fase=-fase*2*np.pi/3)
+    for nombre,indice in [('Angulo',0),('Omega','salida_omega')]:
+        m.agregar('pll',nombre,indice=indice)
+        for i,origen in enumerate(('A','B','C')):
+            m.conectar(origen+'.y',f'{nombre}.u{i}')
+    m.documento.solver.update(tiempo_final=.002,paso_max=.0001,adaptativo=0)
+    esperadas={'y:Angulo':'rad','y:Omega':'rad/s'}
+    with m.compilar() as motor:
+        directa=motor.simular(**m.documento.solver)
+        motor.iniciar(**m.documento.solver)
+        incremental=motor.avanzar(.001)
+    with Gestor(tmp_path/'flujo') as g:
+        id=g.crear(m.documento)
+        final=g.esperar(id)
+        parcial,_=g.parcial(id)
+    ruta=tmp_path/'pll.npz'
+    final.exportar(ruta)
+    reabierto=Resultado.cargar(ruta)
+    for res in (directa,incremental,parcial,final,reabierto):
+        assert {n:res.unidades[n] for n in esperadas}==esperadas
+    paneles=[dict(nombre='PLL',senales=list(esperadas))]
+    o=Osciloscopio(reabierto,m.documento,paneles)
+    qtbot.addWidget(o)
+    o.show()
+    o.tabs.setCurrentIndex(1)
+    assert [o.panel_mediciones.tabla.item(i,1).text() for i in range(2)]==['rad','rad/s']

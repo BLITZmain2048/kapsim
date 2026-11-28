@@ -89,7 +89,7 @@ class SimulacionGUI(QObject):
   if rs is None:return
   if self.preview is None:
    v=Osciloscopio(rs,self.documento,oscuro=self.w.oscuro,parent=self.w,anterior=self._anterior)
-   v.configuracionCambiada.connect(self.guardar_paneles);self.ventanas.append(v)
+   v.configuracionCambiada.connect(lambda ps:self.guardar_paneles(ps,v.rutas_paneles));self.ventanas.append(v)
    dock=QDockWidget('Vista parcial · en curso',self.w);dock.setObjectName('Flujo'+self.ids[0])
    v.setWindowFlags(Qt.Widget);dock.setWidget(v);self.w.addDockWidget(Qt.BottomDockWidgetArea,dock)
    dock.setFloating(True);dock.resize(1100,650);self.docks.append(dock)
@@ -119,14 +119,24 @@ class SimulacionGUI(QObject):
   if not self.resultados:self.w.aviso('Ejecute una simulación para abrir resultados.');return
   # --- mejora/osciloscopio ---
   v=Osciloscopio(self.resultados,self.documento,oscuro=self.w.oscuro,parent=self.w,anterior=getattr(self,'_anterior',[]))
+  v.configuracionCambiada.connect(lambda ps:self.guardar_paneles(ps,v.rutas_paneles))
+  self.ventanas.append(v);dock=QDockWidget('Osciloscopio',self.w);dock.setObjectName('Osciloscopio'+str(len(self.docks)));v.setWindowFlags(Qt.Widget);dock.setWidget(v);self.w.addDockWidget(Qt.BottomDockWidgetArea,dock);dock.setFloating(True);dock.resize(1100,650);self.docks.append(dock);dock.show();v.show()
+ def guardar_paneles(self,ps,rutas=((),)):
+  from .osciloscopio import paneles_por_nivel
+  niveles=paneles_por_nivel(ps,rutas)
+  def guardar(d):
+   for ruta,paneles in niveles.items():
+    try:nivel=self.w.sesion.en_ruta(d,ruta)
+    except StopIteration:continue
+    nivel.osciloscopios=paneles
+  self.w.sesion.editar('Configurar osciloscopios',guardar,raiz=True)
   # --- fin mejora/osciloscopio ---
-  v.configuracionCambiada.connect(lambda ps:self.guardar_paneles(ps));self.ventanas.append(v);dock=QDockWidget('Osciloscopio',self.w);dock.setObjectName('Osciloscopio'+str(len(self.docks)));v.setWindowFlags(Qt.Widget);dock.setWidget(v);self.w.addDockWidget(Qt.BottomDockWidgetArea,dock);dock.setFloating(True);dock.resize(1100,650);self.docks.append(dock);dock.show();v.show()
- def guardar_paneles(self,ps):
-  self.w.sesion.editar('Configurar osciloscopios',lambda d:setattr(d,'osciloscopios',ps),raiz=True)
  def sincronizar_config(self):
   if not self.resultados:return
-  try:ps=paneles_documento(self.w.sesion.raiz)
+  # --- mejora/osciloscopio ---
+  try:ps=paneles_documento(self.w.sesion.raiz,con_origen=True)
   except (ValueError,KeyError):return
+  # --- fin mejora/osciloscopio ---
   from .osciloscopio import senal
   for v in self.ventanas:
    if v.resultados is not self.resultados or ps==v.paneles:continue
