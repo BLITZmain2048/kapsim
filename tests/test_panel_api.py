@@ -63,7 +63,7 @@ def test_panel_api_inicio_rotacion_copiado_detencion(qtbot, tmp_path, monkeypatc
     finally:
         QApplication.clipboard().clear()
         w.api.detener()
-        qtbot.waitUntil(lambda: w.api.estado == 'detenida', timeout=15000)
+        qtbot.waitUntil(lambda: w.api.estado == 'detenida', timeout=25000)
     assert not archivo_sesion(w.api.directorio).exists()
     assert panel.url.text() == panel.token.text() == ''
     with pytest.raises((httpx.ConnectError, httpx.ConnectTimeout)):
@@ -88,4 +88,4 @@ def test_auto_inicio_y_cierre_de_la_ventana(qtbot, tmp_path):
         id = api.simular(doc, esperar=False)
         qtbot.waitUntil(lambda: api.progreso(id)['estado'] == 'ejecutando', timeout=5000)
         w.close()
-        qtbot.waitUntil(lambda: not archivo_sesion(directorio).exists(), timeout=15000)
+        qtbot.waitUntil(lambda: not archivo_sesion(directorio).exists(), timeout=25000)

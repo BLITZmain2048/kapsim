@@ -168,15 +168,16 @@ class Gestor:
         # --- mejora/api ---
         proceso=x.get('proceso')
         if proceso is None:return
+        plazo_recoleccion=5 if os.name=='nt' else 1
         if x['estado'] in TERMINALES and proceso.is_alive():
-            proceso.join(timeout=1)
+            proceso.join(timeout=plazo_recoleccion)
         for detener in (proceso.terminate,proceso.kill):
             if not proceso.is_alive():return
             try:
                 detener()
             except (PermissionError,ProcessLookupError):
                 # Windows puede rechazar TerminateProcess si el hijo ya está saliendo.
-                proceso.join(timeout=1)
+                proceso.join(timeout=plazo_recoleccion)
                 if proceso.is_alive():raise
                 return
             proceso.join(timeout=1)

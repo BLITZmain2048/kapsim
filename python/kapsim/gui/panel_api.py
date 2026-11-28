@@ -227,7 +227,7 @@ class ApiGUI(QObject):
             return
         self.estado = 'deteniendo'
         self._actualizar()
-        self.limite.start(10000)
+        self.limite.start(20000)
         self.proceso.write(b'detener\n')
         self.proceso.closeWriteChannel()
 
@@ -303,7 +303,7 @@ class ApiGUI(QObject):
         if self.proceso.state() != QProcess.ProcessState.NotRunning:
             self.detener()
             # En una salida directa de QApplication ya no queda un bucle Qt.
-            if not self.proceso.waitForFinished(10000):
+            if not self.proceso.waitForFinished(20000):
                 self.proceso.kill()
                 self.proceso.waitForFinished(1000)
 

@@ -2,7 +2,12 @@
 import json
 import os
 import subprocess
+import time
 from types import SimpleNamespace
+
+import pytest
+
+from kapsim.cliente import Cliente, ErrorAPI
 from .config import B, save
 from . import extremos,ataques
 
@@ -21,13 +26,25 @@ def test_fuzz_417_del_revisor(monkeypatch):
  ataques.fuzz();a=evidencia['FUZZ.json'];save('FUZZ.json',a);assert len(a)==650
  assert all(x['resultado'] in ('ValueError','aceptado') for x in a),[(x['i'],x['resultado'],x.get('error')) for x in a if x['resultado'] not in ('ValueError','aceptado')]
 
+@pytest.mark.skipif(os.name!='nt',reason='El script del revisor usa netstat e icacls de Windows')
 def test_loopback_del_revisor(monkeypatch):
- if os.name=='nt':
-  # netstat e icacls emiten texto en la página OEM de Windows.
-  # Se adapta el registro del arnés y se ejecutan los casos originales.
-  def salida(args,**opciones):
-   return subprocess.check_output(args,encoding='oem',errors='replace',**opciones)
-  monkeypatch.setattr(ataques,'subprocess',SimpleNamespace(Popen=subprocess.Popen,check_output=salida))
+ # El arnés espera al servidor real y traduce la página OEM de los utilitarios.
+ def iniciar(*args,**opciones):
+  proceso=subprocess.Popen(*args,**opciones)
+  fin=time.monotonic()+60
+  while time.monotonic()<fin and proceso.poll() is None:
+   try:
+    with Cliente(directorio=B/'servidor',timeout=5) as cliente:
+     cliente.salud()
+    return proceso
+   except ErrorAPI:
+    time.sleep(.1)
+  proceso.terminate()
+  proceso.wait(timeout=10)
+  raise RuntimeError('El servidor del revisor no publicó una sesión operativa')
+ def salida(args,**opciones):
+  return subprocess.check_output(args,encoding='oem',errors='replace',**opciones)
+ monkeypatch.setattr(ataques,'subprocess',SimpleNamespace(Popen=iniciar,check_output=salida))
  ataques.ataques()
  casos=json.loads((B/'ATAQUES.json').read_text('utf-8'))
  codigos={x['caso']:x['status'] for x in casos if 'status' in x}

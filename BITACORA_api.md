@@ -24,7 +24,10 @@
 - Los ensayos de equivalencia detectaron una carrera de cierre en Windows.
   `Gestor` espera la salida natural de los procesos que ya publicaron su
   estado terminal y vuelve a comprobar su estado tras un fallo de
-  `TerminateProcess`.
+  `TerminateProcess`. El ensayo pesado `pmsm_foc` usa un plazo explícito
+  de 240 s para comparar las cuatro salidas bit a bit.
+- El arnés de red espera al servidor real antes de ejecutar los casos
+  originales y decodifica `netstat` e `icacls` con la página OEM de Windows.
 - El ítem 01 de la auditoría reprodujo `[1,1,9]` con `K.K`. La nueva
   búsqueda devuelve todas las coincidencias antes de tocar el modelo.
   El mismo `contratos.py` verificó el error con tres rutas y `[1,1,1]`.
