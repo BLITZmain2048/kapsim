@@ -1,6 +1,6 @@
 # Bitácora de correcciones de KAPSIM 0.4.1
 
-Rama `mejora/correcciones` desde `86ae76e`. Alcance de la auditoría: 03, 04, 16, 31 y 32.
+Rama `mejora/correcciones` desde `86ae76e`. Cubre los hallazgos 03, 04, 16, 31 y 32.
 
 | Revisión | Cambio |
 | --- | --- |
@@ -13,5 +13,9 @@ del editor se guardan por la misma ruta de serialización. La API Python valida
 el modelo y sustituye el destino sólo después de comprobar el tamaño. Se
 conserva el límite público de 40 bytes de los nombres de documento y se verifica
 el límite de los identificadores generados de la ABI.
+
+La verificación reunió 392/392 pruebas Python por lotes, 3/3 nativas y 33/33
+canales de fidelidad. Los diez ejemplos y `accionamiento18` coincidieron bit a bit
+con la base. PMSM-FOC, accionamiento y puente H coincidieron además con 4C.
 
 Informe y evidencia en `04_notas/mejoras/correcciones/`.
