@@ -11,7 +11,10 @@ from PySide6.QtWidgets import (
     QSplitter, QToolButton, QVBoxLayout, QWidget,
 )
 
-from ..analisis import comparar_ieee519, medir, thd
+from ..analisis import (
+    PLANTILLAS, avisos_armonicos, comparar_ieee519, comparar_norma, medir,
+    plantilla_armonica, thd,
+)
 from .osciloscopio_util import (
     crear_tabla, csv_filas, escribir_tabla, fijar_datos, fondo, indices_minmax,
     intervalo, numero, pluma, tema_plot, tema_tabla, unidad,
@@ -185,6 +188,8 @@ class PanelEspectro(QWidget):
         self.scope = scope
         self.resultado = None
         self.limites = ([], None, None, None)
+        self.norma = None
+        self.pulsos = 6
         layout = QVBoxLayout(self)
         campos = QGridLayout()
         layout.addLayout(campos)
@@ -211,7 +216,7 @@ class PanelEspectro(QWidget):
         self.unidad.currentIndexChanged.connect(self._presentar)
         calcular = QPushButton('Calcular')
         calcular.clicked.connect(self.calcular)
-        ieee = QPushButton('Límites IEEE…')
+        ieee = QPushButton('Límites armónicos…')
         ieee.clicked.connect(self.editar_limites)
         exportar = QPushButton('Exportar CSV')
         exportar.clicked.connect(self.exportar)
@@ -288,35 +293,73 @@ class PanelEspectro(QWidget):
 
     def editar_limites(self):
         dialogo = QDialog(self)
-        dialogo.setWindowTitle('Tabla editable · IEEE 519-2022')
-        dialogo.resize(690,420)
-        v = QVBoxLayout(dialogo)
-        etiqueta = QLabel('Ingrese el nivel del PCC en kV y V_ref para tensión o I_SC/I_L para corriente. '
-                           'Use filas verificadas de IEEE 519-2022, secciones 5.2 y 5.3. '
-                           'El formato está descrito en docs/ANALISIS.md.')
-        etiqueta.setWordWrap(True)
-        v.addWidget(etiqueta)
-        filas,kv,relacion,v_ref = self.limites
+        dialogo.setWindowTitle('Límites armónicos')
+        dialogo.resize(810, 600)
+        layout = QVBoxLayout(dialogo)
+        norma = selector([(None, 'Personalizada'), *PLANTILLAS.items()])
+        norma.setCurrentIndex(norma.findData(self.norma))
+        layout.addWidget(norma)
+        filas, kv, relacion, v_ref = self.limites
         nivel = QLineEdit('' if kv is None else str(kv))
         ratio = QLineEdit('' if relacion is None else str(relacion))
         referencia = QLineEdit('' if v_ref is None else str(v_ref))
+        pulsos = QSpinBox()
+        pulsos.setRange(1, 10000)
+        pulsos.setValue(self.pulsos)
+        pulsos.setToolTip('Factor para corriente NTSyCS cuando q supera 6.')
         entradas = QHBoxLayout()
-        for texto,campo in [('PCC [kV]',nivel),('V_ref [V RMS]',referencia),('I_SC/I_L',ratio)]:
+        for texto, campo in [('PCC [kV]', nivel), ('V_ref [V RMS]', referencia),
+                             ('I_SC/I_L', ratio), ('Pulsos q', pulsos)]:
             entradas.addWidget(QLabel(texto))
             entradas.addWidget(campo)
-        v.addLayout(entradas)
+        layout.addLayout(entradas)
+        nota = QLabel()
+        nota.setWordWrap(True)
+        layout.addWidget(nota)
         editor = QPlainTextEdit(json.dumps(filas, ensure_ascii=False, indent=2))
-        v.addWidget(editor,1)
+        layout.addWidget(editor, 1)
+        vista = crear_tabla()
+        layout.addWidget(vista, 1)
+        tema_tabla(vista, self.scope.oscuro)
+        vista.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         cargar = QPushButton('Cargar JSON…')
-        v.addWidget(cargar)
+        layout.addWidget(cargar)
         error = QLabel()
         error.setWordWrap(True)
-        v.addWidget(error)
+        layout.addWidget(error)
         botones = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        v.addWidget(botones)
+        layout.addWidget(botones)
+
+        def valor(campo):
+            return float(campo.text().replace(',', '.')) if campo.text().strip() else None
+
+        def actualizar():
+            id_norma = norma.currentData()
+            personalizada = id_norma is None
+            editor.setVisible(personalizada)
+            cargar.setVisible(personalizada)
+            vista.setVisible(not personalizada)
+            pulsos.setEnabled(id_norma == 'NTSyCS-CL-2020')
+            referencia.setEnabled(id_norma != 'IEEE519-2022' and not ratio.text().strip())
+            error.clear()
+            if personalizada:
+                nota.setText('Edite las filas de la tabla. Deje I_SC/I_L vacío para tensión.')
+                return
+            avisos = avisos_armonicos(id_norma)
+            nota.setText('Verificar · ' + ' '.join(avisos))
+            cols = ['Orden', 'Límite [%]', 'Observación']
+            try:
+                p = plantilla_armonica(id_norma, nivel_kv=valor(nivel),
+                                       relacion_isc_il=valor(ratio), pulsos=pulsos.value())
+                datos = [[h, c['limite_pct'], c['motivo']] for h, c in p['ordenes'].items()]
+                datos.append([p['indicador'], p['total_pct'], p['motivo_total']])
+            except ValueError as exc:
+                datos = []
+                error.setText(str(exc))
+            escribir_tabla(vista, cols, datos)
 
         def leer():
-            ruta = QFileDialog.getOpenFileName(dialogo,'Cargar tabla IEEE','','JSON (*.json)')[0]
+            ruta = QFileDialog.getOpenFileName(dialogo, 'Cargar tabla personalizada', '', 'JSON (*.json)')[0]
             if ruta:
                 try:
                     editor.setPlainText(Path(ruta).read_text(encoding='utf-8-sig'))
@@ -326,32 +369,43 @@ class PanelEspectro(QWidget):
         def aceptar():
             try:
                 tabla = json.loads(editor.toPlainText())
-                if not isinstance(tabla,list) or any(not isinstance(f,dict) for f in tabla):
-                    raise ValueError('Use una lista JSON de filas.')
-                tension = float(nivel.text().replace(',','.')) if nivel.text().strip() else None
-                razon = float(ratio.text().replace(',','.')) if ratio.text().strip() else None
-                v_nominal = float(referencia.text().replace(',','.')) if referencia.text().strip() else None
-                if tabla and (tension is None or not np.isfinite(tension) or tension <= 0):
+                if not isinstance(tabla, list) or any(not isinstance(f, dict) for f in tabla):
+                    raise ValueError('Use una lista JSON de filas para Personalizada.')
+                tension, razon, v_nominal = valor(nivel), valor(ratio), valor(referencia)
+                id_norma = norma.currentData()
+                if id_norma:
+                    plantilla_armonica(id_norma, nivel_kv=tension, relacion_isc_il=razon,
+                                      pulsos=pulsos.value())
+                elif tabla and (tension is None or not np.isfinite(tension) or tension <= 0):
                     raise ValueError('Indique el nivel positivo del PCC.')
                 if razon is not None and (not np.isfinite(razon) or razon <= 0):
                     raise ValueError('I_SC/I_L debe ser positiva.')
-                if tabla and razon is None and (v_nominal is None or not np.isfinite(v_nominal) or v_nominal <= 0):
-                    raise ValueError('Para tensión indique V_ref positiva en V RMS.')
-            except (ValueError, TypeError) as exc:
+                if (tabla or id_norma) and razon is None and id_norma != 'IEEE519-2022':
+                    if v_nominal is None or not np.isfinite(v_nominal) or v_nominal <= 0:
+                        raise ValueError('Para tensión indique V_ref positiva en V RMS.')
+            except (ValueError, TypeError, OverflowError) as exc:
                 error.setText(str(exc))
                 return
-            self.limites = tabla,tension,razon,v_nominal
+            self.limites = tabla, tension, razon, v_nominal
+            self.norma = id_norma
+            self.pulsos = pulsos.value()
             dialogo.accept()
             self._presentar()
 
+        norma.currentIndexChanged.connect(actualizar)
+        for campo in (nivel, ratio):
+            campo.textChanged.connect(actualizar)
+        pulsos.valueChanged.connect(actualizar)
         cargar.clicked.connect(leer)
         botones.accepted.connect(aceptar)
         botones.rejected.connect(dialogo.reject)
+        actualizar()
         dialogo.exec()
 
     def _filas(self):
         r = self.resultado
         tabla,kv,relacion,v_ref = self.limites
+        activa = bool(tabla) or self.norma is not None
         u = self.fuente[1]
         modo = self.unidad.currentData()
         if modo in ('intergrupo_rms', 'intersubgrupo_rms') and r['iec'] is not None:
@@ -360,25 +414,41 @@ class PanelEspectro(QWidget):
                      for h,f,x in zip(r['orden'], r['hz'],r['iec'][modo])]
             return encabezado, filas, None
         evaluacion, error = {}, None
-        if tabla and kv is not None:
+        if activa and kv is not None:
             try:
                 if (relacion is None and u != 'V') or (relacion is not None and u != 'A'):
                     raise ValueError('La tabla requiere una traza en V para tensión o en A para corriente.')
-                valores = comparar_ieee519(r,tabla,nivel_kv=kv,relacion_isc_il=relacion,v_ref=v_ref)
+                if self.norma is None:
+                    valores = comparar_ieee519(r, tabla, nivel_kv=kv, relacion_isc_il=relacion, v_ref=v_ref)
+                else:
+                    resultado = comparar_norma(r, self.norma, nivel_kv=kv, relacion_isc_il=relacion,
+                                              v_ref=v_ref, pulsos=self.pulsos)
+                    valores = resultado['evaluacion']
+                    total = resultado['total']
+                    error = (f"{resultado['nombre']} · {resultado['indicador']} en esta ventana: "
+                             f"{numero(total['valor_pct'])} % / {numero(total['limite_pct'])} % · "
+                             f"{total['estado']}. {total['motivo']} "
+                             f"Evaluación estadística: {resultado['evaluacion_estadistica']['motivo']}")
+                    if self.norma == 'NTSyCS-CL-2020':
+                        error += ' ' + resultado['estadistica']
                 evaluacion = {x['orden']:x for x in valores}
             except (KeyError, ValueError, TypeError) as exc:
-                error = f'Límites IEEE: {exc}'
+                error = f'Límites armónicos: {exc}'
         columnas = ['Orden','Frecuencia [Hz]',f'RMS [{unidad(u)}]',f'Pico [{unidad(u)}]','% fundamental']
-        if tabla:
-            columnas += ['% I_L' if relacion is not None else '% V_ref','Límite [%]','Evaluación']
+        if activa:
+            columnas += ['% I_L' if relacion is not None else '% V₁' if self.norma == 'IEEE519-2022' else '% V_ref',
+                         'Límite [%]', 'Evaluación de ventana']
         filas = []
         for j,(h,hz,rms) in enumerate(zip(r['orden'],r['hz'],r['rms'])):
             pct = r['pct_fundamental']
             pico = r['pico']
             fila = [h,hz,rms,None if pico is None else pico[j],None if pct is None else pct[j]]
-            if tabla:
+            if activa:
                 estado = evaluacion.get(h,{})
-                fila += [estado.get('valor_pct'),estado.get('limite_pct'),estado.get('estado', '—')]
+                detalle = estado.get('estado', '—')
+                if estado.get('motivo'):
+                    detalle += ' · ' + estado['motivo']
+                fila += [estado.get('valor_pct'), estado.get('limite_pct'), detalle]
             filas.append(fila)
         return columnas, filas, error
 
@@ -422,11 +492,13 @@ class PanelEspectro(QWidget):
         escribir_tabla(self.tabla, columnas, filas)
         self.tabla.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         avisos = [*e['advertencias']]
+        if self.norma:
+            avisos += ['Verificar · ' + x for x in avisos_armonicos(self.norma)]
         if error:
             avisos.append(error)
         elif self.limites[0]:
             avisos.append(f"Evaluación por {r['agrupacion_ieee']} en esta ventana. "
-                          'IEEE 519-2022 aplica estadística en el PCC.')
+                          'Compare con la estadística del PCC para una evaluación formal.')
         self.aviso.setText(' '.join(avisos))
         self.aviso.setVisible(bool(avisos))
 

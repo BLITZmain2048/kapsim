@@ -182,3 +182,18 @@ Q₁ en var y S, S₁, N y las componentes de distorsión en VA.
 - IEEE Std 1459-2010. IEEE Standard Definitions for the Measurement of Electric
   Power Quantities Under Sinusoidal, Nonsinusoidal, Balanced, or Unbalanced
   Conditions.
+
+## Plantillas de límites armónicos
+
+En **Osciloscopio → Espectro → Límites armónicos** seleccione **IEEE 519-2022**, **NTSyCS Chile (2020)** o **Personalizada**. Indique la tensión nominal del PCC en kV. Para comparar corriente agregue I_SC/I_L en el diálogo e I_L en A RMS en Espectro. En NTSyCS, indique V_ref nominal para tensión y q si el convertidor tiene más de seis pulsos. IEEE usa la fundamental V₁ en la comparación de tensión. Introduzca una tensión nominal de la misma conexión que la traza, por ejemplo fase-neutro. Personalizada conserva la tabla JSON editable y su importación.
+
+- **IEEE 519-2022.** Tablas 1 y 2 según el recurso. El límite de un armónico par de corriente hasta h=6 es el 50 % de la fila. Para h>6 es el 100 %. La Tabla 3 conserva el hueco de I_SC/I_L 50–100 y 23≤h<35. La Tabla 4 se incluye vacía. La comparación de esos límites produce «no evaluable» y explica la falta del dato. Los multiplicadores estadísticos de corriente quedan pendientes de cotejo.
+- **NTSyCS Chile (2020), Título 5-14.** Límites individuales de tensión sobre V_ref y THD sobre la fundamental. THD máximo de 8 % hasta 110 kV inclusive y 3 % por encima. Para corriente, los pares reciben el 25 % de la fila, los puntos desde 100 kV reciben un factor 0,5 y q>6 multiplica por √(q/6). Para el 95 % semanal use la función descrita abajo con valores consecutivos de 10 min. Verifique la vigencia y los artículos. La modificación de la NTSyCS se publicó el 3 de febrero de 2026. [Resolución Exenta CNE N.º 45](https://www.cne.cl/wp-content/uploads/2026/02/REx-CNE-N45-2026-Diario-Oficial.pdf).
+
+**API de análisis.** `plantilla_armonica(norma, nivel_kv=..., relacion_isc_il=..., pulsos=...)` devuelve límites efectivos, avisos, fuentes y criterio estadístico. `comparar_norma(resultado_thd, norma, ...)` devuelve estados por orden y total para la ventana observada. El estado estadístico de una sola ventana es «no evaluable». Los órdenes 2–50 completos son necesarios para comparar los totales. `evaluar_semana_nts(tiempos_s, porcentajes, ...)` requiere 1008 instantes separados por 600 s y porcentajes por orden y THD o TDD ya agregados a 10 min. Los faltantes se indican como «no evaluable». `fuentes_armonicas()` y `avisos_armonicos(norma)` exponen el recurso y las comprobaciones pendientes.
+
+El recurso del paquete `analisis/limites_armonicos.json` es una copia byte a byte de `01_fuentes/normas/limites_armonicos.json`. Procedencia recopilada en el JSON:
+
+- IEEE, Tablas 1 y 2 y notas de pares. [Comsys](https://powerquality.blog/2023/06/01/power-quality-ieee-519-2022/) · [TCI](https://www.transcoil.com/?p=5456) · [Mirus](https://ww.mirusinternational.com/downloads/MIRUS-AN003-A-App-Note-IEEE-Std-519-2022-Revision.pdf) · [MB Drive Services](https://mb-drive-services.com/what-has-changed-in-ieee-519-between-2014-and-2022-editions/).
+- IEEE, Tabla 3 y metodología de agregación. [ENMAX](https://prod2.enmax.com/ForYourBusinessSite/Documents/Power_quality_guidelines_EPC.pdf) · [mGrid](https://mgrid.org/?p=4990) · [Power Monitors](https://powermonitors.com/whitepapers/updates-changes-ieee-519-2014/).
+- Chile, texto histórico. [CNE, NTSyCS septiembre de 2020](https://www.cne.cl/wp-content/uploads/2020/09/NTSyCS-Sept20.pdf).

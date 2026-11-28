@@ -1,0 +1,112 @@
+{
+  "formato": "kapsim-limites-armonicos",
+  "version": 1,
+  "nota_general": "Valores recopilados de fuentes secundarias públicas el 27-11-2026. No reemplazan la lectura del texto oficial vigente. Los campos 'verificar' indican datos no confirmados.",
+  "normas": [
+    {
+      "id": "IEEE519-2022",
+      "nombre": "IEEE Std 519-2022, IEEE Standard for Harmonic Control in Electric Power Systems",
+      "publicada": "2022-08-05",
+      "punto_aplicacion": "PCC (punto de acoplamiento común) entre usuario y red",
+      "alcance_corriente": "Si la generación nominal IBR/DER del sitio es >= 10 % de la demanda media anual, los límites de corriente de IEEE 519 no aplican: usar IEEE 1547-2018 o IEEE 2800-2022.",
+      "orden_maximo": 50,
+      "tension": {
+        "tabla": "Tabla 1",
+        "unidad": "% de la componente fundamental de tensión",
+        "niveles": [
+          {"v_min_kV": 0.0,   "v_max_kV": 1.0,   "individual": 5.0, "thd": 8.0},
+          {"v_min_kV": 1.0,   "v_max_kV": 69.0,  "individual": 3.0, "thd": 5.0},
+          {"v_min_kV": 69.0,  "v_max_kV": 161.0, "individual": 1.5, "thd": 2.5},
+          {"v_min_kV": 161.0, "v_max_kV": null,  "individual": 1.0, "thd": 1.5, "nota": "Hasta 2,0 % de THD cuando la causa es un terminal HVDC cuyos efectos se atenúan en los puntos donde podrían conectarse futuros usuarios."}
+        ]
+      },
+      "corriente": {
+        "unidad": "% de IL (corriente de demanda máxima, componente fundamental, en el PCC)",
+        "rangos_orden": [[2, 11], [11, 17], [17, 23], [23, 35], [35, 50]],
+        "rangos_descripcion": ["2<=h<11", "11<=h<17", "17<=h<23", "23<=h<35", "35<=h<=50"],
+        "pares": "h <= 6: 50 % del valor de la tabla; h > 6: 100 % del valor de la tabla (cambio respecto de 2014, que limitaba todas las pares al 25 %).",
+        "dc": "No se permiten distorsiones de corriente que produzcan componente continua (p. ej., convertidores de media onda).",
+        "generacion": "Todo equipo de generación queda limitado a la fila ISC/IL < 20, salvo que otra norma aplicable lo cubra.",
+        "tablas": [
+          {
+            "tabla": "Tabla 2", "v_min_kV": 0.12, "v_max_kV": 69.0,
+            "filas": [
+              {"isc_il_min": 0,    "isc_il_max": 20,   "h": [4.0, 2.0, 1.5, 0.6, 0.3],  "tdd": 5.0},
+              {"isc_il_min": 20,   "isc_il_max": 50,   "h": [7.0, 3.5, 2.5, 1.0, 0.5],  "tdd": 8.0},
+              {"isc_il_min": 50,   "isc_il_max": 100,  "h": [10.0, 4.5, 4.0, 1.5, 0.7], "tdd": 12.0},
+              {"isc_il_min": 100,  "isc_il_max": 1000, "h": [12.0, 5.5, 5.0, 2.0, 1.0], "tdd": 15.0},
+              {"isc_il_min": 1000, "isc_il_max": null, "h": [15.0, 7.0, 6.0, 2.5, 1.4], "tdd": 20.0}
+            ]
+          },
+          {
+            "tabla": "Tabla 3", "v_min_kV": 69.0, "v_max_kV": 161.0,
+            "verificar": "Valores tomados de una guía de concesionaria (ENMAX) basada en IEEE 519. La celda 50–100 / 23<=h<35 aparece como 1,25 en esa fuente, lo que rompe la monotonía de la fila; probablemente es 0,75. Confirmar contra el texto oficial antes de usar.",
+            "filas": [
+              {"isc_il_min": 0,    "isc_il_max": 20,   "h": [2.0, 1.0, 0.75, 0.3, 0.15],  "tdd": 2.5},
+              {"isc_il_min": 20,   "isc_il_max": 50,   "h": [3.5, 1.75, 1.25, 0.5, 0.25], "tdd": 4.0},
+              {"isc_il_min": 50,   "isc_il_max": 100,  "h": [5.0, 2.25, 2.0, null, 0.35], "tdd": 6.0, "celda_dudosa": {"indice": 3, "valor_fuente": 1.25, "valor_probable": 0.75}},
+              {"isc_il_min": 100,  "isc_il_max": 1000, "h": [6.0, 2.75, 2.5, 1.0, 0.5],   "tdd": 7.5},
+              {"isc_il_min": 1000, "isc_il_max": null, "h": [7.5, 3.5, 3.0, 1.25, 0.7],   "tdd": 10.0}
+            ]
+          },
+          {
+            "tabla": "Tabla 4", "v_min_kV": 161.0, "v_max_kV": null,
+            "verificar": "No se encontraron valores en fuentes accesibles. Dejar la tabla vacía y editable hasta cargarla desde el texto oficial.",
+            "filas": []
+          }
+        ]
+      },
+      "evaluacion_estadistica": {
+        "metodo_medida": "Ventanas de 10/12 ciclos sin huecos (50/60 Hz) con agrupación por subgrupos según IEC 61000-4-7; agregación de muy corto plazo de 3 s (15 ventanas) y de corto plazo de 10 min (200 valores de 3 s).",
+        "tension": "El percentil 99 diario de los valores de 3 s debe ser <= 1,5 veces el límite; el percentil 95 semanal de los valores de 10 min debe ser <= 1,0 veces el límite. El percentil 99 semanal de 10 min no se recomienda para tensión.",
+        "corriente": "Percentil 99 diario de 3 s, percentil 99 semanal de 10 min y percentil 95 semanal de 10 min, con multiplicadores sobre el límite de la tabla.",
+        "verificar": "Los multiplicadores de corriente (habitualmente citados como 2,0, 1,5 y 1,0) no se confirmaron en las fuentes consultadas."
+      },
+      "fuentes": [
+        "https://powerquality.blog/2023/06/01/power-quality-ieee-519-2022/ (Comsys AB: Tablas 1 y 2 de IEEE 519-2022)",
+        "https://www.transcoil.com/?p=5456 (Tabla 2; su nota de pares al 25 % corresponde a 2014)",
+        "https://ww.mirusinternational.com/downloads/MIRUS-AN003-A-App-Note-IEEE-Std-519-2022-Revision.pdf (cambio de armónicas pares 2014→2022)",
+        "https://mb-drive-services.com/what-has-changed-in-ieee-519-between-2014-and-2022-editions/",
+        "https://prod2.enmax.com/ForYourBusinessSite/Documents/Power_quality_guidelines_EPC.pdf (Tabla 3, 138 kV)",
+        "https://mgrid.org/?p=4990 (método IEC 61000-4-7 y percentil 99 diario de 1,5 veces para tensión)",
+        "https://powermonitors.com/whitepapers/updates-changes-ieee-519-2014/ (agregación de 3 s y 10 min)"
+      ]
+    },
+    {
+      "id": "NTSyCS-CL-2020",
+      "nombre": "Norma Técnica de Seguridad y Calidad de Servicio (Chile), CNE, septiembre de 2020, Título 5-14 «Estándares de calidad de producto eléctrico»",
+      "verificar": "Números de artículo inferidos (5-68 a) corriente, 5-69 tensión). La CNE publicó en febrero de 2026 la primera etapa de una modificación de la NTSyCS: confirmar la versión vigente antes de un estudio formal.",
+      "orden_maximo": 50,
+      "tension": {
+        "unidad": "% de la tensión nominal",
+        "niveles": ["<=110 kV", ">110 kV"],
+        "thd": {"<=110 kV": 8.0, ">110 kV": 3.0},
+        "thd_definicion": "THDv = sqrt(sum_{k=2}^{50} Vk^2) / V1",
+        "impares_no_multiplos_3": {
+          "5": [6, 2], "7": [5, 2], "11": [3.5, 1.5], "13": [3, 1.5], "17": [2, 1], "19": [1.5, 1], "23": [1.5, 0.7], "25": [1.5, 0.7],
+          ">25": ["0.2 + 1.3*25/h", "0.2 + 0.5*25/h"]
+        },
+        "impares_multiplos_3": {"3": [5, 2], "9": [1.5, 1], "15": [0.3, 0.3], "21": [0.2, 0.2], ">21": [0.2, 0.2]},
+        "pares": {"2": [2, 1.5], "4": [1, 1], "6": [0.5, 0.5], "8": [0.5, 0.4], "10": [0.5, 0.4], "12": [0.2, 0.2], ">12": [0.2, 0.2]}
+      },
+      "corriente": {
+        "unidad": "% de IL",
+        "aplicacion": "Tensiones bajo 100 kV; en puntos de control de 100 kV o más, los límites son el 50 % de la tabla.",
+        "rangos_descripcion": ["h<11", "11<=h<17", "17<=h<23", "23<=h<35", "35<=h"],
+        "filas": [
+          {"isc_il_min": 0,    "isc_il_max": 20,   "h": [4.0, 2.0, 1.5, 0.6, 0.3],  "tdd": 5.0},
+          {"isc_il_min": 20,   "isc_il_max": 50,   "h": [7.0, 3.5, 2.5, 1.0, 0.5],  "tdd": 8.0},
+          {"isc_il_min": 50,   "isc_il_max": 100,  "h": [10.0, 4.5, 4.0, 1.5, 0.7], "tdd": 12.0},
+          {"isc_il_min": 100,  "isc_il_max": 1000, "h": [12.0, 5.5, 5.0, 2.0, 1.0], "tdd": 15.0},
+          {"isc_il_min": 1000, "isc_il_max": null, "h": [15.0, 7.0, 6.0, 2.5, 1.4], "tdd": 20.0}
+        ],
+        "pares": "Limitadas al 25 % de los límites de las impares (a diferencia de IEEE 519-2022).",
+        "generacion": "Todo equipo de generación queda limitado a la fila ISC/IL <= 20.",
+        "convertidores_q_pulsos": "Para convertidores de más de 6 pulsos, los límites se multiplican por sqrt(q/6).",
+        "tdd_definicion": "TDDI = sqrt(sum_{j=2}^{K} Ij^2) / IL, K <= 50"
+      },
+      "evaluacion_estadistica": "En una semana cualquiera del año o siete días consecutivos, el 95 % de los valores de 10 minutos de cada armónica y del THD (tensión) o del TDD (corriente) debe cumplir los límites.",
+      "fuentes": ["https://www.cne.cl/wp-content/uploads/2020/09/NTSyCS-Sept20.pdf (Título 5-14)"]
+    }
+  ]
+}
