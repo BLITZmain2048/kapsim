@@ -60,9 +60,12 @@ explícitas para conservar exactamente las conexiones previas; las nuevas siguen
 siendo locales por defecto. Se guardan el orden de componentes y etiquetas para
 conservar orden de estampado, columnas y caras de eventos.
 
-`esquema_v2.json` describe el formato recursivo; `esquema_v1.json` conserva la
-lectura anterior. Nombres de motor/red tienen el límite heredado de 40 bytes;
-los nombres locales duplicados de componentes se prefijan al aplanar.
+`esquema_v2.json` describe el formato recursivo y `esquema_v1.json` conserva la
+lectura anterior. Los nombres de componentes y etiquetas de red del documento
+admiten hasta 40 bytes UTF-8. El límite incluye el prefijo al aplanar etiquetas
+locales y componentes de nombre repetido. Las ramas y sensores generados por
+dispositivos compuestos reservan su identificador en el plano. Las sondas
+`.canal` y `.diodo` conservan esos nombres.
 
 Al insertar un puerto de subsistema en su contenido, el editor sincroniza la interfaz del padre. `nombre_externo` permite nombrarlo; cambiar dominio/dirección o borrarlo actualiza el contenedor mediante un único comando deshacible.
 

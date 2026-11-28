@@ -1,0 +1,2786 @@
+{
+  "formato": "kapsim",
+  "version": 2,
+  "componentes": [
+    {
+      "id": "4814da1a8908454fa3f6ff3a592fe14d",
+      "tipo": "V",
+      "nombre": "Vdc",
+      "parametros": {
+        "valor": 800
+      },
+      "posicion": [
+        420,
+        -220
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "84f5e3336e4040b296c06609fa29b38a",
+      "tipo": "R",
+      "nombre": "Aislamiento",
+      "parametros": {
+        "R": 1000000.0
+      },
+      "posicion": [
+        710,
+        -220
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "2b17a906ed8f4e06a04da3dc2745314f",
+      "tipo": "constante",
+      "nombre": "Uno",
+      "parametros": {
+        "valor": 1
+      },
+      "posicion": [
+        180,
+        620
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "d5f6fa67ccc54374823178acfca0e3bc",
+      "tipo": "pll",
+      "nombre": "PLL",
+      "parametros": {
+        "omega_nominal": 314.1592653589793,
+        "Kp": 90,
+        "Ki": 2500,
+        "Ts": 0.0001
+      },
+      "posicion": [
+        540,
+        620
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "cfbdcedec3894ee6a1a6b11b44f4b9b7",
+      "tipo": "constante",
+      "nombre": "Vd",
+      "parametros": {
+        "valor": 326.6
+      },
+      "posicion": [
+        0,
+        580
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "0527c8a9c5bf4952ac8556855cd4af5b",
+      "tipo": "constante",
+      "nombre": "Vq",
+      "parametros": {
+        "valor": 42
+      },
+      "posicion": [
+        0,
+        720
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "10a8e3090bbc44da90e273cdaa3efba2",
+      "tipo": "constante",
+      "nombre": "Medio",
+      "parametros": {
+        "valor": 0.5
+      },
+      "posicion": [
+        180,
+        760
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "3cb4a25d7c8148b7978c36bcc32c981e",
+      "tipo": "V",
+      "nombre": "Reda",
+      "parametros": {
+        "valor": 230.94010767585033,
+        "onda": "seno_rms",
+        "fase": 1.5707963267948966
+      },
+      "posicion": [
+        1400,
+        0
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "250aeb9994e646e882d3b2121fd3d551",
+      "tipo": "voltimetro",
+      "nombre": "PCCa",
+      "parametros": {},
+      "posicion": [
+        1400,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "31742df8ba27492fbb08b0b9ad68f7eb",
+      "tipo": "L",
+      "nombre": "Lga",
+      "parametros": {
+        "L": 0.001
+      },
+      "posicion": [
+        1160,
+        0
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "9530ecd16233426fa0331894f1acb0d8",
+      "tipo": "R",
+      "nombre": "Rda",
+      "parametros": {
+        "R": 2
+      },
+      "posicion": [
+        960,
+        0
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "d43ff3a6bb914509980718ffa5a32651",
+      "tipo": "C",
+      "nombre": "Cfa",
+      "parametros": {
+        "C": 1e-05
+      },
+      "posicion": [
+        960,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "323f1b9f4f4249eda5eb690d23e415ee",
+      "tipo": "L",
+      "nombre": "Lia",
+      "parametros": {
+        "L": 0.002
+      },
+      "posicion": [
+        790,
+        0
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "4af62f693a0340de89221716b1421e8c",
+      "tipo": "mosfet",
+      "nombre": "Altoa",
+      "parametros": {
+        "Ron": 0.05,
+        "Goff": 1e-06
+      },
+      "posicion": [
+        610,
+        0
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "89308cff8c2a45cd85a734d7a114420e",
+      "tipo": "mosfet",
+      "nombre": "Bajoa",
+      "parametros": {
+        "Ron": 0.05,
+        "Goff": 1e-06
+      },
+      "posicion": [
+        610,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "87bdf95a3eb84a21b36c68d0e4aa096b",
+      "tipo": "R",
+      "nombre": "Rga",
+      "parametros": {
+        "R": 0.35
+      },
+      "posicion": [
+        1250,
+        0
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "b2e05b23771b419e8d5817c5525e58ac",
+      "tipo": "inversa_park",
+      "nombre": "ABCa",
+      "parametros": {
+        "indice": 0
+      },
+      "posicion": [
+        0,
+        0
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "907ce236bd49412ca013bd7a629427cf",
+      "tipo": "suma",
+      "nombre": "Dutya",
+      "parametros": {
+        "pesos": [
+          0.00125,
+          1
+        ]
+      },
+      "posicion": [
+        190,
+        0
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "a9df3c6cf2274b5dbe91572d6a4a3a40",
+      "tipo": "pwm",
+      "nombre": "PWMa",
+      "parametros": {
+        "Ts": 0.0002
+      },
+      "posicion": [
+        360,
+        0
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "7f6b1e4165774a7795aeb51ee5ce8383",
+      "tipo": "suma",
+      "nombre": "Nivela",
+      "parametros": {
+        "pesos": [
+          1,
+          -1
+        ]
+      },
+      "posicion": [
+        520,
+        80
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "ceda1a68789c4379bd72f2d1d872d374",
+      "tipo": "V",
+      "nombre": "Redb",
+      "parametros": {
+        "valor": 230.94010767585033,
+        "onda": "seno_rms",
+        "fase": -0.5235987755982987
+      },
+      "posicion": [
+        1400,
+        180
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "940e84834830485d8ff0911e8e5b59e6",
+      "tipo": "voltimetro",
+      "nombre": "PCCb",
+      "parametros": {},
+      "posicion": [
+        1400,
+        260
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "2295ea306769496fbdeac6ddf238a676",
+      "tipo": "L",
+      "nombre": "Lgb",
+      "parametros": {
+        "L": 0.001
+      },
+      "posicion": [
+        1160,
+        180
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "f4b71500cb5347699a1b96604e8b060a",
+      "tipo": "R",
+      "nombre": "Rdb",
+      "parametros": {
+        "R": 2
+      },
+      "posicion": [
+        960,
+        180
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "1dcbd2641b944281993fccbfbb343b0f",
+      "tipo": "C",
+      "nombre": "Cfb",
+      "parametros": {
+        "C": 1e-05
+      },
+      "posicion": [
+        960,
+        260
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "56df7ee8ac89498091c7b2aded3dcf29",
+      "tipo": "L",
+      "nombre": "Lib",
+      "parametros": {
+        "L": 0.002
+      },
+      "posicion": [
+        790,
+        180
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "bd3dfb7c733643d69272ed0dbd6fee28",
+      "tipo": "mosfet",
+      "nombre": "Altob",
+      "parametros": {
+        "Ron": 0.05,
+        "Goff": 1e-06
+      },
+      "posicion": [
+        610,
+        180
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "a129a85aef584426aae01016cefeb17e",
+      "tipo": "mosfet",
+      "nombre": "Bajob",
+      "parametros": {
+        "Ron": 0.05,
+        "Goff": 1e-06
+      },
+      "posicion": [
+        610,
+        260
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "1922cac5596f4a98a6660c55c4da71d7",
+      "tipo": "R",
+      "nombre": "Rgb",
+      "parametros": {
+        "R": 0.35
+      },
+      "posicion": [
+        1250,
+        180
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "d4c410f6b6a645fc83f2c42cdb1b165f",
+      "tipo": "inversa_park",
+      "nombre": "ABCb",
+      "parametros": {
+        "indice": 1
+      },
+      "posicion": [
+        0,
+        180
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "5b9bfe978e054a8092f8b2d08cfdc7ed",
+      "tipo": "suma",
+      "nombre": "Dutyb",
+      "parametros": {
+        "pesos": [
+          0.00125,
+          1
+        ]
+      },
+      "posicion": [
+        190,
+        180
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "0b6455a29b63473480631aecfd0bfbd3",
+      "tipo": "pwm",
+      "nombre": "PWMb",
+      "parametros": {
+        "Ts": 0.0002
+      },
+      "posicion": [
+        360,
+        180
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "b8e8fb4f0ba64f82b8ddb943c1ff2178",
+      "tipo": "suma",
+      "nombre": "Nivelb",
+      "parametros": {
+        "pesos": [
+          1,
+          -1
+        ]
+      },
+      "posicion": [
+        520,
+        260
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "8c8d7bb439ee4cce94319e29d117760b",
+      "tipo": "V",
+      "nombre": "Redc",
+      "parametros": {
+        "valor": 230.94010767585033,
+        "onda": "seno_rms",
+        "fase": -2.617993877991494
+      },
+      "posicion": [
+        1400,
+        360
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "3266e784015c44c5b5aae1eb25dfbe07",
+      "tipo": "voltimetro",
+      "nombre": "PCCc",
+      "parametros": {},
+      "posicion": [
+        1400,
+        440
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "ba2f7f8fa8c4424b963ef87d92310e4c",
+      "tipo": "L",
+      "nombre": "Lgc",
+      "parametros": {
+        "L": 0.001
+      },
+      "posicion": [
+        1160,
+        360
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "df405fc4b92a4037af44d8cc7a0e94bb",
+      "tipo": "R",
+      "nombre": "Rdc",
+      "parametros": {
+        "R": 2
+      },
+      "posicion": [
+        960,
+        360
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "c6d1de74211e461794c14fdd1f98a681",
+      "tipo": "C",
+      "nombre": "Cfc",
+      "parametros": {
+        "C": 1e-05
+      },
+      "posicion": [
+        960,
+        440
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "3cf7fe7a4af34da485117736d523a743",
+      "tipo": "L",
+      "nombre": "Lic",
+      "parametros": {
+        "L": 0.002
+      },
+      "posicion": [
+        790,
+        360
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "cee379a49b7e4463926a37bb76572470",
+      "tipo": "mosfet",
+      "nombre": "Altoc",
+      "parametros": {
+        "Ron": 0.05,
+        "Goff": 1e-06
+      },
+      "posicion": [
+        610,
+        360
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "d4082af0e96d43d79f3e623f4ff546fb",
+      "tipo": "mosfet",
+      "nombre": "Bajoc",
+      "parametros": {
+        "Ron": 0.05,
+        "Goff": 1e-06
+      },
+      "posicion": [
+        610,
+        440
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "172435efcaa74ddd9dffdb371e3098dc",
+      "tipo": "R",
+      "nombre": "Rgc",
+      "parametros": {
+        "R": 0.35
+      },
+      "posicion": [
+        1250,
+        360
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "6d92871b5901413793a3addc62fd4492",
+      "tipo": "inversa_park",
+      "nombre": "ABCc",
+      "parametros": {
+        "indice": 2
+      },
+      "posicion": [
+        0,
+        360
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "43df6589bba040b9af694f04418fb917",
+      "tipo": "suma",
+      "nombre": "Dutyc",
+      "parametros": {
+        "pesos": [
+          0.00125,
+          1
+        ]
+      },
+      "posicion": [
+        190,
+        360
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "368531a06a17418a98325fa8ce04e0ff",
+      "tipo": "pwm",
+      "nombre": "PWMc",
+      "parametros": {
+        "Ts": 0.0002
+      },
+      "posicion": [
+        360,
+        360
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    },
+    {
+      "id": "1ae1bb6bd25f4a07b3ea976c5b193086",
+      "tipo": "suma",
+      "nombre": "Nivelc",
+      "parametros": {
+        "pesos": [
+          1,
+          -1
+        ]
+      },
+      "posicion": [
+        520,
+        440
+      ],
+      "rotacion": 0,
+      "espejo": false,
+      "contenido": null
+    }
+  ],
+  "cables": [
+    {
+      "id": "10e53d75b0e24864911dccb1575e890e",
+      "desde": {
+        "componente": "cfbdcedec3894ee6a1a6b11b44f4b9b7",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "b2e05b23771b419e8d5817c5525e58ac",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          40,
+          580
+        ],
+        [
+          -40,
+          580
+        ],
+        [
+          -40,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "e42e613011464241838d2bcc0a2e7cd8",
+      "desde": {
+        "componente": "0527c8a9c5bf4952ac8556855cd4af5b",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "b2e05b23771b419e8d5817c5525e58ac",
+        "puerto": "u1"
+      },
+      "puntos": [
+        [
+          40,
+          720
+        ],
+        [
+          -40,
+          720
+        ],
+        [
+          -40,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "6bdfcca09d4f4513b8cec3f03179e03b",
+      "desde": {
+        "componente": "d5f6fa67ccc54374823178acfca0e3bc",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "b2e05b23771b419e8d5817c5525e58ac",
+        "puerto": "u3"
+      },
+      "puntos": [
+        [
+          580,
+          620
+        ],
+        [
+          -40,
+          620
+        ],
+        [
+          -40,
+          60
+        ]
+      ]
+    },
+    {
+      "id": "40a15baa42ce4e9b943e967ad884e9f6",
+      "desde": {
+        "componente": "b2e05b23771b419e8d5817c5525e58ac",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "907ce236bd49412ca013bd7a629427cf",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          40,
+          0
+        ],
+        [
+          150,
+          0
+        ],
+        [
+          150,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "edf8a97cb24b42f8bf1eb5c04c0cc88a",
+      "desde": {
+        "componente": "10a8e3090bbc44da90e273cdaa3efba2",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "907ce236bd49412ca013bd7a629427cf",
+        "puerto": "u1"
+      },
+      "puntos": [
+        [
+          220,
+          760
+        ],
+        [
+          150,
+          760
+        ],
+        [
+          150,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "05c244af80cb4da9adf29b26799c72c3",
+      "desde": {
+        "componente": "907ce236bd49412ca013bd7a629427cf",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "a9df3c6cf2274b5dbe91572d6a4a3a40",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          230,
+          0
+        ],
+        [
+          320,
+          0
+        ],
+        [
+          320,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "c5eebe858d574415a08cbe1e160686b4",
+      "desde": {
+        "componente": "2b17a906ed8f4e06a04da3dc2745314f",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "7f6b1e4165774a7795aeb51ee5ce8383",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          220,
+          620
+        ],
+        [
+          480,
+          620
+        ],
+        [
+          480,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "ad9f8962517f427ca0bb4f4e40fbe565",
+      "desde": {
+        "componente": "a9df3c6cf2274b5dbe91572d6a4a3a40",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "7f6b1e4165774a7795aeb51ee5ce8383",
+        "puerto": "u1"
+      },
+      "puntos": [
+        [
+          400,
+          0
+        ],
+        [
+          480,
+          0
+        ],
+        [
+          480,
+          100
+        ]
+      ]
+    },
+    {
+      "id": "cfdc71c7957343dfb1efcb3310f014e5",
+      "desde": {
+        "componente": "a9df3c6cf2274b5dbe91572d6a4a3a40",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "4af62f693a0340de89221716b1421e8c",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          400,
+          0
+        ],
+        [
+          610,
+          0
+        ],
+        [
+          610,
+          -40
+        ]
+      ]
+    },
+    {
+      "id": "df2f6cfdfddd4af28dfac9ca45aa13ec",
+      "desde": {
+        "componente": "7f6b1e4165774a7795aeb51ee5ce8383",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "89308cff8c2a45cd85a734d7a114420e",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          560,
+          80
+        ],
+        [
+          610,
+          80
+        ],
+        [
+          610,
+          40
+        ]
+      ]
+    },
+    {
+      "id": "b2c31053a3fb40019657e17578120b9d",
+      "desde": {
+        "componente": "4af62f693a0340de89221716b1421e8c",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "89308cff8c2a45cd85a734d7a114420e",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          650,
+          0
+        ],
+        [
+          570,
+          0
+        ],
+        [
+          570,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "d7fd761dcab74de387a5ed098384b7ba",
+      "desde": {
+        "componente": "89308cff8c2a45cd85a734d7a114420e",
+        "puerto": "p"
+      },
+      "hasta": {
+        "componente": "323f1b9f4f4249eda5eb690d23e415ee",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          570,
+          80
+        ],
+        [
+          750,
+          80
+        ],
+        [
+          750,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "c1ca967fc7754303a55327dbe0b19b63",
+      "desde": {
+        "componente": "323f1b9f4f4249eda5eb690d23e415ee",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "9530ecd16233426fa0331894f1acb0d8",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          830,
+          0
+        ],
+        [
+          920,
+          0
+        ],
+        [
+          920,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "f1bd1aa6287148ec9d22e3d6755d5e31",
+      "desde": {
+        "componente": "9530ecd16233426fa0331894f1acb0d8",
+        "puerto": "p"
+      },
+      "hasta": {
+        "componente": "31742df8ba27492fbb08b0b9ad68f7eb",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          920,
+          0
+        ],
+        [
+          1120,
+          0
+        ],
+        [
+          1120,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "be32a92828464ea8a980b0c6ca76bb85",
+      "desde": {
+        "componente": "9530ecd16233426fa0331894f1acb0d8",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "d43ff3a6bb914509980718ffa5a32651",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          1000,
+          0
+        ],
+        [
+          920,
+          0
+        ],
+        [
+          920,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "8add044cc06848b5999688f7ed96b1f9",
+      "desde": {
+        "componente": "31742df8ba27492fbb08b0b9ad68f7eb",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "87bdf95a3eb84a21b36c68d0e4aa096b",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          1200,
+          0
+        ],
+        [
+          1210,
+          0
+        ],
+        [
+          1210,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "eb44c85a0c0f4d7c958ae33a7d25af17",
+      "desde": {
+        "componente": "87bdf95a3eb84a21b36c68d0e4aa096b",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "3cb4a25d7c8148b7978c36bcc32c981e",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          1290,
+          0
+        ],
+        [
+          1360,
+          0
+        ],
+        [
+          1360,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "8aef0861d3c54fac9e7c5c2305afa187",
+      "desde": {
+        "componente": "3cb4a25d7c8148b7978c36bcc32c981e",
+        "puerto": "p"
+      },
+      "hasta": {
+        "componente": "250aeb9994e646e882d3b2121fd3d551",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          1360,
+          0
+        ],
+        [
+          1360,
+          0
+        ],
+        [
+          1360,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "5c7fe0da219f4185921ad88420746daf",
+      "desde": {
+        "componente": "cfbdcedec3894ee6a1a6b11b44f4b9b7",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "d4c410f6b6a645fc83f2c42cdb1b165f",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          40,
+          580
+        ],
+        [
+          -40,
+          580
+        ],
+        [
+          -40,
+          180
+        ]
+      ]
+    },
+    {
+      "id": "3fc3fd74671c4f9c84668b963bf3c12a",
+      "desde": {
+        "componente": "0527c8a9c5bf4952ac8556855cd4af5b",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "d4c410f6b6a645fc83f2c42cdb1b165f",
+        "puerto": "u1"
+      },
+      "puntos": [
+        [
+          40,
+          720
+        ],
+        [
+          -40,
+          720
+        ],
+        [
+          -40,
+          200
+        ]
+      ]
+    },
+    {
+      "id": "7400a5e3a9e64de8895ade98433ca23f",
+      "desde": {
+        "componente": "d5f6fa67ccc54374823178acfca0e3bc",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "d4c410f6b6a645fc83f2c42cdb1b165f",
+        "puerto": "u3"
+      },
+      "puntos": [
+        [
+          580,
+          620
+        ],
+        [
+          -40,
+          620
+        ],
+        [
+          -40,
+          240
+        ]
+      ]
+    },
+    {
+      "id": "937ca3758c684c0fa90860b20de8d7c6",
+      "desde": {
+        "componente": "d4c410f6b6a645fc83f2c42cdb1b165f",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "5b9bfe978e054a8092f8b2d08cfdc7ed",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          40,
+          180
+        ],
+        [
+          150,
+          180
+        ],
+        [
+          150,
+          180
+        ]
+      ]
+    },
+    {
+      "id": "21fb2ff3fcf448e28c71c5ed0fa3f715",
+      "desde": {
+        "componente": "10a8e3090bbc44da90e273cdaa3efba2",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "5b9bfe978e054a8092f8b2d08cfdc7ed",
+        "puerto": "u1"
+      },
+      "puntos": [
+        [
+          220,
+          760
+        ],
+        [
+          150,
+          760
+        ],
+        [
+          150,
+          200
+        ]
+      ]
+    },
+    {
+      "id": "656c918426d94d9a857fe0fb6b81277e",
+      "desde": {
+        "componente": "5b9bfe978e054a8092f8b2d08cfdc7ed",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "0b6455a29b63473480631aecfd0bfbd3",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          230,
+          180
+        ],
+        [
+          320,
+          180
+        ],
+        [
+          320,
+          180
+        ]
+      ]
+    },
+    {
+      "id": "f3d15408ee2b4a299592a64ef263e1bb",
+      "desde": {
+        "componente": "2b17a906ed8f4e06a04da3dc2745314f",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "b8e8fb4f0ba64f82b8ddb943c1ff2178",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          220,
+          620
+        ],
+        [
+          480,
+          620
+        ],
+        [
+          480,
+          260
+        ]
+      ]
+    },
+    {
+      "id": "b84bb7934b5a4130a7b0c15aff5a0bcc",
+      "desde": {
+        "componente": "0b6455a29b63473480631aecfd0bfbd3",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "b8e8fb4f0ba64f82b8ddb943c1ff2178",
+        "puerto": "u1"
+      },
+      "puntos": [
+        [
+          400,
+          180
+        ],
+        [
+          480,
+          180
+        ],
+        [
+          480,
+          280
+        ]
+      ]
+    },
+    {
+      "id": "582a7667c2784193a2106cb6ef6adf14",
+      "desde": {
+        "componente": "0b6455a29b63473480631aecfd0bfbd3",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "bd3dfb7c733643d69272ed0dbd6fee28",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          400,
+          180
+        ],
+        [
+          610,
+          180
+        ],
+        [
+          610,
+          140
+        ]
+      ]
+    },
+    {
+      "id": "df5caa4094c64d93b529137cca9e709b",
+      "desde": {
+        "componente": "b8e8fb4f0ba64f82b8ddb943c1ff2178",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "a129a85aef584426aae01016cefeb17e",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          560,
+          260
+        ],
+        [
+          610,
+          260
+        ],
+        [
+          610,
+          220
+        ]
+      ]
+    },
+    {
+      "id": "d66dab043b424f71927a62693aba5d2e",
+      "desde": {
+        "componente": "bd3dfb7c733643d69272ed0dbd6fee28",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "a129a85aef584426aae01016cefeb17e",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          650,
+          180
+        ],
+        [
+          570,
+          180
+        ],
+        [
+          570,
+          260
+        ]
+      ]
+    },
+    {
+      "id": "9d53e76d71a94c3daa779ec37cf98980",
+      "desde": {
+        "componente": "a129a85aef584426aae01016cefeb17e",
+        "puerto": "p"
+      },
+      "hasta": {
+        "componente": "56df7ee8ac89498091c7b2aded3dcf29",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          570,
+          260
+        ],
+        [
+          750,
+          260
+        ],
+        [
+          750,
+          180
+        ]
+      ]
+    },
+    {
+      "id": "db77300d76f848878f819af477242061",
+      "desde": {
+        "componente": "56df7ee8ac89498091c7b2aded3dcf29",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "f4b71500cb5347699a1b96604e8b060a",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          830,
+          180
+        ],
+        [
+          920,
+          180
+        ],
+        [
+          920,
+          180
+        ]
+      ]
+    },
+    {
+      "id": "6e3e54db59dd4d22bb2f52bb7696bf8c",
+      "desde": {
+        "componente": "f4b71500cb5347699a1b96604e8b060a",
+        "puerto": "p"
+      },
+      "hasta": {
+        "componente": "2295ea306769496fbdeac6ddf238a676",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          920,
+          180
+        ],
+        [
+          1120,
+          180
+        ],
+        [
+          1120,
+          180
+        ]
+      ]
+    },
+    {
+      "id": "aa75f4dc32814938a400bb61c312004e",
+      "desde": {
+        "componente": "f4b71500cb5347699a1b96604e8b060a",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "1dcbd2641b944281993fccbfbb343b0f",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          1000,
+          180
+        ],
+        [
+          920,
+          180
+        ],
+        [
+          920,
+          260
+        ]
+      ]
+    },
+    {
+      "id": "e83b150f6a824e4bb31d072fe2b2ea27",
+      "desde": {
+        "componente": "2295ea306769496fbdeac6ddf238a676",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "1922cac5596f4a98a6660c55c4da71d7",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          1200,
+          180
+        ],
+        [
+          1210,
+          180
+        ],
+        [
+          1210,
+          180
+        ]
+      ]
+    },
+    {
+      "id": "073a0bcfb206428d8dd94bd081d8e458",
+      "desde": {
+        "componente": "1922cac5596f4a98a6660c55c4da71d7",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "ceda1a68789c4379bd72f2d1d872d374",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          1290,
+          180
+        ],
+        [
+          1360,
+          180
+        ],
+        [
+          1360,
+          180
+        ]
+      ]
+    },
+    {
+      "id": "82c4a2d21cd84dd68ec44199e11583d7",
+      "desde": {
+        "componente": "ceda1a68789c4379bd72f2d1d872d374",
+        "puerto": "p"
+      },
+      "hasta": {
+        "componente": "940e84834830485d8ff0911e8e5b59e6",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          1360,
+          180
+        ],
+        [
+          1360,
+          180
+        ],
+        [
+          1360,
+          260
+        ]
+      ]
+    },
+    {
+      "id": "bff9cb16581944ad8b41d64cdef40c29",
+      "desde": {
+        "componente": "cfbdcedec3894ee6a1a6b11b44f4b9b7",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "6d92871b5901413793a3addc62fd4492",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          40,
+          580
+        ],
+        [
+          -40,
+          580
+        ],
+        [
+          -40,
+          360
+        ]
+      ]
+    },
+    {
+      "id": "46312d5cbf2446ccac4d34274b93041e",
+      "desde": {
+        "componente": "0527c8a9c5bf4952ac8556855cd4af5b",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "6d92871b5901413793a3addc62fd4492",
+        "puerto": "u1"
+      },
+      "puntos": [
+        [
+          40,
+          720
+        ],
+        [
+          -40,
+          720
+        ],
+        [
+          -40,
+          380
+        ]
+      ]
+    },
+    {
+      "id": "41c8a0dcc9374aaa9c429f4404999dc8",
+      "desde": {
+        "componente": "d5f6fa67ccc54374823178acfca0e3bc",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "6d92871b5901413793a3addc62fd4492",
+        "puerto": "u3"
+      },
+      "puntos": [
+        [
+          580,
+          620
+        ],
+        [
+          -40,
+          620
+        ],
+        [
+          -40,
+          420
+        ]
+      ]
+    },
+    {
+      "id": "0e29c0d67eab44a483a7b216e352bff5",
+      "desde": {
+        "componente": "6d92871b5901413793a3addc62fd4492",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "43df6589bba040b9af694f04418fb917",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          40,
+          360
+        ],
+        [
+          150,
+          360
+        ],
+        [
+          150,
+          360
+        ]
+      ]
+    },
+    {
+      "id": "3abc03f49c9a43afa9409b49d64223c3",
+      "desde": {
+        "componente": "10a8e3090bbc44da90e273cdaa3efba2",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "43df6589bba040b9af694f04418fb917",
+        "puerto": "u1"
+      },
+      "puntos": [
+        [
+          220,
+          760
+        ],
+        [
+          150,
+          760
+        ],
+        [
+          150,
+          380
+        ]
+      ]
+    },
+    {
+      "id": "bf18ad1a5ea94cee8f2b4693b9f9f2a4",
+      "desde": {
+        "componente": "43df6589bba040b9af694f04418fb917",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "368531a06a17418a98325fa8ce04e0ff",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          230,
+          360
+        ],
+        [
+          320,
+          360
+        ],
+        [
+          320,
+          360
+        ]
+      ]
+    },
+    {
+      "id": "913e831e28b7444883a5514b34bdcf9d",
+      "desde": {
+        "componente": "2b17a906ed8f4e06a04da3dc2745314f",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "1ae1bb6bd25f4a07b3ea976c5b193086",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          220,
+          620
+        ],
+        [
+          480,
+          620
+        ],
+        [
+          480,
+          440
+        ]
+      ]
+    },
+    {
+      "id": "aa3468fde2ec49a3b66000852ba47b47",
+      "desde": {
+        "componente": "368531a06a17418a98325fa8ce04e0ff",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "1ae1bb6bd25f4a07b3ea976c5b193086",
+        "puerto": "u1"
+      },
+      "puntos": [
+        [
+          400,
+          360
+        ],
+        [
+          480,
+          360
+        ],
+        [
+          480,
+          460
+        ]
+      ]
+    },
+    {
+      "id": "c90fea6faff64259b7b6ff86b9e85e16",
+      "desde": {
+        "componente": "368531a06a17418a98325fa8ce04e0ff",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "cee379a49b7e4463926a37bb76572470",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          400,
+          360
+        ],
+        [
+          610,
+          360
+        ],
+        [
+          610,
+          320
+        ]
+      ]
+    },
+    {
+      "id": "692323e4201d4b18b01efaa3c8646963",
+      "desde": {
+        "componente": "1ae1bb6bd25f4a07b3ea976c5b193086",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "d4082af0e96d43d79f3e623f4ff546fb",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          560,
+          440
+        ],
+        [
+          610,
+          440
+        ],
+        [
+          610,
+          400
+        ]
+      ]
+    },
+    {
+      "id": "9651625fff414cbb929caeaf8df313cc",
+      "desde": {
+        "componente": "cee379a49b7e4463926a37bb76572470",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "d4082af0e96d43d79f3e623f4ff546fb",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          650,
+          360
+        ],
+        [
+          570,
+          360
+        ],
+        [
+          570,
+          440
+        ]
+      ]
+    },
+    {
+      "id": "2725647597ef43c1b7afdad46c1eb2aa",
+      "desde": {
+        "componente": "d4082af0e96d43d79f3e623f4ff546fb",
+        "puerto": "p"
+      },
+      "hasta": {
+        "componente": "3cf7fe7a4af34da485117736d523a743",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          570,
+          440
+        ],
+        [
+          750,
+          440
+        ],
+        [
+          750,
+          360
+        ]
+      ]
+    },
+    {
+      "id": "168513fdd0c7428587c45230df91231e",
+      "desde": {
+        "componente": "3cf7fe7a4af34da485117736d523a743",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "df405fc4b92a4037af44d8cc7a0e94bb",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          830,
+          360
+        ],
+        [
+          920,
+          360
+        ],
+        [
+          920,
+          360
+        ]
+      ]
+    },
+    {
+      "id": "6779c09ae150493a8edd57a16d5585d8",
+      "desde": {
+        "componente": "df405fc4b92a4037af44d8cc7a0e94bb",
+        "puerto": "p"
+      },
+      "hasta": {
+        "componente": "ba2f7f8fa8c4424b963ef87d92310e4c",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          920,
+          360
+        ],
+        [
+          1120,
+          360
+        ],
+        [
+          1120,
+          360
+        ]
+      ]
+    },
+    {
+      "id": "04a41fcf7c7c40129ff70f3f8ec63d3c",
+      "desde": {
+        "componente": "df405fc4b92a4037af44d8cc7a0e94bb",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "c6d1de74211e461794c14fdd1f98a681",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          1000,
+          360
+        ],
+        [
+          920,
+          360
+        ],
+        [
+          920,
+          440
+        ]
+      ]
+    },
+    {
+      "id": "5ae3ca1efc594cbfa74bd67f13dc1019",
+      "desde": {
+        "componente": "ba2f7f8fa8c4424b963ef87d92310e4c",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "172435efcaa74ddd9dffdb371e3098dc",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          1200,
+          360
+        ],
+        [
+          1210,
+          360
+        ],
+        [
+          1210,
+          360
+        ]
+      ]
+    },
+    {
+      "id": "f7134893865945739fa32c174dc75d07",
+      "desde": {
+        "componente": "172435efcaa74ddd9dffdb371e3098dc",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "8c8d7bb439ee4cce94319e29d117760b",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          1290,
+          360
+        ],
+        [
+          1360,
+          360
+        ],
+        [
+          1360,
+          360
+        ]
+      ]
+    },
+    {
+      "id": "bb28c734bf174f66bd46695c7b8d6a57",
+      "desde": {
+        "componente": "8c8d7bb439ee4cce94319e29d117760b",
+        "puerto": "p"
+      },
+      "hasta": {
+        "componente": "3266e784015c44c5b5aae1eb25dfbe07",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          1360,
+          360
+        ],
+        [
+          1360,
+          360
+        ],
+        [
+          1360,
+          440
+        ]
+      ]
+    },
+    {
+      "id": "044e2e7038794724be19d2ea11ee1d44",
+      "desde": {
+        "componente": "4814da1a8908454fa3f6ff3a592fe14d",
+        "puerto": "p"
+      },
+      "hasta": {
+        "componente": "4af62f693a0340de89221716b1421e8c",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          380,
+          -220
+        ],
+        [
+          570,
+          -220
+        ],
+        [
+          570,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "d6853c809cdb4b28999deee72ef4bb29",
+      "desde": {
+        "componente": "4af62f693a0340de89221716b1421e8c",
+        "puerto": "p"
+      },
+      "hasta": {
+        "componente": "bd3dfb7c733643d69272ed0dbd6fee28",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          570,
+          0
+        ],
+        [
+          570,
+          0
+        ],
+        [
+          570,
+          180
+        ]
+      ]
+    },
+    {
+      "id": "30c773f3beb9434a8cf2be842b8798df",
+      "desde": {
+        "componente": "bd3dfb7c733643d69272ed0dbd6fee28",
+        "puerto": "p"
+      },
+      "hasta": {
+        "componente": "cee379a49b7e4463926a37bb76572470",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          570,
+          180
+        ],
+        [
+          570,
+          180
+        ],
+        [
+          570,
+          360
+        ]
+      ]
+    },
+    {
+      "id": "4d77129ce85a4f268a2961813b0dd69b",
+      "desde": {
+        "componente": "4814da1a8908454fa3f6ff3a592fe14d",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "84f5e3336e4040b296c06609fa29b38a",
+        "puerto": "p"
+      },
+      "puntos": [
+        [
+          460,
+          -220
+        ],
+        [
+          670,
+          -220
+        ],
+        [
+          670,
+          -220
+        ]
+      ]
+    },
+    {
+      "id": "2b3caf27d32c49f5a067fe8bc1e8763f",
+      "desde": {
+        "componente": "84f5e3336e4040b296c06609fa29b38a",
+        "puerto": "p"
+      },
+      "hasta": {
+        "componente": "89308cff8c2a45cd85a734d7a114420e",
+        "puerto": "n"
+      },
+      "puntos": [
+        [
+          670,
+          -220
+        ],
+        [
+          650,
+          -220
+        ],
+        [
+          650,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "eef4aab10dfa4d1bb2006255812e4246",
+      "desde": {
+        "componente": "89308cff8c2a45cd85a734d7a114420e",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "a129a85aef584426aae01016cefeb17e",
+        "puerto": "n"
+      },
+      "puntos": [
+        [
+          650,
+          80
+        ],
+        [
+          650,
+          80
+        ],
+        [
+          650,
+          260
+        ]
+      ]
+    },
+    {
+      "id": "a7de09f0d37c4656a66691303ba6f13d",
+      "desde": {
+        "componente": "a129a85aef584426aae01016cefeb17e",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "d4082af0e96d43d79f3e623f4ff546fb",
+        "puerto": "n"
+      },
+      "puntos": [
+        [
+          650,
+          260
+        ],
+        [
+          650,
+          260
+        ],
+        [
+          650,
+          440
+        ]
+      ]
+    },
+    {
+      "id": "0c5756b082eb46e89c5b2a8321bf54e6",
+      "desde": {
+        "componente": "84f5e3336e4040b296c06609fa29b38a",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "3cb4a25d7c8148b7978c36bcc32c981e",
+        "puerto": "n"
+      },
+      "puntos": [
+        [
+          750,
+          -220
+        ],
+        [
+          1440,
+          -220
+        ],
+        [
+          1440,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "9edc58d4165745e287696bd2bb143fb8",
+      "desde": {
+        "componente": "3cb4a25d7c8148b7978c36bcc32c981e",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "250aeb9994e646e882d3b2121fd3d551",
+        "puerto": "n"
+      },
+      "puntos": [
+        [
+          1440,
+          0
+        ],
+        [
+          1440,
+          0
+        ],
+        [
+          1440,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "4da9bfab58d54479a8c3aa77792e11de",
+      "desde": {
+        "componente": "250aeb9994e646e882d3b2121fd3d551",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "ceda1a68789c4379bd72f2d1d872d374",
+        "puerto": "n"
+      },
+      "puntos": [
+        [
+          1440,
+          80
+        ],
+        [
+          1440,
+          80
+        ],
+        [
+          1440,
+          180
+        ]
+      ]
+    },
+    {
+      "id": "71f143bdd70a4f1d83ec2eef4c33071b",
+      "desde": {
+        "componente": "ceda1a68789c4379bd72f2d1d872d374",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "940e84834830485d8ff0911e8e5b59e6",
+        "puerto": "n"
+      },
+      "puntos": [
+        [
+          1440,
+          180
+        ],
+        [
+          1440,
+          180
+        ],
+        [
+          1440,
+          260
+        ]
+      ]
+    },
+    {
+      "id": "c7430c3bc23141b9a715dace9db8d81c",
+      "desde": {
+        "componente": "940e84834830485d8ff0911e8e5b59e6",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "8c8d7bb439ee4cce94319e29d117760b",
+        "puerto": "n"
+      },
+      "puntos": [
+        [
+          1440,
+          260
+        ],
+        [
+          1440,
+          260
+        ],
+        [
+          1440,
+          360
+        ]
+      ]
+    },
+    {
+      "id": "248e1b1b433b4b6881c2609a0474fec3",
+      "desde": {
+        "componente": "8c8d7bb439ee4cce94319e29d117760b",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "3266e784015c44c5b5aae1eb25dfbe07",
+        "puerto": "n"
+      },
+      "puntos": [
+        [
+          1440,
+          360
+        ],
+        [
+          1440,
+          360
+        ],
+        [
+          1440,
+          440
+        ]
+      ]
+    },
+    {
+      "id": "aec875ec8d82467596b04b0db906ea06",
+      "desde": {
+        "componente": "d43ff3a6bb914509980718ffa5a32651",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "1dcbd2641b944281993fccbfbb343b0f",
+        "puerto": "n"
+      },
+      "puntos": [
+        [
+          1000,
+          80
+        ],
+        [
+          1000,
+          80
+        ],
+        [
+          1000,
+          260
+        ]
+      ]
+    },
+    {
+      "id": "186cf9176eb043b7a4fae23e2f20a931",
+      "desde": {
+        "componente": "1dcbd2641b944281993fccbfbb343b0f",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "c6d1de74211e461794c14fdd1f98a681",
+        "puerto": "n"
+      },
+      "puntos": [
+        [
+          1000,
+          260
+        ],
+        [
+          1000,
+          260
+        ],
+        [
+          1000,
+          440
+        ]
+      ]
+    },
+    {
+      "id": "f72f7d693312455f994c9d74a162fbc7",
+      "desde": {
+        "componente": "d43ff3a6bb914509980718ffa5a32651",
+        "puerto": "n"
+      },
+      "hasta": {
+        "componente": "3cb4a25d7c8148b7978c36bcc32c981e",
+        "puerto": "n"
+      },
+      "puntos": [
+        [
+          1000,
+          80
+        ],
+        [
+          1440,
+          80
+        ],
+        [
+          1440,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "0801f487815d41c9882242730dc9792d",
+      "desde": {
+        "componente": "250aeb9994e646e882d3b2121fd3d551",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "d5f6fa67ccc54374823178acfca0e3bc",
+        "puerto": "u0"
+      },
+      "puntos": [
+        [
+          1400,
+          120
+        ],
+        [
+          500,
+          120
+        ],
+        [
+          500,
+          620
+        ]
+      ]
+    },
+    {
+      "id": "37fee005988c49b9a4e3681fa918369a",
+      "desde": {
+        "componente": "940e84834830485d8ff0911e8e5b59e6",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "d5f6fa67ccc54374823178acfca0e3bc",
+        "puerto": "u1"
+      },
+      "puntos": [
+        [
+          1400,
+          300
+        ],
+        [
+          500,
+          300
+        ],
+        [
+          500,
+          640
+        ]
+      ]
+    },
+    {
+      "id": "5973847402f3428daccad3ce6c44bdd2",
+      "desde": {
+        "componente": "3266e784015c44c5b5aae1eb25dfbe07",
+        "puerto": "y"
+      },
+      "hasta": {
+        "componente": "d5f6fa67ccc54374823178acfca0e3bc",
+        "puerto": "u2"
+      },
+      "puntos": [
+        [
+          1400,
+          480
+        ],
+        [
+          500,
+          480
+        ],
+        [
+          500,
+          660
+        ]
+      ]
+    }
+  ],
+  "uniones": [],
+  "etiquetas": [
+    {
+      "nombre": "poloa",
+      "extremo": {
+        "componente": "4af62f693a0340de89221716b1421e8c",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
+    },
+    {
+      "nombre": "capa",
+      "extremo": {
+        "componente": "323f1b9f4f4249eda5eb690d23e415ee",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
+    },
+    {
+      "nombre": "rda",
+      "extremo": {
+        "componente": "9530ecd16233426fa0331894f1acb0d8",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
+    },
+    {
+      "nombre": "rga",
+      "extremo": {
+        "componente": "31742df8ba27492fbb08b0b9ad68f7eb",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
+    },
+    {
+      "nombre": "pcca",
+      "extremo": {
+        "componente": "87bdf95a3eb84a21b36c68d0e4aa096b",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
+    },
+    {
+      "nombre": "polob",
+      "extremo": {
+        "componente": "bd3dfb7c733643d69272ed0dbd6fee28",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
+    },
+    {
+      "nombre": "capb",
+      "extremo": {
+        "componente": "56df7ee8ac89498091c7b2aded3dcf29",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
+    },
+    {
+      "nombre": "rdb",
+      "extremo": {
+        "componente": "f4b71500cb5347699a1b96604e8b060a",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
+    },
+    {
+      "nombre": "rgb",
+      "extremo": {
+        "componente": "2295ea306769496fbdeac6ddf238a676",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
+    },
+    {
+      "nombre": "pccb",
+      "extremo": {
+        "componente": "1922cac5596f4a98a6660c55c4da71d7",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
+    },
+    {
+      "nombre": "poloc",
+      "extremo": {
+        "componente": "cee379a49b7e4463926a37bb76572470",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
+    },
+    {
+      "nombre": "capc",
+      "extremo": {
+        "componente": "3cf7fe7a4af34da485117736d523a743",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
+    },
+    {
+      "nombre": "rdc",
+      "extremo": {
+        "componente": "df405fc4b92a4037af44d8cc7a0e94bb",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
+    },
+    {
+      "nombre": "rgc",
+      "extremo": {
+        "componente": "ba2f7f8fa8c4424b963ef87d92310e4c",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
+    },
+    {
+      "nombre": "pccc",
+      "extremo": {
+        "componente": "172435efcaa74ddd9dffdb371e3098dc",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
+    },
+    {
+      "nombre": "pos",
+      "extremo": {
+        "componente": "4814da1a8908454fa3f6ff3a592fe14d",
+        "puerto": "p"
+      },
+      "dominio": "electrico",
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
+    },
+    {
+      "nombre": "neg",
+      "extremo": {
+        "componente": "4814da1a8908454fa3f6ff3a592fe14d",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
+    },
+    {
+      "nombre": "g",
+      "extremo": {
+        "componente": "84f5e3336e4040b296c06609fa29b38a",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": true,
+      "alcance": "local",
+      "id": ""
+    },
+    {
+      "nombre": "estrella",
+      "extremo": {
+        "componente": "d43ff3a6bb914509980718ffa5a32651",
+        "puerto": "n"
+      },
+      "dominio": "electrico",
+      "referencia": false,
+      "alcance": "local",
+      "id": ""
+    }
+  ],
+  "variables": {},
+  "osciloscopios": [
+    {
+      "nombre": "Corriente de red",
+      "senales": [
+        "i:Lga",
+        "i:Lgb",
+        "i:Lgc"
+      ]
+    },
+    {
+      "nombre": "Ángulo PLL",
+      "senales": [
+        "y:PLL"
+      ]
+    }
+  ],
+  "solver": {
+    "tiempo_final": 0.08,
+    "paso_max": 1e-05,
+    "adaptativo": 0,
+    "metodo": "euler"
+  },
+  "metadatos": {}
+}

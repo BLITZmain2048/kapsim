@@ -1,5 +1,5 @@
 """Documento JSON v2 y conectividad independiente del núcleo y de Qt."""
-from dataclasses import dataclass,field,asdict
+from dataclasses import dataclass,field,asdict,fields,is_dataclass
 from io import BytesIO
 from pathlib import Path
 import json,math,re,copy,uuid
@@ -10,6 +10,10 @@ from ..opciones_solver import validar_opciones_solver
 from ..catalogo import obtener
 
 MAX_BYTES_DOCUMENTO = 4 * 1024 * 1024
+MAX_BYTES_NOMBRE_DOCUMENTO = 40
+# KS_NOMBRE vale 80. ks_nodo y ks_agregar_dinamico usan límites exclusivos.
+MAX_BYTES_NOMBRE_NODO_MOTOR = 80 - 12 - 1
+MAX_BYTES_NOMBRE_COMPONENTE_MOTOR = 80 - 16 - 1
 
 @dataclass
 class Componente:
@@ -91,17 +95,16 @@ class Documento:
 
 def serializar(doc):
     """Construye el JSON UTF-8 dentro del mismo presupuesto usado en la lectura."""
-    documento = doc.a_dict()
-    encoder = json.JSONEncoder(ensure_ascii=False, indent=2, allow_nan=False)
+    encoder = json.JSONEncoder(ensure_ascii=False, indent=2, allow_nan=False, default=_campos_json)
     salida = BytesIO()
     total = 0
-    for fragmento in encoder.iterencode(documento):
+    for fragmento in encoder.iterencode(doc):
         datos = fragmento.encode('utf-8')
         total += len(datos)
         if total <= MAX_BYTES_DOCUMENTO:
             salida.write(datos)
     if total > MAX_BYTES_DOCUMENTO:
-        canales = sorted(_peso_canales_pwl(documento), key=lambda item: item[0], reverse=True)
+        canales = sorted(_peso_canales_pwl(doc), key=lambda item: item[0], reverse=True)
         detalle = ''
         if canales:
             mayores = ', '.join(f'{nombre} ({peso} bytes)' for peso, nombre in canales[:3])
@@ -110,8 +113,19 @@ def serializar(doc):
     return salida.getvalue()
 
 
+def _campos_json(objeto):
+    # Expone los campos sin copiar cada muestra ni los atributos de la sesión.
+    if is_dataclass(objeto) and not isinstance(objeto, type):
+        return {campo.name: getattr(objeto, campo.name) for campo in fields(objeto)}
+    raise TypeError(f'{type(objeto).__name__} no es serializable como JSON')
+
+
 def _peso_canales_pwl(documento, ruta=''):
+    if isinstance(documento, Documento):
+        documento = _campos_json(documento)
     for componente in documento.get('componentes', []):
+        if isinstance(componente, Componente):
+            componente = _campos_json(componente)
         nombre = ruta + componente['nombre']
         params = componente.get('parametros', {})
         if params.get('onda') == 'pwl':
@@ -194,6 +208,42 @@ def posicion_puerto(c,q):
     for _ in range(c.rotacion//90):x,y=-y,x
     return [c.posicion[0]+x,c.posicion[1]+y]
 
+def validar_nombre(nombre, clase, limite=MAX_BYTES_NOMBRE_DOCUMENTO):
+    if not isinstance(nombre, str) or not re.fullmatch(r'[\w.-]+', nombre):
+        raise ValueError(f'{clase} inválido: {nombre!r}')
+    longitud = len(nombre.encode('utf-8'))
+    if longitud > limite:
+        raise ValueError(f'{clase} {nombre!r} ocupa {longitud} bytes UTF-8. Límite: {limite} bytes')
+
+
+def validar_etiqueta(etiqueta):
+    validar_nombre(etiqueta.nombre, 'Nombre de etiqueta',
+                   min(MAX_BYTES_NOMBRE_DOCUMENTO, MAX_BYTES_NOMBRE_NODO_MOTOR))
+    if (etiqueta.alcance not in ('local', 'global')
+            or etiqueta.dominio not in ('electrico', 'rotacional', 'senal')
+            or type(etiqueta.referencia) is not bool):
+        raise ValueError(f'Etiqueta de nodo inválida: {etiqueta.nombre!r}')
+
+
+def validar_nombres_internos(componentes):
+    """Reserva en el plano los nombres que generan los bloques compuestos."""
+    propietarios = {c.nombre: c.nombre for c in componentes}
+    for componente in componentes:
+        definicion = obtener(componente.tipo)
+        if definicion.constructor not in ('semiconductor', 'maquina'):
+            continue
+        # Las sondas nativas anuncian los mismos nombres que sus ramas o sensores.
+        for sonda in definicion.medibles:
+            _, _, plantilla = sonda.partition(':')
+            interno = plantilla.format(nombre=componente.nombre)
+            validar_nombre(interno, 'Identificador interno', MAX_BYTES_NOMBRE_COMPONENTE_MOTOR)
+            if interno in propietarios:
+                otro = propietarios[interno]
+                raise ValueError(f'Identificador interno {interno!r} de {componente.nombre!r} '
+                                 f'colisiona con el componente {otro!r}')
+            propietarios[interno] = componente.nombre
+
+
 def extraer_nodos(doc,ps=None):
     """Une cables, uniones explícitas y etiquetas iguales sin mezclar dominios.
 
@@ -249,7 +299,8 @@ def validar(doc):
     def punto(p):return isinstance(p,(list,tuple)) and len(p)==2 and all(finito(x) and abs(x)<=1e7 for x in p)
     for c in doc.componentes:
         if not isinstance(c.id,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,64}',c.id) or c.id in ids:raise ValueError('ID duplicado o inválido: '+str(c.id))
-        if not isinstance(c.nombre,str) or not re.fullmatch(r'[\w.-]+',c.nombre) or len(c.nombre.encode('utf-8'))>40 or c.nombre in nombres:raise ValueError('Nombre duplicado o inválido: '+str(c.nombre))
+        validar_nombre(c.nombre, 'Nombre de componente')
+        if c.nombre in nombres:raise ValueError('Nombre duplicado: '+c.nombre)
         ids.add(c.id);nombres.add(c.nombre)
         if type(c.rotacion) is not int or c.rotacion not in (0,90,180,270) or type(c.espejo) is not bool or not punto(c.posicion):raise ValueError(c.nombre+'.posicion/rotacion/espejo: geometría inválida o magnitud fuera de rango')
         ps[c.id]=parametros(c,e)
@@ -262,7 +313,7 @@ def validar(doc):
         if not isinstance(w.puntos,list) or any(not punto(p) for p in w.puntos):raise ValueError('Cable '+w.id+': puntos inválidos')
         if any(a[0]!=b[0] and a[1]!=b[1] for a,b in zip(w.puntos,w.puntos[1:])):raise ValueError('Cable '+w.id+': polilínea no ortogonal')
     for l in doc.etiquetas:
-        if l.alcance not in ('local','global') or l.dominio not in ('electrico','rotacional','senal') or not isinstance(l.nombre,str) or not re.fullmatch(r'[\w.-]{1,40}',l.nombre) or type(l.referencia) is not bool:raise ValueError('Etiqueta de nodo inválida')
+        validar_etiqueta(l)
     if len(doc.osciloscopios)>32:raise ValueError('Máximo 32 paneles de osciloscopio')
     for panel in doc.osciloscopios:
         if not isinstance(panel,dict) or not isinstance(panel.get('nombre'),str) or len(panel['nombre'])>128 or not isinstance(panel.get('senales'),list) or len(panel['senales'])>64 or any(not isinstance(x,str) or len(x)>128 for x in panel['senales']):raise ValueError('Panel de osciloscopio inválido')
@@ -275,6 +326,7 @@ def validar(doc):
     if any(c.tipo in ('subsistema','goto','from') for c in doc.componentes):
         from .jerarquia import aplanar
         validar(aplanar(doc));nodos,mapa=extraer_nodos(doc,ps);return ps,nodos,mapa
+    validar_nombres_internos(doc.componentes)
     nodos,mapa=extraer_nodos(doc,ps);grafo={c.id:[] for c in doc.componentes}
     for nodo in nodos:
         if nodo['dominio']=='senal' and nodo['driver']:

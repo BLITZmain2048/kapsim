@@ -2,6 +2,7 @@
 import copy,re,uuid,math,math
 from collections import Counter
 from .documento import Documento,Componente,Cable,Union,Etiqueta,parametros,extraer_nodos,extremo_clave,posicion_puerto
+from .documento import validar_etiqueta, validar_nombre
 from .expresiones import Expresiones
 from ..validacion import finito
 from ..catalogo import obtener
@@ -51,6 +52,7 @@ def aplanar(doc):
         pref='.'.join(ruta);ps={c.id:parametros(c,ev) for c in actual.componentes}
         reemplazos={}
         for c in actual.componentes:
+            validar_nombre(c.nombre, 'Nombre de componente')
             if c.id in todos_ids:raise ValueError('ID repetido entre niveles: '+c.id)
             todos_ids.add(c.id)
             if c.tipo=='subsistema':
@@ -84,10 +86,11 @@ def aplanar(doc):
         for w in actual.cables:
             ww=copy.deepcopy(w);ww.desde=extremo(w.desde);ww.hasta=extremo(w.hasta);salida.cables.append(ww)
         for i,l in enumerate(actual.etiquetas):
+            validar_etiqueta(l)
             ll=copy.deepcopy(l);ll.extremo=extremo(l.extremo)
-            if ll.alcance=='local' and pref:ll.nombre=pref+'.'+ll.nombre
-            if len(ll.nombre)>40:raise ValueError('Nombre de red jerárquico supera 40 caracteres: '+ll.nombre)
-            ll.extremo=extremo(l.extremo)
+            if ll.alcance=='local' and pref:
+                ll.nombre=pref+'.'+ll.nombre
+                validar_etiqueta(ll)
             etiquetas_ordenadas.append((getattr(l,'id','') or (pref+':'+str(i)),ll))
         if prof:
             salida.osciloscopios.extend(copy.deepcopy(actual.osciloscopios))
@@ -114,7 +117,9 @@ def aplanar(doc):
     cuentas=Counter(c.nombre for c,_ in hojas);renombres={}
     for c,pref in hojas:
         anterior=c.nombre
-        if cuentas[anterior]>1:c.nombre=(pref+'.'+anterior).strip('.')
+        if cuentas[anterior]>1:
+            c.nombre=(pref+'.'+anterior).strip('.')
+            validar_nombre(c.nombre, 'Nombre de componente expandido')
         renombres[pref,anterior]=c.nombre;salida.componentes.append(c)
     for c,pref in hojas:
         for clave in ('L1','L2','maquina'):
