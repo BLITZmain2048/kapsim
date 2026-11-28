@@ -31,6 +31,9 @@
 - El servidor divide los bloques WebSocket anchos en función del número de
   señales. Una corrida corta PMSM reconstruyó la matriz de 102 columnas
   bit a bit mediante el cliente oficial.
+- La regresión general detectó la ausencia de `errores_archivo.log`.
+  Se restauró el diagnóstico local. La repetición verificó el registro
+  y la respuesta HTTP sin rutas del sistema.
 - El ítem 01 de la auditoría reprodujo `[1,1,9]` con `K.K`. La nueva
   búsqueda devuelve todas las coincidencias antes de tocar el modelo.
   El mismo `contratos.py` verificó el error con tres rutas y `[1,1,1]`.

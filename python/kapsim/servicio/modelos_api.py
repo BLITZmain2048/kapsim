@@ -73,7 +73,14 @@ def leer_modelo(raiz, nombre, *, codigo_ausente=404):
         if not ruta.is_file():
             raise FileNotFoundError
         return Documento.cargar(ruta)
-    except OSError:
+    except OSError as exc:
+        registro = raiz / 'errores_archivo.log'
+        try:
+            if not registro.is_symlink() and registro.resolve() == registro:
+                with registro.open('a', encoding='utf-8') as salida:
+                    salida.write(f'{ruta}: {exc!r}\n')
+        except (OSError, ValueError, RuntimeError):
+            pass
         raise Problema(codigo_ausente, 'archivo', 'No se pudo abrir el documento del directorio de trabajo') from None
     except ERRORES_DOCUMENTO as exc:
         raise invalido(exc, 'archivo') from None
