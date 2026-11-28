@@ -161,6 +161,24 @@ def test_sobrescrituras_ruta_y_mascara(servicio):
         assert 'inexistente' in error.value.causa
 
 
+def test_streaming_con_mas_de_cien_senales(servicio):
+    with Cliente(directorio=servicio, timeout=30) as api:
+        doc = api.ejemplo('pmsm_foc')
+        doc['solver']['tiempo_final'] = 0.015
+        id = api.simular(doc, esperar=False)
+        completo = api.esperar(id, tiempo_espera=120)
+        assert len(completo.nombres) > 100 and len(completo.t) > 2048
+        bloques = []
+
+        def recibir(mensaje):
+            if mensaje['tipo'] == 'muestras':
+                assert mensaje['desde_fila'] == sum(len(b) for b in bloques)
+                bloques.append(mensaje['datos'])
+
+        api.transmitir(id, recibir, tiempo_espera=120)
+        np.testing.assert_array_equal(np.vstack(bloques), completo.datos)
+
+
 def test_parametro_ambiguo_del_auditor_en_python_rest_y_barridos(servicio):
     # Ítem 01 de contratos.py, con la carga de su auxiliar para poder simular.
     modelo = Modelo()

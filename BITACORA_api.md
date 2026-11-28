@@ -28,6 +28,9 @@
   de 240 s para comparar las cuatro salidas bit a bit.
 - El arnés de red espera al servidor real antes de ejecutar los casos
   originales y decodifica `netstat` e `icacls` con la página OEM de Windows.
+- El servidor divide los bloques WebSocket anchos en función del número de
+  señales. Una corrida corta PMSM reconstruyó la matriz de 102 columnas
+  bit a bit mediante el cliente oficial.
 - El ítem 01 de la auditoría reprodujo `[1,1,9]` con `K.K`. La nueva
   búsqueda devuelve todas las coincidencias antes de tocar el modelo.
   El mismo `contratos.py` verificó el error con tres rutas y `[1,1,1]`.

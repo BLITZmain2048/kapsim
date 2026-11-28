@@ -360,10 +360,14 @@ def crear_app(directorio, *, token=None, simultaneas=2, max_cola=32,
                                                           if k not in ('muestras', 'senales')}})
                 bloque, siguiente = gestor.parcial(id, cursor, max_filas=2048)
                 if bloque is not None:
-                    await ws.send_json({'tipo': 'muestras', 'senales': bloque.nombres,
-                                        'unidades': {n: bloque.unidades[n] for n in bloque.nombres
-                                                     if n in bloque.unidades},
-                                        'datos': bloque.datos.tolist(), 'desde_fila': cursor})
+                    # Mantiene acotada la representación JSON de cada bloque ancho.
+                    filas_por_envio = max(1, (768 * 1024) // (26 * len(bloque.nombres)))
+                    unidades = {n: bloque.unidades[n] for n in bloque.nombres if n in bloque.unidades}
+                    for inicio in range(0, len(bloque.datos), filas_por_envio):
+                        await ws.send_json({'tipo': 'muestras', 'senales': bloque.nombres,
+                                            'unidades': unidades,
+                                            'datos': bloque.datos[inicio:inicio + filas_por_envio].tolist(),
+                                            'desde_fila': cursor + inicio})
                 cursor = siguiente
                 if s['estado'] in TERMINALES and cursor >= s.get('filas_disponibles', 0):
                     await ws.close()

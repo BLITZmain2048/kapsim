@@ -295,7 +295,7 @@ class Cliente:
             raise ErrorConexion('No se pudo conectar al WebSocket local') from None
         try:
             ws = connect(ruta, sock=sock, additional_headers=self._cabeceras(),
-                         open_timeout=self._timeout, close_timeout=1)
+                         open_timeout=self._timeout, close_timeout=1, max_size=4 * 1024 * 1024)
         except (OSError, InvalidHandshake):
             sock.close()
             raise ErrorConexion('No se pudo conectar al WebSocket local') from None
