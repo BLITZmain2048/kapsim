@@ -12,6 +12,8 @@ LU densa, eventos y estados continuos/discretos en un solo motor.
 
 La guía describe el editor, el análisis de armónicos y la instalación del wheel sin conexión. [Guía de usuario](docs/GUIA_USUARIO.md) · [Instalación](docs/INSTALACION.md).
 
+El informe reúne las verificaciones de la versión 0.5.0. La rueda para Windows se conserva junto al informe. [Informe 0.5.0](../../03_entregables/INFORME_V0_5_0.md) · [Wheel 0.5.0](../../03_entregables/kapsim_v050/kapsim-0.5.0-py3-none-win_amd64.whl)
+
 ## Compilar y probar
 
 Desde esta carpeta, en esta máquina:
