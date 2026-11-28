@@ -25,7 +25,12 @@ def vista_previa(ruta):
  pix=QPixmap();pix.loadFromData(_MINIATURAS[k],'PNG');return QIcon(pix)
 
 def crear_inicio(w):
- panel=QWidget();v=QVBoxLayout(panel);v.setContentsMargins(30,24,30,24);v.addWidget(QLabel('<h1>KAPSIM</h1><p>Potencia · máquinas · control</p><h3>Ejemplos y plantillas</h3>'))
+ # --- mejora/identidad ---
+ from .identidad import cabecera_inicio
+ panel=QWidget();v=QVBoxLayout(panel);v.setContentsMargins(30,24,30,24)
+ v.addWidget(cabecera_inicio())
+ v.addWidget(QLabel('<h3>Ejemplos y plantillas</h3>'))
+ # --- mejora/identidad ---
  lista=QListWidget();lista.setViewMode(QListView.IconMode);lista.setResizeMode(QListView.Adjust);lista.setIconSize(QSize(260,145));lista.setGridSize(QSize(285,185));lista.setWordWrap(True)
  for f in sorted(carpeta_ejemplos().glob('*.kapsim'))+[carpeta_ejemplos()/'editor/accionamiento18.kapsim']:
   i=QListWidgetItem(vista_previa(f),f.stem.replace('_',' ').capitalize());i.setData(Qt.UserRole,str(f));lista.addItem(i)

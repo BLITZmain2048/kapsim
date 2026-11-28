@@ -11,6 +11,10 @@ r=Path(__file__).resolve().parents[1];p=tomllib.loads((r/'pyproject.toml').read_
 dist=r/'dist';dist.mkdir(exist_ok=True);dest=dist/f'kapsim-{v}-{tag}.whl';info=f'kapsim-{v}.dist-info';archivos={}
 for f in (r/'python/kapsim').rglob('*'):
     if f.is_file() and f.suffix in ('.py','.json','.svg','.ico'):archivos[f.relative_to(r/'python').as_posix()]=f.read_bytes()
+# --- mejora/identidad ---
+for f in (r/'python/kapsim/gui/recursos/marca').glob('*.png'):
+    archivos[f.relative_to(r/'python').as_posix()]=f.read_bytes()
+# --- mejora/identidad ---
 for f in (r/'examples').rglob('*.kapsim'):archivos['kapsim/ejemplos/'+f.relative_to(r/'examples').as_posix()]=f.read_bytes()
 for f in (r/'docs').rglob('*'):
     if f.is_file() and f.suffix in ('.md','.png'):archivos['kapsim/docs/'+f.relative_to(r/'docs').as_posix()]=f.read_bytes()

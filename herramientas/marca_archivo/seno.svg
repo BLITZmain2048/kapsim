@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Concepto C · senoide</title>
+  <circle cx="32" cy="32" r="29.5" fill="#111827" stroke="#167e87" stroke-width="2"/>
+  <path d="M10 33c6 0 8-14 15-14s9 26 16 26c6 0 9-13 13-13" fill="none" stroke="#2dd4bf" stroke-width="6.5" stroke-linecap="round"/>
+  <circle cx="25" cy="19" r="4.5" fill="#f1f5f9"/>
+</svg>

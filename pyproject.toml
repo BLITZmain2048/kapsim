@@ -21,4 +21,9 @@ kapsim = "kapsim.cli:principal"
 where = ["python"]
 
 [tool.setuptools.package-data]
-kapsim = ["bin/*.dll", "bin/*.so", "modelo/*.json", "gui/iconos/*.svg", "gui/iconos/*.ico", "docs/**/*.md", "docs/**/*.png", "ejemplos/**/*.kapsim"]
+kapsim = [
+    "bin/*.dll", "bin/*.so", "modelo/*.json", "gui/iconos/*.svg", "gui/iconos/*.ico", "docs/**/*.md", "docs/**/*.png", "ejemplos/**/*.kapsim",
+    # --- mejora/identidad ---
+    "gui/recursos/marca/*.svg", "gui/recursos/marca/*.ico", "gui/recursos/marca/*.png",
+    # --- mejora/identidad ---
+]
