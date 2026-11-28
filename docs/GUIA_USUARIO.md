@@ -6,7 +6,7 @@ Haga doble clic en **KAPSIM.exe** dentro de `02_trabajo/kapsim`. Usa el entorno 
 
 Doble clic en una miniatura abre un ejemplo. Los recientes se muestran debajo. Ctrl+N crea un esquema vacío; Ctrl+O abre .kapsim o importa .ksim. Los ejemplos conservan sus fuentes de cálculo originales.
 
-![Inicio con ejemplos](capturas4c/inicio_claro.png)
+![Inicio con ejemplos](capturas050/inicio_claro.png)
 
 Busque por nombre o categoría. Arrastre un símbolo al lienzo o haga doble clic para insertarlo. El inspector presenta los parámetros pertinentes; **Editar parámetros en conjunto** conserva acceso al descriptor completo, incluidos parámetros avanzados de máquinas. Las unidades son SI. Se admiten expresiones seguras, por ejemplo `1e-3*k`, y variables en Modelo → Variables. Un campo inválido se marca en rojo.
 
@@ -98,7 +98,7 @@ El inspector permite editar la máscara (variables seguras) del subsistema. Sus 
 
 Goto recibe una señal y From entrega la señal con la misma etiqueta. Su alcance es local por defecto; global une niveles. Para etiquetas de red use L; `global:nombre` solicita alcance global. Al agrupar esquemas previos sus etiquetas se vuelven globales explícitas para conservar conexiones exactas. Al duplicar, las etiquetas globales conservan su nombre y el editor avisa si la copia reutiliza una red global o agrega un emisor Goto al mismo nombre. Problemas indica las hojas donde se repite la etiqueta.
 
-![PMSM: nivel superior](capturas4d/pmsm_superior_claro.png)
+![PMSM: nivel superior](capturas050/pmsm_foc_oscuro.png)
 
 ![Control de corriente](capturas4d/pmsm_corriente_dq_oscuro.png)
 
@@ -110,3 +110,9 @@ Seleccione un cable; arrastre un segmento o un vértice interno. El editor manti
 
 La vista parcial se limita a 100.000 filas recientes por serie. Las exportaciones finales contienen todas las muestras. El arrastre al Scope se inicia desde puertos de señal conectados, no desde cualquier nombre de componente. El lienzo conserva la convención gráfica descrita en SIMBOLOS.md, sin declarar certificación normativa.
 \n\n## Análisis y API local\n\nEn **Mediciones** seleccione la traza y el intervalo visible o entre cursores. **Espectro** calcula FFT, THD y TDD. En **Límites armónicos** elija IEEE 519-2022, NTSyCS Chile (2020) o su tabla personalizada. Revise los avisos visibles al seleccionar una edición. La ventana corta aporta una comparación puntual. El criterio semanal de NTSyCS requiere la serie de valores de 10 minutos. **XY** usa muestras simultáneas de una corrida. Puede mostrar el resultado anterior, marcar conmutaciones y exportar gráficos y tablas. [Métodos y procedencia](ANALISIS.md).\n\n**Herramientas → API** muestra el estado de escucha y los controles de arranque y parada. Seleccione la carpeta de modelos y pulse **Iniciar servidor**. Puede dejar el puerto en Automático. Copie la URL y el token dentro del panel, o use el cliente Python que descubre el archivo de sesión local. El panel permite regenerar el token y copiar ejemplos para Python, MATLAB, curl y PowerShell. [Primeros pasos](API_PRIMEROS_PASOS.md).\n
+
+![Mediciones por traza](capturas050/mediciones_oscuro.png)
+
+![Espectro con THD y comparación de una ventana](capturas050/espectro_claro.png)
+
+![Panel API con el token oculto](capturas050/api_claro.png)

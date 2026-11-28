@@ -62,7 +62,7 @@ def test_tension_nominal_fundamental_y_limites():
     assert 'febrero de 2026' in alto['verificar'][0]
 
 
-def test_dudosa_y_vacia_nunca_aprueban():
+def test_dudosa_y_vacia_nunca_aprueban(monkeypatch):
     r = espectro({})
     t3 = comparar_norma(r, IEEE, nivel_kv=138, relacion_isc_il=50)
     assert t3['evaluacion'][23-2]['estado'] == 'no evaluable'
@@ -73,6 +73,12 @@ def test_dudosa_y_vacia_nunca_aprueban():
                for x in t4['evaluacion'])
     assert t4['total']['estado'] == 'no evaluable'
     assert len(avisos_armonicos(IEEE)) == 3
+    from kapsim.analisis import limites
+    fuentes = limites.fuentes_armonicas()
+    fuentes['normas'][0]['corriente']['tablas'][1]['filas'][2]['h'][3] = 1.25
+    monkeypatch.setattr(limites, 'fuentes_armonicas', lambda: fuentes)
+    marcado = comparar_norma(r, IEEE, nivel_kv=138, relacion_isc_il=50)
+    assert marcado['evaluacion'][23-2]['estado'] == 'no evaluable'
 
 
 def test_semana_95_por_ciento():

@@ -116,9 +116,10 @@ def plantilla_armonica(norma, *, nivel_kv, relacion_isc_il=None, pulsos=6,
         total = fila['tdd']*factor if fila else None
         if fila is None:
             motivo = motivo or 'I_SC/I_L fuera de las filas disponibles.'
+        dudosa = fila.get('celda_dudosa', {}).get('indice') if fila else None
         for h in _ORDENES:
             i = next(j for j, (a, b) in enumerate(bandas) if a <= h < b or h == b == 50)
-            valor = fila['h'][i] if fila else None
+            valor = fila['h'][i] if fila and i != dudosa else None
             factor_par = ((.5 if h <= 6 else 1.) if ieee else .25) if h % 2 == 0 else 1.
             celdas[h] = {
                 'limite_pct': valor*factor*factor_par if valor is not None else None,

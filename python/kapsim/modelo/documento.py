@@ -59,7 +59,7 @@ class Documento:
     solver:dict=field(default_factory=dict)
     metadatos:dict=field(default_factory=dict)
     def a_dict(self):
-        return asdict(self,dict_factory=lambda campos:{k:v for k,v in campos if k!='rotulos' or v})
+        return asdict(self, dict_factory=_campos_publicos)
     @classmethod
     def desde_dict(cls,d):
         if not isinstance(d,dict):raise ValueError('El documento debe ser un objeto JSON')
@@ -115,10 +115,15 @@ def serializar(doc):
     return salida.getvalue()
 
 
+def _campos_publicos(campos):
+    # Rótulos ausentes y rótulos con desplazamiento vacío tienen una sola representación.
+    return {nombre: valor for nombre, valor in campos if nombre != 'rotulos' or valor != {}}
+
+
 def _campos_json(objeto):
     # Expone los campos sin copiar cada muestra ni los atributos de la sesión.
     if is_dataclass(objeto) and not isinstance(objeto, type):
-        return {campo.name: getattr(objeto, campo.name) for campo in fields(objeto)}
+        return _campos_publicos((campo.name, getattr(objeto, campo.name)) for campo in fields(objeto))
     raise TypeError(f'{type(objeto).__name__} no es serializable como JSON')
 
 
