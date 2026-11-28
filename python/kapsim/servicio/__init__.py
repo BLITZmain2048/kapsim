@@ -164,6 +164,11 @@ class Gestor:
         p=x.get('proceso')
         if not p or not p.is_alive():
             return
+        if x.get('estado') in ('completada','error'):
+            # Ya publicó su desenlace. Dejar que libere archivos y la cola.
+            p.join(timeout=5)
+            if not p.is_alive():
+                return
         for detener in (p.terminate,p.kill):
             try:
                 detener()

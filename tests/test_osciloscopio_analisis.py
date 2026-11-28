@@ -159,11 +159,13 @@ def test_cierre_trabajador_que_sale_durante_terminate():
     class Proceso:
         def __init__(self, sale):
             self.sale, self.vivo = sale, True
+            self.forzado = False
 
         def is_alive(self):
             return self.vivo
 
         def terminate(self):
+            self.forzado = True
             permiso = PermissionError('Acceso denegado')
             permiso.winerror = 5
             raise permiso
@@ -177,6 +179,9 @@ def test_cierre_trabajador_que_sale_durante_terminate():
     gestor._terminar({'proceso':Proceso(sale=True)})
     with pytest.raises(PermissionError,match='Acceso denegado'):
         gestor._terminar({'proceso':Proceso(sale=False)})
+    completo=Proceso(sale=True)
+    gestor._terminar({'proceso':completo,'estado':'completada'})
+    assert not completo.vivo and not completo.forzado
 
 
 def test_auditoria_02_caras_de_salto_en_analisis_y_scope(scope):

@@ -26,3 +26,6 @@
 - El cierre de trabajos en Windows confirma la salida del proceso si
   `TerminateProcess` devuelve `WinError 5` durante la terminación concurrente.
   Se conserva el error si el proceso continúa vivo.
+- Después de publicar un desenlace, el trabajador dispone de una espera
+  acotada para liberar sus recursos antes de que el supervisor intente
+  una terminación forzada. La regresión distingue ambos recorridos.
