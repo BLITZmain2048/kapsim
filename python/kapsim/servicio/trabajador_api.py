@@ -62,8 +62,12 @@ class _Proceso:
                         self.cola.put_nowait(mensaje)
 
     @property
+    def pid(self):
+        return self.proceso.pid if self.proceso is not None else None
+
+    @property
     def exitcode(self):
-        return self.proceso.poll()
+        return self.proceso.poll() if self.proceso is not None else None
 
     def is_alive(self):
         return self.proceso is not None and (
@@ -79,10 +83,19 @@ class _Proceso:
             self.lector.join(timeout=timeout)
 
     def terminate(self):
-        self.proceso.terminate()
+        if self.exitcode is None:
+            self.proceso.terminate()
 
     def kill(self):
-        self.proceso.kill()
+        if self.exitcode is None:
+            self.proceso.kill()
+
+    def close(self):
+        if self.is_alive():
+            raise RuntimeError('El trabajador o su lector siguen activos')
+        if self.proceso is not None:
+            self.proceso.stdout.close()
+        self.lector = self.proceso = None
 
 
 def preparar_trabajador(carpeta, fallo):

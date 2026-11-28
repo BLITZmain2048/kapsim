@@ -1,5 +1,6 @@
 """Trabajadores de simulación aislados, cancelables y con plazo de pared."""
 from pathlib import Path
+from dataclasses import dataclass
 import multiprocessing as mp,threading,time,queue,uuid,itertools,os,json,copy,csv
 import numpy as np
 from ..modelo.documento import Documento,validar
@@ -119,6 +120,8 @@ def _trabajador(documento,ruta,cola,cancelar,fallo_prueba=False):
             _unidades_documento(res,plano)
             res.exportar(carpeta/'resultado.npz')
             estadisticas=c.estadisticas
+        flujo.close()
+        flujo = None
         cola.put({'tipo':'fin','estadisticas':estadisticas,'filas_disponibles':enviados},timeout=5)
     except BaseException as e:
         try:cola.put({'tipo':'error','error':str(e)},timeout=2)
@@ -128,6 +131,16 @@ def _trabajador(documento,ruta,cola,cancelar,fallo_prueba=False):
         if diagnostico is not None:
             import faulthandler
             faulthandler.disable();diagnostico.close()
+
+@dataclass(frozen=True)
+class _ProcesoRecolectado:
+    """Conserva el diagnóstico sin retener el handle del proceso."""
+    pid: int | None
+    exitcode: int | None
+
+    def is_alive(self):
+        return False
+
 
 class Gestor:
     """Cola acotada de procesos spawn; una DLL fallida no afecta al proceso padre."""
@@ -171,16 +184,22 @@ class Gestor:
             x=self.trabajos[id]
             if x['estado'] in TERMINALES:return self.estado(id)
             if 'cancelar' in x:x['cancelar'].set()
-            self._terminar(x);x['estado']='cancelada';return self.estado(id)
+            self._drenar(x)
+            self._terminar(x)
+            self._recolectar(x)
+            x['estado']='cancelada'
+            return self.estado(id)
     # --- mejora/osciloscopio ---
     def _terminar(self,x):
         proceso = x.get('proceso')
-        if proceso is None:
+        if proceso is None or isinstance(proceso, _ProcesoRecolectado):
             return
         plazo = 5 if os.name == 'nt' else 1
-        if x.get('estado') in TERMINALES and proceso.is_alive():
+        if (x.get('estado') in TERMINALES or x.get('mensaje_final')) and proceso.is_alive():
             # El hijo ya publicó su desenlace. Puede seguir cerrando archivos y la cola.
             proceso.join(timeout=plazo)
+        if not proceso.is_alive():
+            return
         for detener in (proceso.terminate, proceso.kill):
             if not proceso.is_alive():
                 return
@@ -222,51 +241,117 @@ class Gestor:
             if s['estado']=='completada':return self.resultado(id)
             if s['estado'] in TERMINALES:raise RuntimeError(s['error'] or s['estado'])
             time.sleep(.025)
+    @staticmethod
+    def _drenar(x):
+        cola = x.get('cola')
+        if cola is None:
+            return
+        for _ in range(32):
+            try:
+                mensaje = cola.get_nowait()
+            except (queue.Empty, EOFError):
+                return
+            tipo = mensaje['tipo']
+            if tipo == 'progreso':
+                x['progreso'] = mensaje['fraccion']
+                for clave in ('t', 'muestras', 'senales', 'filas_disponibles'):
+                    if clave in mensaje:
+                        x[clave] = mensaje[clave]
+            elif tipo in ('fin', 'error'):
+                x['mensaje_final'] = mensaje
+
+    @staticmethod
+    def _recolectar(x):
+        proceso = x.get('proceso')
+        if proceso is None or isinstance(proceso, _ProcesoRecolectado):
+            return
+        if proceso.is_alive():
+            raise RuntimeError('No se puede liberar un trabajador que sigue ejecutándose')
+        pid = proceso.pid
+        codigo = proceso.exitcode
+        if pid is not None:
+            proceso.join(timeout=0)
+        proceso.close()
+        x['proceso'] = _ProcesoRecolectado(pid, codigo)
+        cola = x.pop('cola', None)
+        if hasattr(cola, 'close'):
+            cola.close()
+            cola.join_thread()
+        x.pop('cancelar', None)
+
     def _vigilar(self):
         while not self._cerrado:
             with self._lock:
-                activos=sum(x['estado']=='ejecutando' for x in self.trabajos.values())
-                for x in list(self.trabajos.values()):
-                    if x['estado']=='pendiente' and activos<self.simultaneas:
-                        # --- mejora/api ---
+                if self._cerrado:
+                    return
+                activos = sum(x['estado'] == 'ejecutando' for x in self.trabajos.values())
+                for x in self.trabajos.values():
+                    if x['estado'] == 'pendiente' and activos < self.simultaneas:
                         try:
                             if self._lanzador is None:
-                                x['cola']=self.ctx.Queue(maxsize=16);x['cancelar']=self.ctx.Event()
-                                x['proceso']=self.ctx.Process(target=_trabajador,args=(x['documento'],str(x['ruta']),x['cola'],x['cancelar'],x['fallo']))
+                                x['cola'] = self.ctx.Queue(maxsize=16)
+                                x['cancelar'] = self.ctx.Event()
+                                x['proceso'] = self.ctx.Process(
+                                    target=_trabajador,
+                                    args=(x['documento'], str(x['ruta']), x['cola'], x['cancelar'], x['fallo']),
+                                )
                             else:
-                                x['cola'],x['cancelar'],x['proceso']=self._lanzador(x['ruta'],x['fallo'])
-                            x['inicio']=time.monotonic();x['proceso'].start()
-                        except (OSError, ValueError, TypeError, RuntimeError):
+                                x['cola'], x['cancelar'], x['proceso'] = self._lanzador(x['ruta'], x['fallo'])
+                            x['inicio'] = time.monotonic()
+                            x['proceso'].start()
+                        except (OSError, ValueError, TypeError, RuntimeError) as error:
                             self._terminar(x)
-                            x.update(estado='error',error='No se pudo iniciar el proceso trabajador')
+                            self._recolectar(x)
+                            x.update(estado='error', error=f'No se pudo iniciar el proceso trabajador: {error}')
                             continue
-                        x['estado']='ejecutando';activos+=1
-                        # --- mejora/api ---
-                    if x['estado']!='ejecutando':continue
-                    for _ in range(32):
-                        try:m=x['cola'].get_nowait()
-                        except queue.Empty:break
-                        if m['tipo']=='progreso':x.update(progreso=m['fraccion'],**{k:v for k,v in m.items() if k in ('t','muestras','senales','filas_disponibles')})
-                        elif m['tipo']=='fin':x.update(estado='completada',progreso=1.,estadisticas=m['estadisticas'],filas_disponibles=m.get('filas_disponibles',0))
-                        elif m['tipo']=='error':x.update(estado='error',error=m['error'])
-                    if x['estado'] in TERMINALES:
-                        x['proceso'].join(timeout=.1);continue
-                    if time.monotonic()-x['inicio']>x['limite']:
-                        self._terminar(x);x.update(estado='tiempo_agotado',error='Tiempo límite de pared excedido')
-                    elif not x['proceso'].is_alive():
-                        # Drena el mensaje final antes de diagnosticar una salida sin respuesta.
-                        for _ in range(32):
-                            try:m=x['cola'].get(timeout=.05)
-                            except queue.Empty:break
-                            if m['tipo']=='fin':x.update(estado='completada',progreso=1.,estadisticas=m['estadisticas'],filas_disponibles=m.get('filas_disponibles',0));break
-                            if m['tipo']=='error':x.update(estado='error',error=m['error']);break
-                        if x['estado']=='ejecutando':x.update(estado='error',error='El trabajador terminó sin resultado; código '+str(x['proceso'].exitcode))
+                        x['estado'] = 'ejecutando'
+                        activos += 1
+                    if x['estado'] != 'ejecutando':
+                        continue
+                    self._drenar(x)
+                    if not x['proceso'].is_alive():
+                        self._drenar(x)
+                        codigo = x['proceso'].exitcode
+                        self._recolectar(x)
+                        mensaje = x.pop('mensaje_final', {})
+                        if codigo == 0 and mensaje.get('tipo') == 'fin':
+                            x.update(estado='completada', progreso=1.,
+                                     estadisticas=mensaje['estadisticas'],
+                                     filas_disponibles=mensaje.get('filas_disponibles', 0))
+                        elif codigo == 0 and mensaje.get('tipo') == 'error':
+                            x.update(estado='error', error=mensaje['error'])
+                        else:
+                            x.update(estado='error',
+                                     error=f'El trabajador no pudo completar la simulación. Código nativo {codigo}')
+                        activos -= 1
+                    elif time.monotonic()-x['inicio'] > x['limite']:
+                        self._terminar(x)
+                        self._recolectar(x)
+                        x.update(estado='tiempo_agotado', error='Tiempo límite de pared excedido')
+                        activos -= 1
             time.sleep(.02)
+
     def cerrar(self):
-        self._cerrado=True
+        # Detener el supervisor antes de liberar recursos. Tras el cerrojo,
+        # ningún hilo puede iniciar otro trabajador ni consumir su cola.
+        self._cerrado = True
+        errores = []
         with self._lock:
-            for x in self.trabajos.values():self._terminar(x)
+            for x in self.trabajos.values():
+                try:
+                    self._drenar(x)
+                    if x['estado'] == 'ejecutando' and not x.get('mensaje_final'):
+                        x['cancelar'].set()
+                    self._terminar(x)
+                    self._recolectar(x)
+                    if x['estado'] not in TERMINALES:
+                        x['estado'] = 'cancelada'
+                except (OSError, RuntimeError) as error:
+                    errores.append(error)
         self._hilo.join(timeout=2)
+        if errores:
+            raise errores[0]
+
     def __enter__(self):return self
     def __exit__(self,*args):self.cerrar()
 
