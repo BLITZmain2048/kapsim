@@ -12,7 +12,11 @@ JSON UTF-8 con `formato: "kapsim"` y `version: 2`. El esquema publicable está e
 
 `kapsim.modelo.netlist.importar` convierte .ksim 1 y conserva orden/nombres de nodos y componentes. La disposición inicial usa cuadrícula y etiquetas para evitar cables físicos que atraviesen toda la hoja. `exportar` produce texto sin máquinas para tipos nativos y PR (expandido a transferencia). Rechaza explícitamente máquinas, descriptores externos, cargas no lineales y reductores, que el parser C .ksim actual no representa; no los elimina silenciosamente.
 
-Límites: 4 MiB al cargar un archivo local, 1 MiB por petición API, 512 componentes, 8192 cables/uniones, 512 variables. Los límites protegen el uso local y no sustituyen la capacidad dinámica de la ABI C.
+El archivo local admite hasta 4 MiB de JSON UTF-8 al abrir y guardar. Al
+superarlos, se indican los canales PWL de mayor tamaño cuando los hay. Guardar,
+Guardar como y el guardado desde Python sustituyen el destino de forma atómica
+después de comprobar el presupuesto. El documento admite 512 componentes,
+8192 cables/uniones y 512 variables. Cada petición API admite hasta 1 MiB.
 
 
 La lista medibles del catálogo enumera columnas nativas exactas: para una rama
@@ -56,9 +60,12 @@ explícitas para conservar exactamente las conexiones previas; las nuevas siguen
 siendo locales por defecto. Se guardan el orden de componentes y etiquetas para
 conservar orden de estampado, columnas y caras de eventos.
 
-`esquema_v2.json` describe el formato recursivo; `esquema_v1.json` conserva la
-lectura anterior. Nombres de motor/red tienen el límite heredado de 40 bytes;
-los nombres locales duplicados de componentes se prefijan al aplanar.
+`esquema_v2.json` describe el formato recursivo y `esquema_v1.json` conserva la
+lectura anterior. Los nombres de componentes y etiquetas de red del documento
+admiten hasta 40 bytes UTF-8. El límite incluye el prefijo al aplanar etiquetas
+locales y componentes de nombre repetido. Las ramas y sensores generados por
+dispositivos compuestos reservan su identificador en el plano. Las sondas
+`.canal` y `.diodo` conservan esos nombres.
 
 Al insertar un puerto de subsistema en su contenido, el editor sincroniza la interfaz del padre. `nombre_externo` permite nombrarlo; cambiar dominio/dirección o borrarlo actualiza el contenedor mediante un único comando deshacible.
 
