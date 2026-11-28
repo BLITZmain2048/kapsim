@@ -1,8 +1,16 @@
-# KAPSIM 0.4.1 — esquemas, potencia, máquinas y control
+# KAPSIM 0.5.0 — esquemas, potencia, máquinas y control
 
 Simulador de circuitos conmutados y control, núcleo C99 compartido sin dependencias
 externas numéricas, consola y envoltorio ctypes. SI instantáneo, MNA descriptor,
 LU densa, eventos y estados continuos/discretos en un solo motor.
+
+## Inicio rápido
+
+1. En esta carpeta, haga doble clic en **KAPSIM.exe**. El lanzador abre el editor sin consola con el entorno local `.venv`. También puede arrastrar uno o varios archivos `.kapsim` al ejecutable.
+2. Abra un ejemplo desde Inicio y pulse **Simular** o F5. El osciloscopio dispone de Tiempo, Mediciones, Espectro y XY. Ctrl+K abre la paleta y Ctrl+F busca en el esquema.
+3. Abra **Herramientas → API** para iniciar el servidor local y consultar su URL, token y ejemplos de cliente. **Ayuda → API · Primeros pasos** explica cómo llamar a la API.
+
+La guía describe el editor, el análisis de armónicos y la instalación del wheel sin conexión. [Guía de usuario](docs/GUIA_USUARIO.md) · [Instalación](docs/INSTALACION.md).
 
 ## Compilar y probar
 
@@ -189,7 +197,7 @@ Desde esta carpeta, con el entorno activado:
 ```powershell
 python -B herramientas/compilar.py --probar
 python herramientas/crear_wheel.py
-python -m pip install --no-index --no-deps --force-reinstall dist/kapsim-0.4.1-py3-none-win_amd64.whl
+python -m pip install --no-index --no-deps --force-reinstall dist/kapsim-0.5.0-py3-none-win_amd64.whl
 kapsim run examples/arranque_induccion.kapsim -o salida.csv
 kapsim servidor --puerto 8765 --directorio ../../02_trabajo/fase4a/api_local
 ```
@@ -217,9 +225,9 @@ operativo. La corrección del reinicio a un ULP permite buck/boost exactamente a
 
 ## Escritorio — fase 4C, versión 0.4.0
 
-Abra `KAPSIM.lnk` o `KAPSIM.bat`; `kapsim gui examples/buck.kapsim` abre un ejemplo. Símbolos de convención IEC, ejemplos dispuestos por topología, biblioteca con miniaturas, Simular/Detener, osciloscopios con cursores/medidas y barridos. El motor corre en trabajadores. Consulte [la guía con capturas](docs/GUIA_USUARIO.md) y [el contrato de símbolos](docs/SIMBOLOS.md). `python -B herramientas/compilar.py --probar` ejecuta C y Python/Qt offscreen. Las curvas completas se muestran al terminar; durante el cálculo se informa progreso y una última muestra.
+Abra `KAPSIM.exe` o `KAPSIM.bat`; `kapsim gui examples/buck.kapsim` abre un ejemplo. Símbolos de convención IEC, ejemplos dispuestos por topología, biblioteca con miniaturas, Simular/Detener, osciloscopios con cursores/medidas y barridos. El motor corre en trabajadores. Consulte [la guía con capturas](docs/GUIA_USUARIO.md) y [el contrato de símbolos](docs/SIMBOLOS.md). `python -B herramientas/compilar.py --probar` ejecuta C y Python/Qt offscreen. Durante el cálculo el osciloscopio muestra bloques parciales por serie. Al finalizar aparecen todas las muestras.
 
 
-### Editor 0.4.1 — jerarquía y flujo de resultados
+### Jerarquía y flujo de resultados
 
-`KAPSIM.bat` o `kapsim gui examples/pmsm_foc.kapsim`. Ctrl+G agrupa, doble clic entra, las migas vuelven y Ctrl+Shift+G desagrupa. El formato v2 migra v1 automáticamente. Goto/From y etiquetas admiten alcance local/global. El Scope ofrece árbol de señales, actualización parcial durante corrida y autoescala por panel; Shift+arrastrar un puerto añade una traza. Los valores se presentan con prefijos SI. La guía [GUIA_USUARIO.md](docs/GUIA_USUARIO.md) documenta límites y manejo del cableado.
+`KAPSIM.exe` o `kapsim gui examples/pmsm_foc.kapsim`. Ctrl+G agrupa, doble clic entra, las migas vuelven y Ctrl+Shift+G desagrupa. El formato v2 migra v1 automáticamente. Goto/From y etiquetas admiten alcance local/global. El Scope ofrece árbol de señales, actualización parcial durante corrida y autoescala por panel; Shift+arrastrar un puerto añade una traza. Los valores se presentan con prefijos SI. La guía [GUIA_USUARIO.md](docs/GUIA_USUARIO.md) documenta límites y manejo del cableado.

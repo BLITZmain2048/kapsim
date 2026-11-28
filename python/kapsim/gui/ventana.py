@@ -140,12 +140,16 @@ class Ventana(QMainWindow):
         # --- mejora/api ---
         herramientas=self.menuBar().addMenu('Herramientas')
         # --- mejora/api ---
-        ayuda=self.menuBar().addMenu('Ayuda');a=ayuda.addAction('Atajos y uso')
-        a.triggered.connect(lambda:QMessageBox.information(self,'KAPSIM · Editor','Arrastre componentes. Clic en puerto para cablear; clic vacío añade quiebres; clic en cable crea una unión. Esc cancela. Ctrl+Z/Y deshace/rehace. R rota; M espeja.'))
-        # --- mejora/api ---
+        self.menu_ayuda = self.menuBar().addMenu('Ayuda')
+        atajos = self.menu_ayuda.addAction('Atajos y uso')
+        atajos.triggered.connect(lambda: QMessageBox.information(
+            self, 'KAPSIM · Editor',
+            'Ctrl+K abre la paleta. Ctrl+F busca en el esquema.\n'
+            'Ctrl+Z/Y deshace y rehace. R gira. M espeja.\n'
+            'Clic en puerto para cablear. Clic en cable crea una unión. Esc cancela.\n'
+            'F5 inicia la simulación. Shift+F5 la detiene.'))
         from .panel_api import ApiGUI
-        self.api=ApiGUI(self,herramientas,ayuda)
-        # --- mejora/api ---
+        self.api = ApiGUI(self, herramientas, self.menu_ayuda)
         # --- mejora/editor ---
         from .busqueda import abrir_paleta,buscar_modelo
         editar.addAction(self.accion('paleta','Paleta de comandos…','Ctrl+K',lambda:abrir_paleta(self),'ajustar'))
@@ -496,6 +500,9 @@ class Ventana(QMainWindow):
             item.update()
             if item.data(2)=='auto':item.setBrush(QBrush(QColor('#e5edf7' if oscuro else '#24334a')))
             elif item.data(2)=='auto_linea':item.setPen(QPen(QColor('#e5edf7' if oscuro else '#24334a'),1.8))
+        if hasattr(self, 'lista_ejemplos'):
+            from .inicio import actualizar_miniaturas
+            actualizar_miniaturas(self.lista_ejemplos, oscuro)
         if hasattr(self,'simulacion'):self.simulacion.tema(oscuro)
     def close(self):
         # close es idempotente incluso después de la destrucción diferida de Qt.

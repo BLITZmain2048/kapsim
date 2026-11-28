@@ -36,6 +36,11 @@ def aplicar_tema(app,oscuro=True):
     QMenu::item { padding: 7px 22px; }
     QMenu::item:selected, QTreeWidget::item:selected, QListWidget::item:selected { background: #167e87; color: white; }
     QTreeWidget::item, QListWidget::item { padding: 5px; }
+    QTabWidget::pane { border: 1px solid %(borde)s; background: %(panel)s; }
+    QTabBar::tab { background: %(campo)s; border: 1px solid %(borde)s; padding: 6px 12px; }
+    QTabBar::tab:selected { background: %(panel)s; border-bottom: 2px solid #0ea5a4; }
+    QTabBar::tab:hover:!selected { background: %(hover)s; }
+    QHeaderView::section { background: %(campo)s; border: 1px solid %(borde)s; padding: 4px 6px; }
     QSplitter::handle { background: %(borde)s; }
     QScrollBar:vertical { background: %(campo)s; width: 11px; }
     QScrollBar::handle:vertical { background: %(borde)s; border-radius: 4px; min-height: 24px; }

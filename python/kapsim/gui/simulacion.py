@@ -24,7 +24,7 @@ class SimulacionGUI(QObject):
   for accion in (self.barrido,self.abrir):barra.widgetForAction(accion).setToolButtonStyle(Qt.ToolButtonIconOnly);accion.setToolTip(accion.text())
   self.progreso=QProgressBar();self.progreso.setRange(0,1000);self.progreso.setMaximumWidth(180);self.reloj=QLabel('Listo');ventana.statusBar().addPermanentWidget(self.reloj);ventana.statusBar().addPermanentWidget(self.progreso);self.progreso.hide();self.muestra=QLabel();self.muestra.setToolTip('Última muestra de progreso; las curvas completas se presentan al terminar.');ventana.statusBar().addWidget(self.muestra)
   menu=ventana.menuBar().addMenu('Simulación');menu.addActions([self.ejecutar,self.detener,self.barrido,self.abrir])
-  ayuda=ventana.menuBar().addMenu('Documentación');docs=next((p/'docs' for p in Path(__file__).resolve().parents if (p/'docs/GUIA_USUARIO.md').exists()),Path(__file__).resolve().parents[1]/'docs');a=ayuda.addAction('Guía de usuario');a.triggered.connect(lambda:QDesktopServices.openUrl(QUrl.fromLocalFile(str(docs/'GUIA_USUARIO.md'))))
+  ayuda=ventana.menu_ayuda;docs=next((p/'docs' for p in Path(__file__).resolve().parents if (p/'docs/GUIA_USUARIO.md').exists()),Path(__file__).resolve().parents[1]/'docs');a=ayuda.addAction('Documentación · Guía de usuario');a.triggered.connect(lambda:QDesktopServices.openUrl(QUrl.fromLocalFile(str(docs/'GUIA_USUARIO.md'))))
   a=ayuda.addAction('Acerca de KAPSIM');a.triggered.connect(self.acerca)
  # --- mejora/identidad ---
  def acerca(self):

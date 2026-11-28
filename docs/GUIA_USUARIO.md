@@ -1,6 +1,6 @@
-# Guía de usuario de KAPSIM 0.4.1
+# Guía de usuario de KAPSIM 0.5.0
 
-Editor de esquemas y simulación local en Windows. Abra **KAPSIM.lnk** (sin consola) o **KAPSIM.bat**, ambos dentro de `02_trabajo/kapsim`. El acceso directo permanece dentro del proyecto; no se escribió en el escritorio. También puede ejecutar `kapsim gui [archivo.kapsim]` con el entorno `.venv` activado.
+Haga doble clic en **KAPSIM.exe** dentro de `02_trabajo/kapsim`. Usa el entorno local `.venv` y abre Qt sin consola. Para diagnóstico use **KAPSIM.bat**. También se admite arrastrar documentos a KAPSIM.exe o ejecutar `kapsim gui [archivo.kapsim]` con el entorno activado.
 
 ## Inicio y biblioteca
 
@@ -46,7 +46,7 @@ La unidad es opcional y debe coincidir con la del campo. Use un espacio antes de
 
 Pulse **Simular** o F5. El cálculo ocurre en un proceso trabajador, separado del hilo Qt y de la DLL del padre. La barra muestra progreso, tiempo simulado, tiempo de pared y una última muestra disponible. **Detener**, Shift+F5, termina el trabajo mediante el supervisor sin esperar que la GUI ejecute el integrador. El servicio aplica un plazo de pared. Los datos y el documento usado por cada trabajo se conservan en la carpeta local de simulaciones.
 
-Durante una corrida individual se abre una vista **parcial** que recibe bloques originales del trabajador. Conserva las últimas 100.000 filas y se actualiza hasta cuatro veces por segundo; al terminar se sustituye por el resultado completo. Cancelar conserva una vista rotulada como parcial/cancelada, nunca como éxito. Los barridos se muestran al finalizar cada conjunto. Para cambiar método, paso máximo o tolerancias use Modelo → Opciones del solver.
+Durante una corrida individual se abre una vista **parcial** que recibe bloques originales del trabajador. Conserva las últimas 100.000 filas y se actualiza hasta cuatro veces por segundo; al terminar se sustituye por el resultado completo. Cancelar conserva una vista rotulada como parcial/cancelada, nunca como éxito. Los barridos actualizan cada serie parcial y muestran el conjunto completo al terminar. Para cambiar método, paso máximo o tolerancias use Modelo → Opciones del solver.
 
 Un fallo muestra el mensaje del motor en Problemas y abre la hoja del primer componente identificado. Los componentes afectados de esa hoja se resaltan en rojo. Haga clic en otra fila del diagnóstico para abrir su hoja y seleccionar su componente. Por ejemplo, una fuente ideal en paralelo con un capacitor se rechaza con sus nombres.
 
@@ -108,4 +108,5 @@ Seleccione un cable; arrastre un segmento o un vértice interno. El editor manti
 
 ## Límites de esta entrega
 
-La vista parcial durante corrida está acotada; las exportaciones finales contienen todas las muestras. El arrastre al Scope se inicia desde puertos de señal conectados, no desde cualquier nombre de componente. El lienzo conserva la convención gráfica descrita en SIMBOLOS.md, sin declarar certificación normativa.
+La vista parcial se limita a 100.000 filas recientes por serie. Las exportaciones finales contienen todas las muestras. El arrastre al Scope se inicia desde puertos de señal conectados, no desde cualquier nombre de componente. El lienzo conserva la convención gráfica descrita en SIMBOLOS.md, sin declarar certificación normativa.
+\n\n## Análisis y API local\n\nEn **Mediciones** seleccione la traza y el intervalo visible o entre cursores. **Espectro** calcula FFT, THD y TDD. En **Límites armónicos** elija IEEE 519-2022, NTSyCS Chile (2020) o su tabla personalizada. Revise los avisos visibles al seleccionar una edición. La ventana corta aporta una comparación puntual. El criterio semanal de NTSyCS requiere la serie de valores de 10 minutos. **XY** usa muestras simultáneas de una corrida. Puede mostrar el resultado anterior, marcar conmutaciones y exportar gráficos y tablas. [Métodos y procedencia](ANALISIS.md).\n\n**Herramientas → API** muestra el estado de escucha y los controles de arranque y parada. Seleccione la carpeta de modelos y pulse **Iniciar servidor**. Puede dejar el puerto en Automático. Copie la URL y el token dentro del panel, o use el cliente Python que descubre el archivo de sesión local. El panel permite regenerar el token y copiar ejemplos para Python, MATLAB, curl y PowerShell. [Primeros pasos](API_PRIMEROS_PASOS.md).\n

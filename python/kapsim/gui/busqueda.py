@@ -8,7 +8,7 @@ from PySide6.QtCore import QEvent, Qt
 from PySide6.QtWidgets import QDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QVBoxLayout
 
 from ..catalogo import CATALOGO, obtener
-from .inicio import carpeta_ejemplos
+from .inicio import carpeta_ejemplos, nombre_ejemplo
 from .navegacion import inventario
 
 
@@ -120,8 +120,8 @@ def abrir_paleta(w):
             entradas.append(Entrada(nombre, 'Acción', (nombre, clave), accion.trigger))
     ejemplos = carpeta_ejemplos()
     for ruta in sorted((*ejemplos.glob('*.kapsim'), *(ejemplos / 'editor').glob('*.kapsim'))):
-        nombre = ruta.stem.replace('_', ' ')
-        entradas.append(Entrada('Abrir ' + nombre, 'Ejemplo', (nombre, 'abrir ejemplo'),
+        nombre = nombre_ejemplo(ruta)
+        entradas.append(Entrada('Abrir ' + nombre, 'Ejemplo', (nombre, ruta.stem.replace('_', ' '), 'abrir ejemplo'),
                                 partial(w.abrir_archivo, ruta)))
     dialogo = Buscador(w, 'Paleta de comandos', 'Componente, acción o ejemplo…', entradas, difusa=True)
     dialogo.setObjectName('paleta_comandos')

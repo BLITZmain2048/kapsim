@@ -1,1 +1,23 @@
 1 ICON "python/kapsim/gui/recursos/marca/kapsim.ico"
+
+1 VERSIONINFO
+FILEVERSION 0,5,0,0
+PRODUCTVERSION 0,5,0,0
+FILEOS 0x40004L
+FILETYPE 0x1L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "0C0A04B0"
+        BEGIN
+            VALUE "FileDescription", "Lanzador de KAPSIM"
+            VALUE "FileVersion", "0.5.0"
+            VALUE "ProductName", "KAPSIM"
+            VALUE "ProductVersion", "0.5.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0c0a, 1200
+    END
+END

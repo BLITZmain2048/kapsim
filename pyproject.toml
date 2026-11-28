@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kapsim"
-version = "0.4.1"
+version = "0.5.0"
 description = "Simulación local de electrónica de potencia, máquinas y control"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.23"]
@@ -22,7 +22,7 @@ where = ["python"]
 
 [tool.setuptools.package-data]
 kapsim = [
-    "bin/*.dll", "bin/*.so", "modelo/*.json", "gui/iconos/*.svg", "gui/iconos/*.ico", "docs/**/*.md", "docs/**/*.png", "ejemplos/**/*.kapsim",
+    "bin/*.dll", "bin/*.so", "modelo/*.json", "analisis/*.json", "gui/iconos/*.svg", "gui/iconos/*.ico", "docs/**/*.md", "docs/**/*.png", "ejemplos/**/*.kapsim",
     # --- mejora/identidad ---
     "gui/recursos/marca/*.svg", "gui/recursos/marca/*.ico", "gui/recursos/marca/*.png",
     # --- mejora/identidad ---

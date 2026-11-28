@@ -36,8 +36,8 @@ def test_300_acciones(qtbot):
 @pytest.mark.parametrize('path',sorted((B/'kapsim/examples').glob('*.kapsim')),ids=lambda p:p.stem)
 def test_cuatro_vias(path,qtbot,monkeypatch):
  name=path.stem;folder=B/'equivalencia'/name;folder.mkdir(parents=True,exist_ok=True)
- # La equivalencia comprueba las matrices, y el banco de extremos comprueba los plazos.
- plazo=240 if name=='pmsm_foc' else 120
+ # Plazo original del banco de revisión para todos los ejemplos.
+ plazo=120
  py=abrir(path).simular(tiempo_limite=plazo);np.savez_compressed(folder/'python.npz',data=py.datos)
  subprocess.run([sys.executable,'-B','-m','kapsim.cli','run',str(path),'-o',str(folder/'cli.npz'),'--tiempo-limite',str(plazo)],check=True,timeout=plazo+60)
  cli=np.load(folder/'cli.npz',allow_pickle=False)['datos'];assert np.array_equal(py.datos,cli)
