@@ -15,3 +15,9 @@
 - La sonda Win32 abrió el editor desde el ejecutable y comprobó que el padre inmediato y el editor eran `pythonw.exe`. `AttachConsole` devolvió el error 6. Dos documentos con rutas relativas, espacios y Unicode se abrieron en sus ventanas, y la ruta a un entorno ausente produjo un MessageBox y salida 1.
 - El bloque de GUI e identidad terminó con 45/45 pruebas. El Buck simulado bajo `pythonw.exe` produjo 17.257 filas hasta 0,04 s. La recompilación del lanzador conservó su SHA-256 y el wheel local contiene los 16 recursos de marca.
 - Informe, capturas y evidencia en `04_notas/mejoras/identidad/` del proyecto canónico.
+
+## 27 de noviembre de 2026 · Batería completa
+
+- Pytest ejecutó 343 casos: 341 aprobados y 2 fallos. PMSM-FOC agotó el plazo de 120 s en la equivalencia y reprodujo el timeout en `86ae76e`. El caso WebSocket recibió `WinError 5` al cerrar un trabajador de simulación. Los dos casos pasaron en reintentos aislados con código 0.
+- PMSM-FOC dio 65.657 filas y 102 columnas con igualdad bit a bit entre Python, CLI, REST y GUI en el último reintento.
+- La corrida completa y el lote de fase 4 devolvieron `0xC0000374` después del resumen de pytest. La repetición de 26 casos de Qt, incluida la regresión de 60 ventanas, dio salida 0 en identidad y en la base. Queda pendiente una corrida única con salida 0.
