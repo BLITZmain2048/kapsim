@@ -127,8 +127,15 @@ class Ventana(QMainWindow):
         for d in (self.dock_biblioteca,self.dock_inspector,self.dock_problemas):ver.addAction(d.toggleViewAction())
         barra=QToolBar('Herramientas',self);barra.setObjectName('Herramientas');barra.setIconSize(QSize(22,22));barra.setToolButtonStyle(Qt.ToolButtonIconOnly);self.addToolBar(barra)
         for n in ('nuevo','abrir','guardar','deshacer','rehacer','rotar','espejo','borrar','cable','etiqueta','ajustar','variables','opciones','tema'):barra.addAction(self.acciones[n])
+        # --- mejora/api ---
+        herramientas=self.menuBar().addMenu('Herramientas')
+        # --- mejora/api ---
         ayuda=self.menuBar().addMenu('Ayuda');a=ayuda.addAction('Atajos y uso')
         a.triggered.connect(lambda:QMessageBox.information(self,'KAPSIM · Editor','Arrastre componentes. Clic en puerto para cablear; clic vacío añade quiebres; clic en cable crea una unión. Esc cancela. Ctrl+Z/Y deshace/rehace. R rota; M espeja.'))
+        # --- mejora/api ---
+        from .panel_api import ApiGUI
+        self.api=ApiGUI(self,herramientas,ayuda)
+        # --- mejora/api ---
     def aviso(self,texto):self.statusBar().showMessage(texto,9000)
     def titulo(self):
         nombre=self.sesion.archivo.name if self.sesion.archivo else 'Sin título';self.setWindowTitle(nombre+(' *' if not self.sesion.pila.isClean() else '')+' — KAPSIM · Editor')
@@ -370,7 +377,10 @@ class Ventana(QMainWindow):
         import shiboken6
         if shiboken6.isValid(self):super().deleteLater()
     def closeEvent(self,e):
-        if not self._cerrar_sin_preguntar and not self.confirmar_cambios():e.ignore();return
+        # --- mejora/api ---
+        if not self.api.cierre_pendiente and not self._cerrar_sin_preguntar and not self.confirmar_cambios():e.ignore();return
+        if self.api.preparar_cierre():e.ignore();return
+        # --- mejora/api ---
         self.timer_guardado.stop();self.timer_problemas.stop();self.lienzo.cancelar_cable()
         if hasattr(self,'simulacion'):self.simulacion.cerrar()
         self.preferencias.setValue('geometria',self.saveGeometry());self.preferencias.setValue('estado_docks',self.saveState());self.preferencias.sync()

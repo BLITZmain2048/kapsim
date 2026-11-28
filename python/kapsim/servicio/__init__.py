@@ -74,7 +74,12 @@ def _trabajador(documento,ruta,cola,cancelar,fallo_prueba=False):
         from ..modelo import Modelo
         from .._motor import _lib
         import ctypes as ct
-        carpeta=Path(ruta);doc=Documento.desde_dict(documento)
+        # --- mejora/api ---
+        carpeta=Path(ruta)
+        if isinstance(documento,Path):
+            documento=json.loads(documento.read_text('utf-8'))
+        doc=Documento.desde_dict(documento)
+        # --- mejora/api ---
         from ..modelo.jerarquia import aplanar
         plano=aplanar(doc);enviados=0;nombres=None
         def escribir_bloque(datos,columnas):
@@ -118,7 +123,11 @@ def _trabajador(documento,ruta,cola,cancelar,fallo_prueba=False):
 
 class Gestor:
     """Cola acotada de procesos spawn; una DLL fallida no afecta al proceso padre."""
-    def __init__(self,directorio=None,simultaneas=2,max_cola=32,max_duracion=300):
+    # --- mejora/api ---
+    def __init__(self,directorio=None,simultaneas=2,max_cola=32,max_duracion=300,*,documento_en_disco=False,lanzador=None):
+        self._documento_en_disco=documento_en_disco
+        self._lanzador=lanzador
+        # --- mejora/api ---
         if type(simultaneas) is not int or not 1<=simultaneas<=16:raise ValueError('simultaneas fuera de rango')
         self.directorio=Path(directorio or directorio_predeterminado()).resolve();self.directorio.mkdir(parents=True,exist_ok=True)
         self.simultaneas,self.max_cola,self.max_duracion=simultaneas,max_cola,max_duracion
@@ -132,8 +141,12 @@ class Gestor:
             if self._cerrado:raise RuntimeError('Gestor cerrado')
             if sum(x['estado'] not in TERMINALES for x in self.trabajos.values())>=self.max_cola:raise ValueError('Límite de simulaciones pendientes alcanzado')
             id=uuid.uuid4().hex;ruta=self.directorio/id;ruta.mkdir()
-            (ruta/'modelo.kapsim').write_text(json.dumps(documento.a_dict(),ensure_ascii=False,allow_nan=False),'utf-8')
-            self.trabajos[id]={'id':id,'estado':'pendiente','progreso':0.,'error':None,'ruta':ruta,'documento':documento.a_dict(),'limite':float(tiempo_limite),'fallo':_fallo_prueba,'mensajes':[]}
+            # --- mejora/api ---
+            modelo=ruta/'modelo.kapsim';contenido=documento.a_dict()
+            modelo.write_text(json.dumps(contenido,ensure_ascii=False,allow_nan=False),'utf-8')
+            # En Windows, un documento grande bloquea el pipe de spawn hasta que arranca el hijo.
+            self.trabajos[id]={'id':id,'estado':'pendiente','progreso':0.,'error':None,'ruta':ruta,'documento':modelo if self._documento_en_disco else contenido,'limite':float(tiempo_limite),'fallo':_fallo_prueba,'mensajes':[]}
+            # --- mejora/api ---
             return id
     def crear_lote(self,documentos,tiempo_limite=None):
         """Reserva una serie completa de trabajos o rechaza sin enviar ninguno."""
@@ -152,10 +165,23 @@ class Gestor:
             if 'cancelar' in x:x['cancelar'].set()
             self._terminar(x);x['estado']='cancelada';return self.estado(id)
     def _terminar(self,x):
-        p=x.get('proceso')
-        if p and p.is_alive():
-            p.terminate();p.join(timeout=1)
-            if p.is_alive():p.kill();p.join(timeout=1)
+        # --- mejora/api ---
+        proceso=x.get('proceso')
+        if proceso is None:return
+        plazo_recoleccion=5 if os.name=='nt' else 1
+        if x['estado'] in TERMINALES and proceso.is_alive():
+            proceso.join(timeout=plazo_recoleccion)
+        for detener in (proceso.terminate,proceso.kill):
+            if not proceso.is_alive():return
+            try:
+                detener()
+            except (PermissionError,ProcessLookupError):
+                # Windows puede rechazar TerminateProcess si el hijo ya está saliendo.
+                proceso.join(timeout=plazo_recoleccion)
+                if proceso.is_alive():raise
+                return
+            proceso.join(timeout=1)
+        # --- mejora/api ---
     def resultado(self,id):
         with self._lock:
             x=self.trabajos[id]
@@ -187,9 +213,20 @@ class Gestor:
                 activos=sum(x['estado']=='ejecutando' for x in self.trabajos.values())
                 for x in list(self.trabajos.values()):
                     if x['estado']=='pendiente' and activos<self.simultaneas:
-                        x['cola']=self.ctx.Queue(maxsize=16);x['cancelar']=self.ctx.Event()
-                        x['proceso']=self.ctx.Process(target=_trabajador,args=(x['documento'],str(x['ruta']),x['cola'],x['cancelar'],x['fallo']))
-                        x['inicio']=time.monotonic();x['estado']='ejecutando';x['proceso'].start();activos+=1
+                        # --- mejora/api ---
+                        try:
+                            if self._lanzador is None:
+                                x['cola']=self.ctx.Queue(maxsize=16);x['cancelar']=self.ctx.Event()
+                                x['proceso']=self.ctx.Process(target=_trabajador,args=(x['documento'],str(x['ruta']),x['cola'],x['cancelar'],x['fallo']))
+                            else:
+                                x['cola'],x['cancelar'],x['proceso']=self._lanzador(x['ruta'],x['fallo'])
+                            x['inicio']=time.monotonic();x['proceso'].start()
+                        except (OSError, ValueError, TypeError, RuntimeError):
+                            self._terminar(x)
+                            x.update(estado='error',error='No se pudo iniciar el proceso trabajador')
+                            continue
+                        x['estado']='ejecutando';activos+=1
+                        # --- mejora/api ---
                     if x['estado']!='ejecutando':continue
                     for _ in range(32):
                         try:m=x['cola'].get_nowait()
@@ -232,12 +269,15 @@ def barrido(modelo,parametros,procesos=2,tiempo_limite=120):
     combinaciones=list(itertools.product(*(parametros[k] for k in claves)))
     if not combinaciones or len(combinaciones)>64:raise ValueError('El barrido debe tener entre 1 y 64 combinaciones')
     resultados=[]
+    # --- mejora/api ---
+    documentos=[]
+    for valores in combinaciones:
+        m=Modelo(Documento.desde_dict(modelo.documento.a_dict()))
+        for k,v in zip(claves,valores):m.parametro(k,v)
+        documentos.append(m.documento)
     with Gestor(simultaneas=procesos,max_cola=64,max_duracion=max(300,tiempo_limite)) as g:
-        ids=[]
-        for valores in combinaciones:
-            m=Modelo(Documento.desde_dict(modelo.documento.a_dict()))
-            for k,v in zip(claves,valores):m.parametro(k,v)
-            ids.append(g.crear(m.documento,tiempo_limite))
+        ids=g.crear_lote(documentos,tiempo_limite)
+        # --- mejora/api ---
         for id,valores in zip(ids,combinaciones):
             r=g.esperar(id);r.parametros_barrido=dict(zip(claves,valores));resultados.append(r)
     return resultados
