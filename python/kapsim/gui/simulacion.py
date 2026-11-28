@@ -108,15 +108,9 @@ class SimulacionGUI(QObject):
    for id in ids:gestor.cancelar(id)
   threading.Thread(target=detener,daemon=True).start()
  def error(self,texto,del_motor=False):
-  w=self.w;w.problemas.clear();ids=[]
-  ids_simulados={c.id for c in self.documento.componentes} if del_motor and self.documento else None
-  for c in w.sesion.doc.componentes:
-   if ids_simulados is not None and c.id not in ids_simulados:continue
-   if re.search(r'(?<![\w.])'+re.escape(c.nombre)+r'(?:\.(?:canal|diodo))?(?![\w.])',texto):ids.append(c.id)
-  w._error_motor=(texto,ids)
-  item=QListWidgetItem('Motor: '+texto);item.setData(Qt.UserRole,ids[0] if ids else None);w.problemas.addItem(item);w.dock_problemas.show();w.resizeDocks([w.dock_problemas],[120],Qt.Vertical);w.dock_problemas.setWindowTitle('Problemas del motor');w.lienzo.escena.errores=set(ids)
-  for id in ids:w.lienzo.escena.componentes[id].update()
-  if ids:w.lienzo.seleccionar(ids);w.lienzo.ensureVisible(w.lienzo.escena.componentes[ids[0]])
+  # --- mejora/editor ---
+  self.w.mostrar_error_motor(texto,self.documento if del_motor else None)
+  # --- fin mejora/editor ---
  def mostrar(self):
   if not self.resultados:self.w.aviso('Ejecute una simulación para abrir resultados.');return
   # --- mejora/osciloscopio ---

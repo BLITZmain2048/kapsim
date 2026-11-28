@@ -70,3 +70,15 @@ dispositivos compuestos reservan su identificador en el plano. Las sondas
 Al insertar un puerto de subsistema en su contenido, el editor sincroniza la interfaz del padre. `nombre_externo` permite nombrarlo; cambiar dominio/dirección o borrarlo actualiza el contenedor mediante un único comando deshacible.
 
 El límite semántico de 512 componentes aplica al plano compilado, incluidos los contenidos. La jerarquía no amplía ese presupuesto.
+
+## Geometría del editor
+
+El campo opcional `rotulos` de un componente guarda `nombre` y/o `valor` como
+pares `[x, y]` relativos al origen del símbolo. Sin un par guardado, el editor
+calcula la posición automáticamente.
+
+`metadatos.anotaciones` contiene hasta 128 anotaciones por hoja. Cada una usa
+`id`, `tipo` (`texto` o `area`), `texto`, `posicion` y `tamano` como
+`[ancho, alto]`. El aplanado, la conectividad y el motor prescinden de la
+geometría de edición. Los documentos anteriores se abren con las posiciones
+automáticas y sin anotaciones nuevas.

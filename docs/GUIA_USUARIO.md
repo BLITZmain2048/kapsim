@@ -20,7 +20,23 @@ Clic en un puerto inicia un cable ortogonal; clics intermedios agregan quiebres.
 
 Seleccione y arrastre uno o varios componentes. R gira; M espeja; Supr borra. Ctrl+C/V/D copia, pega o duplica con nombres e identificadores nuevos. Ctrl+Z/Y deshace/rehace. Nombres y valores siguen el componente; solo los nombres de puerto seleccionados o sus tooltips se muestran. El tema se cambia desde Vista.
 
-Ctrl+S guarda; Ctrl+Shift+S guarda como. Se admiten borradores incompletos con problemas visibles. Cada 30 s se conserva una recuperación si hay cambios. Cerrar/reemplazar un documento solicita guardar los cambios. Las preferencias y los trabajos quedan dentro del proyecto.
+Arrastre el nombre o valor exterior de un componente para ajustar su rótulo. El desplazamiento se guarda relativo al símbolo. El menú contextual permite restablecer la posición automática y también ofrece rotación, espejo, agrupación, propiedades y búsqueda en biblioteca. Pase el puntero sobre el símbolo para consultar los puertos activos y las descripciones de parámetros.
+
+Ctrl+N y Ctrl+O abren documentos en pestañas. Cada pestaña guarda su propia hoja, vista, selección e historial. El asterisco señala cambios sin guardar. Ctrl+S guarda la pestaña activa y Ctrl+Shift+S guarda como. Ctrl+W cierra la pestaña y solicita guardar si hay cambios. Cada 30 s se escribe una recuperación por pestaña modificada. Durante una simulación la pestaña queda activa hasta que termine o se detenga el cálculo.
+
+### Valores SI en el inspector
+
+Use punto decimal y prefijos sensibles a mayúsculas. `m` es mili (10⁻³) y `M` o `meg` son mega (10⁶). `u`, `µ` y `μ` indican micro. Por ejemplo, `4.7u` o `4.7 µF` guardan 0.0000047 F, `10k` o `10kΩ` guardan 10000 Ω, `2m2` representa 2.2 mili, `1meg` representa un millón y `100n` representa 10⁻⁷ en la unidad del campo.
+
+La unidad es opcional y debe coincidir con la del campo. Use un espacio antes de una unidad cuyo símbolo también sea prefijo. El inspector rechaza unidades ajenas, prefijos inválidos y un exponente decimal combinado con un prefijo en el mismo literal. Las expresiones como `1e-3*k` se guardan como expresiones. El texto de presentación puede mostrar menos dígitos que el valor almacenado.
+
+### Buscar, disponer y compartir
+
+- **Ctrl+K** abre la paleta. Escriba el nombre de un componente, una acción o un ejemplo. La búsqueda tolera acentos omitidos, abreviaciones y errores simples de escritura. Use las flechas y Enter para ejecutar el resultado.
+- **Ctrl+F** busca nombres, tipos y parámetros en todas las hojas. Puede buscar `L=0.002` o el nombre de un parámetro. Enter abre la hoja del resultado y selecciona su componente.
+- **Editar → Alinear y distribuir** dispone los símbolos seleccionados por sus bordes o centros y reparte los huecos entre tres o más símbolos. Las guías aparecen durante el arrastre cerca de centros coincidentes. **Shift+F** encuadra la selección.
+- **Editar → Anotaciones** inserta texto libre o un área de fondo. Arrastre el texto o el borde de un área para moverla. Doble clic abre el texto y las dimensiones. Las anotaciones se guardan en su hoja y admiten deshacer, copiar, duplicar y borrar.
+- **Archivo → Exportar hoja** guarda solo la hoja visible, incluida la de un subsistema. PNG usa hasta 4096 píxeles en su lado mayor. SVG y PDF conservan el dibujo vectorial. **Ctrl+P** abre la impresión cuando QtPrintSupport está disponible. La salida usa fondo blanco.
 
 ![Buck](capturas4c/buck_claro.png)
 
@@ -32,7 +48,7 @@ Pulse **Simular** o F5. El cálculo ocurre en un proceso trabajador, separado de
 
 Durante una corrida individual se abre una vista **parcial** que recibe bloques originales del trabajador. Conserva las últimas 100.000 filas y se actualiza hasta cuatro veces por segundo; al terminar se sustituye por el resultado completo. Cancelar conserva una vista rotulada como parcial/cancelada, nunca como éxito. Los barridos se muestran al finalizar cada conjunto. Para cambiar método, paso máximo o tolerancias use Modelo → Opciones del solver.
 
-Un fallo muestra el mensaje del motor en Problemas y resalta los componentes identificados. No se presenta una simulación fallida como curva válida. Clic en el problema centra y selecciona su componente. Por ejemplo, una fuente ideal en paralelo con un capacitor se rechaza con sus nombres.
+Un fallo muestra el mensaje del motor en Problemas y abre la hoja del primer componente identificado. Los componentes afectados de esa hoja se resaltan en rojo. Haga clic en otra fila del diagnóstico para abrir su hoja y seleccionar su componente. Por ejemplo, una fuente ideal en paralelo con un capacitor se rechaza con sus nombres.
 
 ![Error diagnosticado](capturas4c/error_claro.png)
 
@@ -63,10 +79,13 @@ Pulse **Barrido**, indique `Componente.parámetro` y valores SI separados por co
 | Atajo | Acción |
 |---|---|
 | Ctrl+N/O/S, Ctrl+Shift+S | Nuevo, abrir, guardar, guardar como |
+| Ctrl+W / Ctrl+P | Cerrar pestaña / imprimir hoja |
+| Ctrl+K / Ctrl+F | Paleta de comandos / buscar en el modelo |
 | Ctrl+Z/Y, Ctrl+Shift+Z | Deshacer y rehacer |
 | Ctrl+C/V/D | Copiar, pegar, duplicar |
 | R / M / Supr | Girar, espejar, borrar |
 | W / Esc / L / F | Cable, cancelar, etiqueta, ajustar |
+| Shift+F | Zoom a la selección |
 | F5 / Shift+F5 | Simular / detener |
 
 Ayuda muestra los atajos; Documentación abre esta guía local y Acerca de muestra la versión. Para API y formato consulte API_PYTHON.md, API_REST.md y FORMATO_KAPSIM.md. La instalación offline está en INSTALACION.md.
@@ -77,7 +96,7 @@ Seleccione componentes y pulse **Ctrl+G** para agruparlos. **Ctrl+Shift+G** desa
 
 El inspector permite editar la máscara (variables seguras) del subsistema. Sus valores prevalecen sobre los valores locales del contenido; hereda también variables del padre. La API admite rutas `Carga/R.R` para parámetros internos.
 
-Goto recibe una señal y From entrega la señal con la misma etiqueta. Su alcance es local por defecto; global une niveles. Para etiquetas de red use L; `global:nombre` solicita alcance global. Duplicados de Goto o From sin emisor se diagnostican. Al agrupar esquemas previos sus etiquetas se vuelven globales explícitas para conservar conexiones exactas: revíselas antes de reutilizar una copia como bloque independiente.
+Goto recibe una señal y From entrega la señal con la misma etiqueta. Su alcance es local por defecto; global une niveles. Para etiquetas de red use L; `global:nombre` solicita alcance global. Al agrupar esquemas previos sus etiquetas se vuelven globales explícitas para conservar conexiones exactas. Al duplicar, las etiquetas globales conservan su nombre y el editor avisa si la copia reutiliza una red global o agrega un emisor Goto al mismo nombre. Problemas indica las hojas donde se repite la etiqueta.
 
 ![PMSM: nivel superior](capturas4d/pmsm_superior_claro.png)
 
@@ -89,4 +108,4 @@ Seleccione un cable; arrastre un segmento o un vértice interno. El editor manti
 
 ## Límites de esta entrega
 
-La vista parcial durante corrida está acotada; las exportaciones finales contienen todas las muestras. El arrastre al Scope se inicia desde puertos de señal conectados, no desde cualquier nombre de componente. La colocación de rótulos usa una heurística espacial y puede requerir ajuste manual en dibujos densos. El lienzo conserva la convención gráfica descrita en SIMBOLOS.md, sin declarar certificación normativa.
+La vista parcial durante corrida está acotada; las exportaciones finales contienen todas las muestras. El arrastre al Scope se inicia desde puertos de señal conectados, no desde cualquier nombre de componente. El lienzo conserva la convención gráfica descrita en SIMBOLOS.md, sin declarar certificación normativa.

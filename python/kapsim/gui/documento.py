@@ -2,12 +2,13 @@
 from pathlib import Path
 import copy,uuid,re,os,math
 from PySide6.QtCore import QObject,Signal,QSaveFile,QIODevice
-from PySide6.QtGui import QUndoCommand,QUndoStack
+from PySide6.QtGui import QUndoCommand,QUndoGroup,QUndoStack
 from ..modelo import Modelo
-from ..modelo.documento import Documento,Componente,Cable,Union,Etiqueta,parametros,posicion_puerto,serializar,validar
+from ..modelo.documento import Documento,Componente,Cable,Union,Etiqueta,parametros,posicion_puerto,serializar,validar,validar_rotulos
 from ..modelo.expresiones import Expresiones
 from ..catalogo import obtener
 from ..validacion import finito
+from .anotaciones import validar_anotaciones
 
 PASO=10
 
@@ -96,12 +97,15 @@ def validar_para_editor(doc):
     if not isinstance(refs,dict) or any(not isinstance(k,str) or not punto(v) for k,v in refs.items()):raise ValueError('Referencias visuales inválidas')
     grupos=doc.metadatos.get('grupos',[])
     if not isinstance(grupos,list) or len(grupos)>128 or any(not isinstance(g,dict) or not isinstance(g.get('texto'),str) or len(g['texto'])>256 or not punto(g.get('posicion')) for g in grupos):raise ValueError('Grupos visuales inválidos')
-    ids=[]
+    anotaciones=doc.metadatos.get('anotaciones',[])
+    validar_anotaciones(anotaciones,punto)
+    ids=[a['id'] for a in anotaciones]
     for c in doc.componentes:
         if c.tipo=='subsistema':validar_para_editor(c.contenido if isinstance(c.contenido,Documento) else Documento.desde_dict(c.contenido))
         obtener(c.tipo);ids.append(c.id)
         if not isinstance(c.nombre,str):raise ValueError('Nombre de componente inválido')
         if type(c.rotacion) is not int or c.rotacion not in (0,90,180,270) or type(c.espejo) is not bool or not punto(c.posicion):raise ValueError(c.nombre+': geometría inválida')
+        validar_rotulos(c)
     for u in doc.uniones:
         ids.append(u.id)
         if not punto(u.posicion):raise ValueError('Unión inválida')
@@ -120,17 +124,50 @@ def guardar_borrador(doc,ruta):
 
 class Cambio(QUndoCommand):
     def __init__(self,sesion,texto,antes,despues):
-        super().__init__(texto);self.sesion=sesion;self.antes=antes;self.despues=despues
+        super().__init__(texto);self.sesion=sesion;self.estado=sesion.estado;self.antes=antes;self.despues=despues
     def aplicar(self,d):
-        self.sesion.raiz=Documento.desde_dict(copy.deepcopy(d));self.sesion.asegurar_ruta();self.sesion.cambiado.emit()
+        self.estado.raiz=Documento.desde_dict(copy.deepcopy(d))
+        if self.sesion.estado is self.estado:
+            self.sesion.asegurar_ruta();self.sesion.cambiado.emit()
     def redo(self):self.aplicar(self.despues)
     def undo(self):self.aplicar(self.antes)
+
+class EstadoDocumento:
+    def __init__(self, grupo):
+        self.raiz=Documento()
+        self.ruta=[]
+        self.pila=QUndoStack(grupo)
+        self.archivo=None
+        self.id=uuid.uuid4().hex
+        grupo.addStack(self.pila)
 
 class Sesion(QObject):
     cambiado=Signal()
     aviso=Signal(str)
     def __init__(self,parent=None):
-        super().__init__(parent);self.raiz=Documento();self.ruta=[];self.pila=QUndoStack(self);self.archivo=None
+        super().__init__(parent)
+        self.grupo=QUndoGroup(self)
+        self.estado=EstadoDocumento(self.grupo)
+        self.grupo.setActiveStack(self.estado.pila)
+    @property
+    def raiz(self):return self.estado.raiz
+    @raiz.setter
+    def raiz(self,valor):self.estado.raiz=valor
+    @property
+    def ruta(self):return self.estado.ruta
+    @ruta.setter
+    def ruta(self,valor):self.estado.ruta=valor
+    @property
+    def archivo(self):return self.estado.archivo
+    @archivo.setter
+    def archivo(self,valor):self.estado.archivo=valor
+    @property
+    def pila(self):return self.estado.pila
+    def activar(self,estado):
+        self.estado=estado
+        self.asegurar_ruta()
+        self.grupo.setActiveStack(estado.pila)
+        self.cambiado.emit()
     @property
     def doc(self):
         d=self.en_ruta(self.raiz,self.ruta);d._variables_contexto=self.contexto();return d
@@ -183,14 +220,34 @@ class Sesion(QObject):
         id=uuid.uuid4().hex;nombre=self.nombre_unico(tipo);obtener(tipo)
         self.editar('Insertar '+nombre,lambda d:d.componentes.append(Componente(id,tipo,nombre,posicion=[ajustar(pos[0]),ajustar(pos[1])])))
         return id
-    def mover(self,posiciones):
+    def mover(self,posiciones,*,texto='Mover selección',rejilla=True):
+        def posicion(id):
+            return [ajustar(x) for x in posiciones[id]] if rejilla else list(posiciones[id])
         def cambio(d):
             for c in d.componentes:
-                if c.id in posiciones:c.posicion=[ajustar(x) for x in posiciones[c.id]]
+                if c.id in posiciones:c.posicion=posicion(c.id)
             for u in d.uniones:
-                if u.id in posiciones:u.posicion=[ajustar(x) for x in posiciones[u.id]]
+                if u.id in posiciones:u.posicion=posicion(u.id)
+            for a in d.metadatos.get('anotaciones',[]):
+                if a['id'] in posiciones:a['posicion']=posicion(a['id'])
             reparar_cables(d)
-        self.editar('Mover selección',cambio)
+        self.editar(texto,cambio)
+    def mover_rotulo(self,id,clave,posicion):
+        def cambio(d):
+            c=next(c for c in d.componentes if c.id==id)
+            if posicion is None:c.rotulos.pop(clave,None)
+            else:c.rotulos[clave]=list(posicion)
+        self.editar('Restablecer rótulo' if posicion is None else 'Mover rótulo',cambio)
+    def anotar(self,nota):
+        anotaciones=self.doc.metadatos.get('anotaciones',[])
+        existe=any(a['id']==nota['id'] for a in anotaciones)
+        def cambio(d):
+            items=d.metadatos.setdefault('anotaciones',[])
+            if existe:
+                indice=next(i for i,a in enumerate(items) if a['id']==nota['id'])
+                items[indice]=copy.deepcopy(nota)
+            else:items.append(copy.deepcopy(nota))
+        self.editar('Editar anotación' if existe else 'Insertar anotación',cambio)
     def transformar(self,ids,operacion):
         def cambio(d):
             for c in d.componentes:
@@ -204,21 +261,36 @@ class Sesion(QObject):
             d.componentes=[c for c in d.componentes if c.id not in ids];d.uniones=[u for u in d.uniones if u.id not in ids]
             d.cables=[w for w in d.cables if w.id not in ids and w.desde.get('componente') not in ids and w.hasta.get('componente') not in ids and w.desde.get('union') not in ids and w.hasta.get('union') not in ids]
             d.etiquetas=[e for i,e in enumerate(d.etiquetas) if 'etiqueta:'+str(i) not in ids and e.extremo.get('componente') not in ids and e.extremo.get('union') not in ids]
+            if 'anotaciones' in d.metadatos:
+                d.metadatos['anotaciones']=[a for a in d.metadatos['anotaciones'] if a['id'] not in ids]
         self.editar('Borrar selección',cambio)
     def propiedad(self,id,nombre,valor):
+        if nombre=='nombre':
+            self.renombrar(id,valor)
+            return
         def cambio(d):
             c=next(c for c in d.componentes if c.id==id)
-            if nombre=='nombre':
-                if not re.fullmatch(r'[\w.-]+',valor) or len(valor.encode('utf-8'))>40 or any(x.nombre==valor and x.id!=id for x in d.componentes):raise ValueError('Nombre inválido o duplicado')
-                anterior=c.nombre;c.nombre=valor
-                for panel in d.osciloscopios:
-                    panel['senales']=[next((pref+valor+v[len(pref+anterior):] for pref in ('i:','i2:','y:','x:','v@','i@','w@','T@') if v==pref+anterior or v.startswith(pref+anterior+'.') or v.startswith(pref+anterior+':')),v) for v in panel['senales']]
-                for otro in d.componentes:
-                    for k in ('L1','L2','maquina'):
-                        if otro.parametros.get(k)==anterior:otro.parametros[k]=valor
-            else:c.parametros[nombre]=valor;parametros(c,Expresiones(getattr(d,'_variables_contexto',d.variables)))
+            c.parametros[nombre]=valor
+            parametros(c,Expresiones(getattr(d,'_variables_contexto',d.variables)))
             reparar_cables(d)
         self.editar('Cambiar '+nombre,cambio)
+    def renombrar(self,id,nuevo):
+        from .referencias import renombrar_senales
+        def cambio(raiz):
+            d=self.en_ruta(raiz,self.ruta)
+            c=next(c for c in d.componentes if c.id==id)
+            if not re.fullmatch(r'[\w.-]+',nuevo) or len(nuevo.encode('utf-8'))>40 or any(x.nombre==nuevo and x.id!=id for x in d.componentes):
+                raise ValueError('Nombre inválido o duplicado')
+            if c.nombre==nuevo:
+                return
+            anterior=c.nombre
+            renombrar_senales(raiz,c,nuevo)
+            for otro in d.componentes:
+                for k in ('L1','L2','maquina'):
+                    if otro.parametros.get(k)==anterior:otro.parametros[k]=nuevo
+            d._variables_contexto=self.contexto(raiz)
+            reparar_cables(d)
+        self.editar('Cambiar nombre',cambio,raiz=True)
     def conectar(self,a,b,puntos):
         def cambio(d):
             da,db=dominio_extremo(d,a),dominio_extremo(d,b)
@@ -260,10 +332,15 @@ class Sesion(QObject):
             vecinos=[b for w in d['cables'] for a,b in ((w['desde'],w['hasta']),(w['hasta'],w['desde'])) if a.get('union')==u['id']]
             if vecinos and all(v.get('componente') in permitidos or v.get('union') in us for v in vecinos):us.add(u['id'])
         def dentro(e):return e.get('componente') in permitidos or e.get('union') in us
-        return {'componentes':cs,'uniones':[u for u in d['uniones'] if u['id'] in us],'cables':[w for w in d['cables'] if dentro(w['desde']) and dentro(w['hasta'])],'etiquetas':[e for e in d['etiquetas'] if dentro(e['extremo'])]}
+        datos={'componentes':cs,'uniones':[u for u in d['uniones'] if u['id'] in us],'cables':[w for w in d['cables'] if dentro(w['desde']) and dentro(w['hasta'])],'etiquetas':[e for e in d['etiquetas'] if dentro(e['extremo'])]}
+        anotaciones=[a for a in d['metadatos'].get('anotaciones',[]) if a['id'] in ids]
+        if anotaciones:datos['metadatos']={'anotaciones':anotaciones}
+        return datos
     def pegar(self,datos,desplazamiento=(30,30)):
         if not isinstance(datos,dict) or len(datos.get('componentes',[]))>512:raise ValueError('Portapapeles de esquema inválido')
         validar_para_editor(Documento.desde_dict({'formato':'kapsim','version':1,**copy.deepcopy(datos)}))
+        from .navegacion import etiquetas_globales
+        globales_antes=etiquetas_globales(self.raiz)
         nuevos=[]
         def cambio(d):
             nombres={c.nombre for c in d.componentes};remap={};renombres={}
@@ -284,10 +361,15 @@ class Sesion(QObject):
                 e=copy.deepcopy(e);k='componente' if 'componente' in e else 'union';e[k]=remap[e[k]];return e
             for x in datos.get('cables',[]):
                 w=Cable(**copy.deepcopy(x));w.id=uuid.uuid4().hex;w.desde=extremo(w.desde);w.hasta=extremo(w.hasta);w.puntos=[[v+a for v,a in zip(p,desplazamiento)] for p in w.puntos];d.cables.append(w)
+            for a in datos.get('metadatos',{}).get('anotaciones',[]):
+                copia={**a,'id':uuid.uuid4().hex,'posicion':[x+y for x,y in zip(a['posicion'],desplazamiento)]}
+                d.metadatos.setdefault('anotaciones',[]).append(copia)
+                nuevos.append(copia['id'])
             etiquetas={e.nombre for e in d.etiquetas};mapa_labels={}
             for x in datos.get('etiquetas',[]):
                 e=Etiqueta(**copy.deepcopy(x));e.extremo=extremo(e.extremo)
-                if not e.referencia:
+                if e.id:e.id=uuid.uuid4().hex
+                if not e.referencia and e.alcance!='global':
                     anterior=e.nombre
                     if anterior not in mapa_labels:
                         j=2;n=anterior
@@ -296,7 +378,13 @@ class Sesion(QObject):
                     e.nombre=mapa_labels[anterior]
                 d.etiquetas.append(e)
             reparar_cables(d)
-        self.editar('Pegar selección',cambio);return nuevos
+        self.editar('Pegar selección',cambio)
+        coincidencias=[f'{tipo} «{nombre}» ({dominio})'
+                       for (tipo,dominio,nombre),lugares in etiquetas_globales(self.raiz).items()
+                       if len(lugares)>max(1,len(globales_antes.get((tipo,dominio,nombre),())))]
+        if coincidencias:
+            self.aviso.emit('Revise las etiquetas globales de la copia · '+', '.join(coincidencias))
+        return nuevos
     def problemas(self):
         errores=[]
         for c in self.doc.componentes:

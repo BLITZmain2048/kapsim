@@ -38,17 +38,25 @@ class Ventana(QMainWindow):
     def __init__(self,archivo=None,*,directorio=None,recuperar=True):
         super().__init__();self.setAttribute(Qt.WA_DeleteOnClose,True);self.setObjectName('KAPSIMEditor');self.resize(1400,900);self.sesion=Sesion(self);self.ruta_config=Path(directorio or carpeta_local());self.ruta_config.mkdir(parents=True,exist_ok=True)
         self.preferencias=QSettings(str(self.ruta_config/'preferencias.ini'),QSettings.IniFormat);self.oscuro=getattr(QApplication.instance(),'_kapsim_tema',self.preferencias.value('oscuro',True,type=bool));self._cerrar_sin_preguntar=False;self._actualizando=False
-        self.recuperacion=self.ruta_config/'recuperacion';self.recuperacion.mkdir(exist_ok=True);self.archivo_recuperacion=self.recuperacion/('sesion_'+uuid.uuid4().hex+'.kapsim')
+        # --- mejora/editor ---
+        self.recuperacion=self.ruta_config/'recuperacion';self.recuperacion.mkdir(exist_ok=True)
+        # --- fin mejora/editor ---
         self.lienzo=Lienzo(self.sesion,self);self.setCentralWidget(self.lienzo);self.acciones={};self.crear_biblioteca();self.crear_inspector();self.crear_problemas();self.crear_acciones();self.crear_menus()
         self.estado_xy=QLabel('x: 0 · y: 0');self.estado_zoom=QLabel('100 %');self.estado_numero=QLabel('0 componentes');self.statusBar().addWidget(self.estado_xy,1);self.statusBar().addPermanentWidget(self.estado_numero);self.statusBar().addPermanentWidget(self.estado_zoom)
         self.lienzo.coordenadas.connect(lambda x,y:self.estado_xy.setText(f'x: {x:.0f} · y: {y:.0f}'))
         self.lienzo.zoomCambiado.connect(lambda z:self.estado_zoom.setText(f'{z*100:.0f} %'));self.lienzo.etiquetaSolicitada.connect(self.etiqueta)
-        self.lienzo.escena.selectionChanged.connect(self.inspeccionar);self.sesion.cambiado.connect(self.actualizar);self.sesion.pila.cleanChanged.connect(self.titulo);self.sesion.aviso.connect(self.aviso)
+        # --- mejora/editor ---
+        self.lienzo.escena.selectionChanged.connect(self.inspeccionar);self.sesion.cambiado.connect(self.actualizar);self.sesion.aviso.connect(self.aviso)
+        # --- fin mejora/editor ---
         self.timer_problemas=QTimer(self);self.timer_problemas.setSingleShot(True);self.timer_problemas.setInterval(120);self.timer_problemas.timeout.connect(self.validar_en_vivo)
         self.timer_guardado=QTimer(self);self.timer_guardado.setInterval(30000);self.timer_guardado.timeout.connect(self.autoguardar);self.timer_guardado.start()
         self.tema(self.oscuro);self.actualizar();self.cargar_recientes()
         from .inicio import crear_inicio
-        self.central=QStackedWidget();self.takeCentralWidget();self.central.addWidget(self.lienzo);self.central.addWidget(crear_inicio(self));self.setCentralWidget(self.central);self.central.setCurrentIndex(1)
+        # --- mejora/editor ---
+        from .pestanas import Pestanas
+        self.central=QStackedWidget();self.takeCentralWidget();self.central.addWidget(self.lienzo);self.central.addWidget(crear_inicio(self));self.central.setCurrentIndex(1)
+        self.pestanas=Pestanas(self);self.setCentralWidget(self.pestanas.contenedor)
+        # --- fin mejora/editor ---
         from .simulacion import SimulacionGUI
         self.simulacion=SimulacionGUI(self)
         self.lienzo.medirSolicitado.connect(self.simulacion.sonda)
@@ -105,8 +113,10 @@ class Ventana(QMainWindow):
         self.accion('nuevo','Nuevo','Ctrl+N',self.nuevo);self.accion('abrir','Abrir…','Ctrl+O',self.abrir_dialogo);self.accion('guardar','Guardar','Ctrl+S',self.guardar)
         self.accion('guardar_como','Guardar como…','Ctrl+Shift+S',lambda:self.guardar(como=True),'guardar')
         self.accion('importar','Importar .ksim…',None,self.importar_dialogo,'abrir')
-        self.acciones['deshacer']=self.sesion.pila.createUndoAction(self,'Deshacer');self.acciones['deshacer'].setShortcut(QKeySequence.Undo);self.acciones['deshacer'].setIcon(icono('deshacer'));self.acciones['deshacer'].setToolTip('Deshacer (Ctrl+Z)')
-        self.acciones['rehacer']=self.sesion.pila.createRedoAction(self,'Rehacer');self.acciones['rehacer'].setShortcuts([QKeySequence('Ctrl+Y'),QKeySequence('Ctrl+Shift+Z')]);self.acciones['rehacer'].setIcon(icono('rehacer'));self.acciones['rehacer'].setToolTip('Rehacer (Ctrl+Y)')
+        # --- mejora/editor ---
+        self.acciones['deshacer']=self.sesion.grupo.createUndoAction(self,'Deshacer');self.acciones['deshacer'].setShortcut(QKeySequence.Undo);self.acciones['deshacer'].setIcon(icono('deshacer'));self.acciones['deshacer'].setToolTip('Deshacer (Ctrl+Z)')
+        self.acciones['rehacer']=self.sesion.grupo.createRedoAction(self,'Rehacer');self.acciones['rehacer'].setShortcuts([QKeySequence('Ctrl+Y'),QKeySequence('Ctrl+Shift+Z')]);self.acciones['rehacer'].setIcon(icono('rehacer'));self.acciones['rehacer'].setToolTip('Rehacer (Ctrl+Y)')
+        # --- fin mejora/editor ---
         self.accion('copiar','Copiar','Ctrl+C',self.copiar);self.accion('pegar','Pegar','Ctrl+V',self.pegar);self.accion('duplicar','Duplicar','Ctrl+D',self.duplicar)
         self.accion('rotar','Rotar 90°','R',lambda:self.sesion.transformar(self.lienzo.seleccion(),'rotar'));self.accion('espejo','Espejar','M',lambda:self.sesion.transformar(self.lienzo.seleccion(),'espejo'))
         self.accion('borrar','Borrar','Delete',lambda:self.sesion.borrar(self.lienzo.seleccion()))
@@ -136,13 +146,40 @@ class Ventana(QMainWindow):
         from .panel_api import ApiGUI
         self.api=ApiGUI(self,herramientas,ayuda)
         # --- mejora/api ---
+        # --- mejora/editor ---
+        from .busqueda import abrir_paleta,buscar_modelo
+        editar.addAction(self.accion('paleta','Paleta de comandos…','Ctrl+K',lambda:abrir_paleta(self),'ajustar'))
+        editar.addAction(self.accion('buscar_modelo','Buscar en el modelo…','Ctrl+F',lambda:buscar_modelo(self),'ajustar'))
+        archivo.addAction(self.accion('cerrar_documento','Cerrar documento','Ctrl+W',lambda:self.pestanas.cerrar(self.pestanas.indice),'borrar'))
+        from .disposicion import instalar_disposicion
+        from .anotaciones import editar_anotacion,instalar_anotaciones
+        from .contextual import extender_menu
+        from .exportar_esquema import instalar_exportacion
+        instalar_disposicion(self,editar,ver)
+        instalar_anotaciones(self,editar)
+        instalar_exportacion(self,archivo)
+        self.lienzo.anotacionSolicitada.connect(lambda a:editar_anotacion(self,a['tipo'],existente=a))
+        self.lienzo.menuContextualSolicitado.connect(lambda m,i:extender_menu(self,m,i))
+        # --- fin mejora/editor ---
     def aviso(self,texto):self.statusBar().showMessage(texto,9000)
     def titulo(self):
         nombre=self.sesion.archivo.name if self.sesion.archivo else 'Sin título';self.setWindowTitle(nombre+(' *' if not self.sesion.pila.isClean() else '')+' — KAPSIM · Editor')
+        # --- mejora/editor ---
+        if hasattr(self,'pestanas'):self.pestanas.actualizar()
+        # --- fin mejora/editor ---
     def actualizar(self):
-        self._error_motor=None;self.actualizar_migas()
+        # --- mejora/editor ---
+        if getattr(self,'_raiz_error',None) is not self.sesion.raiz:
+            self._error_motor=None
+            self._raiz_error=None
+        self.resaltar_errores()
+        # --- fin mejora/editor ---
         self.actualizar_migas()
-        if hasattr(self,'central') and self.sesion.doc.componentes:self.central.setCurrentIndex(0)
+        # --- mejora/editor ---
+        if hasattr(self,'pestanas') and (self.sesion.doc.componentes or self.sesion.archivo):
+            self.pestanas.actual.inicio=False
+            self.central.setCurrentIndex(0)
+        # --- fin mejora/editor ---
         self.titulo();self.estado_numero.setText(f'{len(self.sesion.doc.componentes)} componentes');self.inspeccionar();self.timer_problemas.start()
     def insertar(self,tipo):
         if not tipo:return
@@ -164,7 +201,12 @@ class Ventana(QMainWindow):
         else:self.aviso('El portapapeles no contiene una selección KAPSIM')
     def duplicar(self):
         datos=self.sesion.copiar(self.lienzo.seleccion())
-        if datos['componentes']:self.lienzo.cancelar_cable();self.lienzo.seleccionar(self.sesion.pegar(datos))
+        # --- mejora/editor ---
+        if datos['componentes'] or datos.get('metadatos'):
+            self.lienzo.cancelar_cable()
+            try:self.lienzo.seleccionar(self.sesion.pegar(datos))
+            except ValueError as error:self.aviso(str(error))
+        # --- fin mejora/editor ---
     def limpiar_formulario(self):
         while self.formulario.count():
             x=self.formulario.takeAt(0)
@@ -213,7 +255,9 @@ class Ventana(QMainWindow):
             if q.tipo in ('texto','enum'):valor=texto
             elif q.tipo in ('vector','matriz','lista_texto'):valor=json.loads(texto)
             else:
-                texto=leer_ingenieria(texto,q.unidad) if q.tipo=='real' else texto
+                # --- mejora/editor ---
+                texto=leer_ingenieria(texto,q.unidad) if q.tipo in ('real','entero') else texto
+                # --- fin mejora/editor ---
                 try:valor=json.loads(texto) if isinstance(texto,str) else texto
                 except ValueError:valor=texto
             self.sesion.propiedad(id,q.nombre,valor)
@@ -241,18 +285,76 @@ class Ventana(QMainWindow):
 
     def validar_en_vivo(self):
         self.problemas.clear();errores=self.sesion.problemas()
-        motor=getattr(self,'_error_motor',None)
-        if motor:errores.append(('Motor: '+motor[0],motor[1][0] if motor[1] else None))
         for texto,id in errores:i=QListWidgetItem('⚠ '+texto);i.setData(Qt.UserRole,id);self.problemas.addItem(i)
-        if not errores:self.problemas.addItem('Sin problemas de documento. La topología se comprueba al compilar en el motor.')
-        self.dock_problemas.setWindowTitle(f'Problemas ({len(errores)})')
-        if errores:
+        # --- mejora/editor ---
+        from .navegacion import diagnostico_globales
+        globales=list(diagnostico_globales(self.sesion.raiz))
+        for texto,u in globales:
+            item=QListWidgetItem('⚠ '+texto)
+            item.setData(Qt.UserRole,u.id)
+            item.setData(Qt.UserRole+1,list(u.ruta))
+            self.problemas.addItem(item)
+        total=len(errores)+len(globales)+(self.agregar_error_motor() if self._error_motor else 0)
+        if not total:self.problemas.addItem('Sin problemas de documento. La topología se comprueba al compilar en el motor.')
+        self.dock_problemas.setWindowTitle(f'Problemas ({total})')
+        if total:
+        # --- fin mejora/editor ---
             estaba_visible=self.dock_problemas.isVisible();self.dock_problemas.show()
             if not estaba_visible:self.resizeDocks([self.dock_problemas],[120],Qt.Vertical)
         else:self.dock_problemas.hide()
+    # --- mejora/editor ---
+    def agregar_error_motor(self):
+        texto,ubicaciones=self._error_motor
+        for indice,u in enumerate(ubicaciones or [None]):
+            etiqueta='Motor: '+texto+(' · '+u.texto if u and u.ruta else '') if indice==0 else '↳ '+u.texto
+            item=QListWidgetItem(etiqueta)
+            item.setToolTip(texto)
+            if u:
+                item.setData(Qt.UserRole,u.id)
+                item.setData(Qt.UserRole+1,list(u.ruta))
+            self.problemas.addItem(item)
+        return 1
+
+    def mostrar_error_motor(self,texto,documento=None):
+        from .navegacion import inventario,localizar_error
+        modelo=self.sesion.raiz
+        actuales={(u.id,u.nombre):u for u,_ in inventario(modelo)}
+        ubicaciones=[actuales[u.id,u.nombre] for u in localizar_error(texto,documento or modelo)
+                     if (u.id,u.nombre) in actuales]
+        self._raiz_error=modelo
+        self._error_motor=(texto,ubicaciones)
+        self.problemas.clear()
+        self.agregar_error_motor()
+        self.dock_problemas.show()
+        self.resizeDocks([self.dock_problemas],[120],Qt.Vertical)
+        self.dock_problemas.setWindowTitle('Problemas del motor')
+        if ubicaciones:self.ir_a_componente(ubicaciones[0].ruta,ubicaciones[0].id)
+        self.resaltar_errores()
+
+    def resaltar_errores(self):
+        escena=self.lienzo.escena
+        anteriores=getattr(escena,'errores',set())
+        motor=getattr(self,'_error_motor',None)
+        escena.errores={u.id for u in motor[1] if u.ruta==tuple(self.sesion.ruta)} if motor else set()
+        for id in anteriores | escena.errores:
+            if id in escena.componentes:escena.componentes[id].update()
+
+    def ir_a_componente(self,ruta,id):
+        if list(ruta)!=self.sesion.ruta:
+            try:self.sesion.navegar(ruta)
+            except StopIteration:return
+            self.lienzo.ajustar()
+        item=self.lienzo.escena.componentes.get(id)
+        if item:
+            self.lienzo.seleccionar([id])
+            self.lienzo.ensureVisible(item,80,80)
+
     def seleccionar_problema(self,item):
         id=item.data(Qt.UserRole)
-        if id and id in self.lienzo.escena.componentes:self.lienzo.seleccionar([id]);self.lienzo.ensureVisible(self.lienzo.escena.componentes[id],80,80)
+        if id:
+            ruta=item.data(Qt.UserRole+1)
+            self.ir_a_componente(self.sesion.ruta if ruta is None else ruta,id)
+    # --- fin mejora/editor ---
     def etiqueta(self,extremo):
         dom=dominio_extremo(self.sesion.doc,extremo) or 'electrico';nombre,ok=QInputDialog.getText(self,'Etiqueta de nodo','Nombre de red ('+dom+', local; global:nombre para alcance global)')
         if ok and nombre:
@@ -267,14 +369,18 @@ class Ventana(QMainWindow):
             qs=puertos(cs[0],self.sesion.doc)
             if qs:self.etiqueta({'componente':cs[0].id,'puerto':qs[0].nombre})
         else:self.aviso('Seleccione un componente o pulse con botón derecho sobre un puerto.')
-    def confirmar_cambios(self):
-        if self.sesion.pila.isClean():return True
-        r=QMessageBox.question(self,'Cambios sin guardar','¿Guardar los cambios del esquema?',QMessageBox.Save|QMessageBox.Discard|QMessageBox.Cancel,QMessageBox.Save)
+    # --- mejora/editor ---
+    def confirmar_cambios(self,pagina=None):
+        pagina=pagina or self.pestanas.actual
+        if pagina.estado.pila.isClean():return True
+        r=QMessageBox.question(self,'Cambios sin guardar',f'¿Guardar los cambios de «{pagina.nombre}»?',QMessageBox.Save|QMessageBox.Discard|QMessageBox.Cancel,QMessageBox.Save)
         if r==QMessageBox.Cancel:return False
-        if r==QMessageBox.Save:return self.guardar()
+        if r==QMessageBox.Save:return self.guardar(pagina=pagina)
         return True
     def nuevo(self):
-        if self.confirmar_cambios():self.lienzo.cancelar_cable();self.sesion.establecer(Documento());self.lienzo.centerOn(0,0);self.central.setCurrentIndex(0)
+        if self.pestanas.preparar_apertura():
+            self.lienzo.cancelar_cable();self.sesion.establecer(Documento());self.lienzo.centerOn(0,0);self.central.setCurrentIndex(0)
+    # --- fin mejora/editor ---
     def abrir_dialogo(self):
         ruta,_=QFileDialog.getOpenFileName(self,'Abrir esquema',str(self.sesion.archivo.parent if self.sesion.archivo else Path.cwd()),'KAPSIM (*.kapsim);;Netlist (*.ksim)',options=QFileDialog.DontUseNativeDialog)
         if ruta:self.abrir_archivo(ruta)
@@ -282,35 +388,57 @@ class Ventana(QMainWindow):
         ruta,_=QFileDialog.getOpenFileName(self,'Importar netlist',str(Path.cwd()),'Netlist (*.ksim)',options=QFileDialog.DontUseNativeDialog)
         if ruta:self.abrir_archivo(ruta)
     def abrir_archivo(self,ruta,confirmar=True):
-        if confirmar and not self.confirmar_cambios():return False
         try:
-            p=Path(ruta);m=importar(p) if p.suffix.lower()=='.ksim' else None;doc=m.documento if m else Documento.cargar(p)
-            self.validar_geometria(doc);self.lienzo.cancelar_cable();self.sesion.establecer(doc,None if m else p);self.agregar_reciente(p);self.lienzo.ajustar()
+            # --- mejora/editor ---
+            p=Path(ruta).resolve();m=importar(p) if p.suffix.lower()=='.ksim' else None;doc=m.documento if m else Documento.cargar(p)
+            self.validar_geometria(doc)
+            if confirmar and not self.pestanas.preparar_apertura(p if not m else None):
+                return self.sesion.archivo==p
+            self.pestanas.actual.inicio=False
+            self.lienzo.cancelar_cable();self.sesion.establecer(doc,None if m else p);self.agregar_reciente(p);self.lienzo.ajustar()
+            self.central.setCurrentIndex(0)
+            # --- fin mejora/editor ---
             if m:self.sesion.pila.resetClean()
             return True
         except (ValueError,KeyError,TypeError,OSError) as e:QMessageBox.critical(self,'No se pudo abrir',str(e));return False
     def validar_geometria(self,doc):validar_para_editor(doc)
-    def guardar(self,como=False):
-        p=self.sesion.archivo
+    # --- mejora/editor ---
+    def guardar(self,como=False,*,pagina=None):
+        pagina=pagina or self.pestanas.actual
+        p=pagina.estado.archivo
         if como or p is None:
             ruta,_=QFileDialog.getSaveFileName(self,'Guardar esquema',str(p or Path.cwd()/'esquema.kapsim'),'KAPSIM (*.kapsim)',options=QFileDialog.DontUseNativeDialog)
             if not ruta:return False
             p=Path(ruta)
             if p.suffix.lower()!='.kapsim':p=p.with_suffix('.kapsim')
-        return self.guardar_en(p)
-    def guardar_en(self,ruta):
-        try:guardar_borrador(self.sesion.raiz,ruta);self.sesion.archivo=Path(ruta);self.sesion.pila.setClean();self.agregar_reciente(ruta);self.titulo();self.aviso('Esquema guardado');return True
+        return self.guardar_en(p,pagina=pagina)
+    def guardar_en(self,ruta,*,pagina=None):
+        pagina=pagina or self.pestanas.actual
+        ruta=Path(ruta).resolve()
+        if any(p is not pagina and p.estado.archivo and p.estado.archivo.resolve()==ruta for p in self.pestanas.paginas):
+            self.aviso('Este archivo ya está abierto en otra pestaña.')
+            return False
+        estado=pagina.estado
+        try:guardar_borrador(estado.raiz,ruta);estado.archivo=ruta;estado.pila.setClean();self.agregar_reciente(ruta);self.titulo();self.aviso('Esquema guardado');return True
         except (OSError,ValueError) as e:QMessageBox.critical(self,'No se pudo guardar',str(e));return False
+    # --- fin mejora/editor ---
     def agregar_reciente(self,p):
         recientes=self.preferencias.value('recientes',[],type=list);s=str(Path(p).resolve());recientes=[s]+[x for x in recientes if x!=s];self.preferencias.setValue('recientes',recientes[:8]);self.cargar_recientes()
     def cargar_recientes(self):
         self.menu_recientes.clear()
         for p in self.preferencias.value('recientes',[],type=list):a=self.menu_recientes.addAction(str(p));a.triggered.connect(lambda marcado=False,ruta=p:self.abrir_archivo(ruta))
+    # --- mejora/editor ---
+    @property
+    def archivo_recuperacion(self):
+        return self.pestanas.ruta_recuperacion(self.pestanas.actual)
     def autoguardar(self):
-        if self.sesion.pila.isClean():return
-        try:
-            d=Documento.desde_dict(self.sesion.raiz.a_dict());d.metadatos['_recuperacion']={'archivo':str(self.sesion.archivo or ''),'fecha':datetime.now(timezone.utc).isoformat()};guardar_borrador(d,self.archivo_recuperacion);self.aviso('Copia de recuperación actualizada')
-        except (OSError,ValueError) as e:self.aviso('No se pudo autoguardar: '+str(e))
+        for p in self.pestanas.paginas:
+            estado=p.estado
+            if estado.pila.isClean():continue
+            try:
+                d=Documento.desde_dict(estado.raiz.a_dict());d.metadatos['_recuperacion']={'archivo':str(estado.archivo or ''),'fecha':datetime.now(timezone.utc).isoformat()};guardar_borrador(d,self.pestanas.ruta_recuperacion(p));self.aviso('Copia de recuperación actualizada')
+            except (OSError,ValueError) as e:self.aviso('No se pudo autoguardar: '+str(e))
+    # --- fin mejora/editor ---
     def ofrecer_recuperacion(self):
         archivos=sorted((p for p in self.recuperacion.glob('*.kapsim') if p!=self.archivo_recuperacion),key=lambda p:p.stat().st_mtime,reverse=True)
         if archivos and QMessageBox.question(self,'Recuperar esquema','Hay una copia de recuperación. ¿Abrir la más reciente?',QMessageBox.Yes|QMessageBox.No)==QMessageBox.Yes:
@@ -377,12 +505,17 @@ class Ventana(QMainWindow):
         import shiboken6
         if shiboken6.isValid(self):super().deleteLater()
     def closeEvent(self,e):
-        # --- mejora/api ---
-        if not self.api.cierre_pendiente and not self._cerrar_sin_preguntar and not self.confirmar_cambios():e.ignore();return
-        if self.api.preparar_cierre():e.ignore();return
-        # --- mejora/api ---
+        if not self.api.cierre_pendiente and not self._cerrar_sin_preguntar:
+            if not all(self.confirmar_cambios(p) for p in self.pestanas.paginas):
+                e.ignore()
+                return
+        if self.api.preparar_cierre():
+            e.ignore()
+            return
         self.timer_guardado.stop();self.timer_problemas.stop();self.lienzo.cancelar_cable()
         if hasattr(self,'simulacion'):self.simulacion.cerrar()
         self.preferencias.setValue('geometria',self.saveGeometry());self.preferencias.setValue('estado_docks',self.saveState());self.preferencias.sync()
-        if self.archivo_recuperacion.exists():self.archivo_recuperacion.unlink()
+        # --- mejora/editor ---
+        for p in self.pestanas.paginas:self.pestanas.ruta_recuperacion(p).unlink(missing_ok=True)
+        # --- fin mejora/editor ---
         e.accept()
